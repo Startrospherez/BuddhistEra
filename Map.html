@@ -1,0 +1,2417 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>แผนที่ชมพูทวีปสมัยพุทธกาล 3D — มหาชนบท ๑๖ แคว้น</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Prompt, Sarabun, Charm -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Charm:wght@400;700&family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Sarabun', 'Prompt', 'sans-serif'],
+            display: ['Prompt', 'sans-serif'],
+            serifThai: ['Charm', 'serif'],
+          },
+          colors: {
+            lotus: {
+              50: '#fdf8ed',
+              100: '#f9eccd',
+              200: '#f3d697',
+              300: '#ebb95c',
+              400: '#e49f33',
+              500: '#d9821c',
+              600: '#bc6215',
+              700: '#984714',
+              800: '#7d3917',
+              900: '#673016',
+            },
+            navy: {
+              950: '#050b14',
+              900: '#0a1424',
+              800: '#102038',
+              700: '#182f50',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #050b14;
+      color: #f5ebd6;
+      font-family: 'Sarabun', sans-serif;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(10, 20, 36, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(217, 158, 56, 0.45);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(235, 185, 92, 0.8);
+    }
+
+    /* Ancient Buddhist Gold & Bronze Glassmorphism */
+    .ancient-panel {
+      background: linear-gradient(160deg, rgba(12, 22, 38, 0.92) 0%, rgba(7, 13, 24, 0.95) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(228, 175, 82, 0.28);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 223, 148, 0.18);
+    }
+
+    .gold-border-glow {
+      border: 1px solid rgba(235, 185, 92, 0.45);
+      box-shadow: 0 0 18px rgba(235, 185, 92, 0.15);
+    }
+
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #fff3d1 0%, #f3c668 48%, #d4902a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* 3D Map Floating HTML Labels */
+    #labels-container {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    .map-pin-label {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease, filter 0.2s ease;
+      will-change: left, top, transform;
+    }
+
+    .map-pin-label:hover {
+      transform: translate(-50%, -108%) scale(1.08);
+      z-index: 40 !important;
+    }
+
+    .map-pin-label.active-pin {
+      transform: translate(-50%, -112%) scale(1.12);
+      z-index: 45 !important;
+    }
+
+    .pin-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px 4px 7px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, rgba(14, 25, 44, 0.92), rgba(7, 13, 24, 0.96));
+      border: 1px solid rgba(235, 185, 92, 0.45);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7), 0 0 10px rgba(235, 185, 92, 0.15);
+      white-space: nowrap;
+      transition: all 0.25s ease;
+    }
+
+    .map-pin-label:hover .pin-pill,
+    .map-pin-label.active-pin .pin-pill {
+      background: linear-gradient(135deg, rgba(45, 31, 12, 0.96), rgba(22, 15, 7, 0.98));
+      border-color: #fbbf24;
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.45), 0 0 16px rgba(251, 191, 36, 0.35);
+    }
+
+    .map-pin-label.sakya-pin .pin-pill {
+      background: linear-gradient(135deg, rgba(66, 38, 8, 0.95), rgba(32, 18, 4, 0.98));
+      border: 1.5px solid #fcd34d;
+      box-shadow: 0 4px 18px rgba(251, 191, 36, 0.45);
+    }
+
+    .pin-stem {
+      width: 2px;
+      height: 12px;
+      margin: 0 auto;
+      background: linear-gradient(to bottom, #fbbf24, rgba(251, 191, 36, 0.1));
+    }
+
+    .geo-feature-label {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      user-select: none;
+      white-space: nowrap;
+      transition: opacity 0.3s ease;
+    }
+
+    /* Lotus Divider Pattern */
+    .lotus-divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      opacity: 0.75;
+    }
+    .lotus-divider::before,
+    .lotus-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(235, 185, 92, 0.5), transparent);
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.65; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.08); }
+    }
+    .animate-pulse-slow {
+      animation: pulseGlow 3.2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="relative select-none overflow-hidden">
+
+  <!-- 3D WebGL Canvas Container -->
+  <div id="canvas-container" class="absolute inset-0 w-full h-full z-0 cursor-grab active:cursor-grabbing"></div>
+
+  <!-- Floating 2D HTML Labels Container (Synced with 3D Coordinates) -->
+  <div id="labels-container"></div>
+
+  <!-- Top Header Bar (Mobile & Desktop) -->
+  <header class="fixed top-0 left-0 right-0 z-30 pointer-events-none flex flex-wrap items-start justify-between gap-2 px-3 pt-3 pb-2.5 md:px-5">
+    <!-- Left Toggle & Brand -->
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button id="btn-toggle-sidebar" class="ancient-panel p-2.5 rounded-xl text-amber-300 hover:text-amber-100 hover:border-amber-400 transition-all shadow-lg flex items-center justify-center" title="เปิด/ปิด รายชื่อแคว้น">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h10" />
+        </svg>
+      </button>
+
+      <div class="ancient-panel px-3.5 py-2 rounded-2xl flex items-center gap-3">
+        <!-- Dharmachakra SVG Icon -->
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500/30 to-amber-900/40 border border-amber-400/50 flex items-center justify-center shrink-0 shadow-inner">
+          <svg class="w-6 h-6 text-amber-300 animate-spin" style="animation-duration: 28s;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="12" cy="12" r="9"/>
+            <circle cx="12" cy="12" r="2.5"/>
+            <line x1="12" y1="1" x2="12" y2="23"/>
+            <line x1="1" y1="12" x2="23" y2="12"/>
+            <line x1="4.2" y1="4.2" x2="19.8" y2="19.8"/>
+            <line x1="19.8" y1="4.2" x2="4.2" y2="19.8"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-display font-semibold bg-amber-500/20 border border-amber-400/40 text-amber-300">
+              MODULE 1 : WHERE
+            </span>
+            <h1 class="font-display font-bold text-sm sm:text-base md:text-lg tracking-wide gold-gradient-text leading-tight">
+              แผนที่ชมพูทวีปสมัยพุทธกาล 3D
+            </h1>
+          </div>
+          <p class="text-[11px] text-amber-200/75 font-light hidden sm:block truncate max-w-[240px] xl:max-w-[360px] 2xl:max-w-none">
+            มหาชนบท ๑๖ แคว้น • เมืองหลวง • พระเถระและบุคคลสำคัญ
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Page Actions + Unified Suite Navigation -->
+    <div class="flex items-center gap-2 pointer-events-auto ml-auto">
+      <button id="btn-tour" class="ancient-panel px-2.5 py-2 rounded-xl text-xs font-display text-amber-200 hover:text-white hover:border-amber-400 transition-all flex items-center gap-1.5 shadow-lg" title="ทัวร์ชมพูทวีป">
+        <svg class="w-4 h-4 text-amber-400 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+          <path d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"/>
+        </svg>
+        <span id="tour-btn-text" class="hidden xl:inline">ทัวร์ชมพูทวีป</span>
+      </button>
+
+      <button id="btn-help" class="ancient-panel p-2 rounded-xl text-amber-300 hover:text-white hover:border-amber-400 transition-all" title="คำแนะนำการใช้งาน">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+      </button>
+
+      <!-- Unified Main Suite Navigation (Pixel-locked top-right across all 5 pages) -->
+      <nav id="suite-main-nav" class="ancient-panel px-1.5 py-1.5 rounded-xl flex items-center gap-1 text-xs font-display shrink-0">
+        <a href="Hub.html" title="หน้าสารบัญกลาง (Hub)" class="px-2.5 py-1.5 rounded-lg border border-transparent text-amber-200/80 hover:text-white hover:bg-amber-500/20 transition-all flex items-center gap-1.5 whitespace-nowrap">
+          <span>🏠</span><span class="hidden lg:inline">สารบัญ</span>
+        </a>
+        <span title="Where: แผนที่ 16 แคว้น" class="px-2.5 py-1.5 rounded-lg bg-amber-500/25 border border-amber-400/50 text-amber-100 font-semibold flex items-center gap-1.5 whitespace-nowrap">
+          <span>🗺️</span><span class="hidden lg:inline">Where</span>
+        </span>
+        <a href="Characters.html" title="Who: บุคคลสำคัญ" class="px-2.5 py-1.5 rounded-lg border border-transparent text-amber-200/80 hover:text-white hover:bg-amber-500/20 transition-all flex items-center gap-1.5 whitespace-nowrap">
+          <span>🧘</span><span class="hidden lg:inline">Who</span>
+        </a>
+        <a href="Timeline.html" title="When: พุทธประวัติ" class="px-2.5 py-1.5 rounded-lg border border-transparent text-amber-200/80 hover:text-white hover:bg-amber-500/20 transition-all flex items-center gap-1.5 whitespace-nowrap">
+          <span>⏳</span><span class="hidden lg:inline">When</span>
+        </a>
+        <div class="w-px h-4 bg-amber-500/25 mx-0.5 shrink-0"></div>
+        <a href="Admin.html?tab=where" title="แก้ไขข้อมูลแคว้นในหน้า Admin" class="px-2.5 py-1.5 rounded-lg border border-transparent text-emerald-200/90 hover:text-white hover:bg-emerald-500/20 transition-all flex items-center gap-1.5 whitespace-nowrap">
+          <span>🛠️</span><span class="hidden lg:inline">Admin</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- LEFT SIDEBAR: Search, Kingdom List & Notable People Directory -->
+  <aside id="left-sidebar" class="fixed top-16 md:top-20 bottom-16 md:bottom-6 left-3 z-30 w-[330px] sm:w-[365px] max-w-[calc(100vw-1.5rem)] ancient-panel rounded-2xl flex flex-col overflow-hidden transition-transform duration-300 ease-out">
+    <!-- Sidebar Mode Switcher (Kingdoms vs People Directory) -->
+    <div class="p-3 border-b border-amber-500/20 bg-navy-950/50">
+      <div class="grid grid-cols-2 gap-1.5 p-1 bg-navy-900/90 rounded-xl border border-amber-500/20 mb-2.5">
+        <button id="tab-kingdoms" class="py-1.5 px-2 rounded-lg text-xs sm:text-sm font-display font-medium transition-all bg-gradient-to-r from-amber-600/80 to-amber-700/80 text-white shadow">
+          🏛️ มหาชนบท ๑๖ แคว้น
+        </button>
+        <button id="tab-people" class="py-1.5 px-2 rounded-lg text-xs sm:text-sm font-display font-medium transition-all text-amber-200/75 hover:text-amber-100">
+          🙏 ทำเนียบพระเถระ/บุคคล
+        </button>
+      </div>
+
+      <!-- Search Input -->
+      <div class="relative">
+        <svg class="w-4 h-4 text-amber-400/70 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+        <input
+          id="search-input"
+          type="text"
+          placeholder="ค้นหาแคว้น, เมืองหลวง, พระเถระ, บุคคล..."
+          class="w-full pl-9 pr-8 py-2 bg-navy-900/90 border border-amber-500/30 focus:border-amber-400 rounded-xl text-xs sm:text-sm text-amber-50 placeholder-amber-200/40 focus:outline-none transition-all"
+        />
+        <button id="btn-clear-search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-amber-300/60 hover:text-amber-200">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Region Filter Pills -->
+      <div id="region-filters" class="flex items-center gap-1.5 overflow-x-auto pt-2.5 pb-0.5 no-scrollbar">
+        <button data-region="all" class="region-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-display bg-amber-500/25 border border-amber-400 text-amber-200">
+          ทั้งหมด (17)
+        </button>
+        <button data-region="มัชฌิมชนบท" class="region-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-display bg-navy-800/70 border border-amber-500/20 text-amber-200/70 hover:text-amber-100">
+          มัชฌิมชนบท (ลุ่มน้ำคงคา)
+        </button>
+        <button data-region="อุตตรปถะ" class="region-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-display bg-navy-800/70 border border-amber-500/20 text-amber-200/70 hover:text-amber-100">
+          อุตตรปถะ (เหนือ-ตต.)
+        </button>
+        <button data-region="ทักษิณาปถะและตะวันตก" class="region-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-display bg-navy-800/70 border border-amber-500/20 text-amber-200/70 hover:text-amber-100">
+          ทักษิณาปถะ-ตะวันตก
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrollable List Container -->
+    <div id="sidebar-list-container" class="flex-1 overflow-y-auto p-2.5 space-y-2">
+      <!-- Populated dynamically by JS -->
+    </div>
+
+    <!-- Sidebar Footer Legend -->
+    <div class="px-3 py-2 border-t border-amber-500/20 bg-navy-950/80 flex items-center justify-between text-[11px] text-amber-200/70">
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span>
+        <span>มหาชนบท ๑๖ แคว้น</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-yellow-200 border border-amber-400 shadow-[0_0_10px_#fef08a]"></span>
+        <span>กบิลพัสดุ์ (แคว้นสักกะ)</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- RIGHT PANEL: Selected Kingdom & Notable Figures Detail Drawer -->
+  <section id="detail-panel" class="fixed top-16 md:top-20 bottom-16 md:bottom-6 right-3 z-30 w-[360px] sm:w-[420px] max-w-[calc(100vw-1.5rem)] ancient-panel rounded-2xl flex flex-col overflow-hidden transition-all duration-300 ease-out translate-x-[115%] opacity-0 pointer-events-none">
+    <!-- Detail Panel Header -->
+    <div class="relative p-4 border-b border-amber-500/25 bg-gradient-to-r from-amber-950/60 via-navy-900/80 to-navy-950/90">
+      <button id="btn-close-detail" class="absolute top-3.5 right-3.5 p-1.5 rounded-xl bg-navy-900/80 border border-amber-500/30 text-amber-300 hover:text-white hover:border-amber-400 transition-all" title="ปิดหน้าต่างข้อมูล">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+
+      <div class="flex items-center gap-2 mb-1">
+        <span id="detail-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-display font-medium bg-amber-500/20 border border-amber-400/50 text-amber-300">
+          มหาชนบทที่ ๑
+        </span>
+        <span id="detail-region" class="px-2 py-0.5 rounded-full text-[11px] bg-navy-800/90 border border-amber-500/20 text-amber-200/80">
+          มัชฌิมชนบท
+        </span>
+      </div>
+
+      <h2 id="detail-title" class="font-display font-bold text-xl sm:text-2xl gold-gradient-text tracking-wide">
+        แคว้นมคธ (Magadha)
+      </h2>
+
+      <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-amber-100/90">
+        <div class="flex items-center gap-1.5">
+          <span class="text-amber-400">🏛️ เมืองหลวง:</span>
+          <strong id="detail-capital" class="font-semibold text-white">ราชคฤห์ (Rājagaha)</strong>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-amber-400">⚖️ การปกครอง:</span>
+          <span id="detail-gov" class="text-amber-200">ราชาธิปไตย</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scrollable Detail Content -->
+    <div id="detail-body" class="flex-1 overflow-y-auto p-4 space-y-4">
+      <!-- Kingdom Description -->
+      <div class="p-3.5 rounded-xl bg-navy-900/75 border border-amber-500/20 space-y-2">
+        <div class="flex items-center justify-between text-xs text-amber-300/90 font-display">
+          <span>📜 ข้อมูลสังเขปและความสำคัญ</span>
+          <span id="detail-modern" class="text-[11px] text-amber-200/60">ปัจจุบัน: รัฐพิหาร อินเดีย</span>
+        </div>
+        <p id="detail-description" class="text-xs sm:text-sm text-amber-50/90 leading-relaxed">
+          ...
+        </p>
+      </div>
+
+      <!-- Lotus Divider -->
+      <div class="lotus-divider text-xs font-display text-amber-300">
+        <span>🪷 พระเถระ พระเถรี และบุคคลสำคัญ</span>
+      </div>
+
+      <!-- Filter inside Detail Panel (All / Monks & Nuns / Laypeople) -->
+      <div class="flex items-center gap-1.5">
+        <button data-pfilter="all" class="pfilter-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-display bg-amber-500/25 border border-amber-400 text-amber-200 transition-all">
+          ทั้งหมด (<span id="count-all">0</span>)
+        </button>
+        <button data-pfilter="monk" class="pfilter-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-display bg-navy-900/80 border border-amber-500/20 text-amber-200/70 hover:text-amber-100 transition-all">
+          พระเถระ/เถรี (<span id="count-monk">0</span>)
+        </button>
+        <button data-pfilter="lay" class="pfilter-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-display bg-navy-900/80 border border-amber-500/20 text-amber-200/70 hover:text-amber-100 transition-all">
+          กษัตริย์/ฆราวาส (<span id="count-lay">0</span>)
+        </button>
+      </div>
+
+      <!-- Notable Figures Cards Container -->
+      <div id="detail-figures-list" class="space-y-2.5">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+
+    <!-- Detail Footer: Prev / Next Kingdom Navigation -->
+    <div class="p-3 border-t border-amber-500/20 bg-navy-950/90 flex items-center justify-between gap-2">
+      <button id="btn-prev-kingdom" class="flex-1 py-2 px-3 rounded-xl bg-navy-900 hover:bg-navy-800 border border-amber-500/30 text-xs font-display text-amber-200 flex items-center justify-center gap-1.5 transition-all">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+        <span>แคว้นก่อนหน้า</span>
+      </button>
+      <button id="btn-next-kingdom" class="flex-1 py-2 px-3 rounded-xl bg-navy-900 hover:bg-navy-800 border border-amber-500/30 text-xs font-display text-amber-200 flex items-center justify-center gap-1.5 transition-all">
+        <span>แคว้นถัดไป</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- BOTTOM CONTROL DOCK: 3D Camera & Layer Controls -->
+  <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 z-30 pointer-events-auto max-w-[96vw]">
+    <div class="ancient-panel px-2.5 py-1.5 rounded-2xl flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar">
+      <button id="btn-reset-view" class="px-2.5 py-1.5 rounded-xl text-xs font-display text-amber-200 hover:text-white hover:bg-amber-500/20 transition-all flex items-center gap-1.5 shrink-0" title="กลับสู่มุมมองเริ่มต้น">
+        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+        </svg>
+        <span>มุมมองเริ่มต้น</span>
+      </button>
+
+      <div class="w-px h-5 bg-amber-500/25 shrink-0"></div>
+
+      <button id="btn-top-view" class="px-2.5 py-1.5 rounded-xl text-xs font-display text-amber-200 hover:text-white hover:bg-amber-500/20 transition-all flex items-center gap-1.5 shrink-0" title="มุมมองแผนที่จากด้านบน">
+        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+        </svg>
+        <span class="hidden sm:inline">มุมมองด้านบน</span>
+      </button>
+
+      <button id="btn-toggle-labels" class="px-2.5 py-1.5 rounded-xl text-xs font-display bg-amber-500/20 border border-amber-400/40 text-amber-100 hover:bg-amber-500/30 transition-all flex items-center gap-1.5 shrink-0">
+        <span>🏷️ ป้ายชื่อแคว้น</span>
+      </button>
+
+      <button id="btn-toggle-geo" class="px-2.5 py-1.5 rounded-xl text-xs font-display bg-amber-500/20 border border-amber-400/40 text-amber-100 hover:bg-amber-500/30 transition-all flex items-center gap-1.5 shrink-0">
+        <span>🌊 แม่น้ำ/ภูเขา</span>
+      </button>
+
+      <button id="btn-toggle-routes" class="px-2.5 py-1.5 rounded-xl text-xs font-display bg-amber-500/20 border border-amber-400/40 text-amber-100 hover:bg-amber-500/30 transition-all flex items-center gap-1.5 shrink-0">
+        <span>🛤️ เส้นทางโบราณ</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- GUIDE / HELP MODAL -->
+  <div id="help-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="ancient-panel max-w-lg w-full rounded-2xl p-6 space-y-4 border border-amber-400/40">
+      <div class="flex items-center justify-between border-b border-amber-500/20 pb-3">
+        <h3 class="font-display font-bold text-lg gold-gradient-text flex items-center gap-2">
+          <span>☸️</span> แนะนำการสำรวจแผนที่ชมพูทวีป 3D
+        </h3>
+        <button id="btn-close-help" class="text-amber-300 hover:text-white p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm text-amber-100/90 leading-relaxed">
+        <div class="flex items-start gap-3 p-2.5 rounded-xl bg-navy-900/70 border border-amber-500/20">
+          <span class="text-lg">🖱️</span>
+          <div>
+            <strong class="text-amber-300 block font-display">การควบคุมมุมมอง 3 มิติ</strong>
+            คลิกซ้ายค้างแล้วลากเพื่อหมุนแผนที่ • หมุนลูกกลิ้งเมาส์ (หรือถ่างนิ้ว) เพื่อซูมเข้า-ออก • คลิกขวาค้างแล้วลากเพื่อเลื่อนตำแหน่งแผนที่
+          </div>
+        </div>
+        <div class="flex items-start gap-3 p-2.5 rounded-xl bg-navy-900/70 border border-amber-500/20">
+          <span class="text-lg">🪷</span>
+          <div>
+            <strong class="text-amber-300 block font-display">การเลือกแคว้นและดูประวัติพระเถระ</strong>
+            คลิกที่ <strong>หมุดดอกบัว/สถูป 3 มิติ</strong> บนแผนที่ หรือเลือกจากรายชื่อด้านซ้าย กล้องจะเคลื่อนที่ไปยังแคว้นนั้นพร้อมแสดงรายชื่อพระเถระ พระเถรี และบุคคลสำคัญ
+          </div>
+        </div>
+        <div class="flex items-start gap-3 p-2.5 rounded-xl bg-navy-900/70 border border-amber-500/20">
+          <span class="text-lg">🔍</span>
+          <div>
+            <strong class="text-amber-300 block font-display">การค้นหาอัจฉริยะ</strong>
+            สามารถพิมพ์ชื่อแคว้น (เช่น <em>มคธ, โกศล</em>), ชื่อเมืองหลวง (เช่น <em>สาวัตถี, ตักกสิลา</em>) หรือชื่อพระเถระ/บุคคลสำคัญ (เช่น <em>พระสารีบุตร, หมอชีวก, พราหมณ์พาวรี</em>) ได้ทันที
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-2 flex justify-end">
+        <button id="btn-ok-help" class="px-5 py-2 rounded-xl font-display text-sm bg-gradient-to-r from-amber-500 to-amber-600 text-navy-950 font-semibold hover:from-amber-400 hover:to-amber-500 transition-all shadow-lg">
+          เริ่มต้นสำรวจชมพูทวีป
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION & THREE.JS LOGIC -->
+  <script>
+    /***************************************************************************
+     * 1. COMPLETE HISTORICAL DATA: 16 MAHAJANAPADAS + SAKYA (KAPILAVASTU)
+     ***************************************************************************/
+    let KINGDOMS_DATA = [
+      {
+        id: 'anga',
+        order: 1,
+        nameThai: 'อังคะ',
+        namePali: 'Aṅga (Anga)',
+        capital: 'จัมปา (Campā)',
+        region: 'มัชฌิมชนบท',
+        government: 'ราชาธิปไตย (ต่อมารวมกับมคธ)',
+        modernLocation: 'เมืองภคัลปุระ (Bhagalpur) รัฐพิหาร อินเดีย',
+        coords: { x: 12.6, z: -2.4 },
+        color: 0xf59e0b,
+        summary: 'ตั้งอยู่ทางทิศตะวันออกของแคว้นมคธ โดยมีแม่น้ำจัมปาเป็นพรมแดนกั้น เมืองหลวงคือเมืองจัมปาซึ่งเป็นเมืองท่าการค้าสำคัญริมฝั่งแม่น้ำคงคา มีสระโบกขรณีคัคคราอันเลื่องชื่อที่พระพุทธองค์เสด็จมาประทับและทรงแสดงธรรมโปรดชาวเมืองจัมปาหลายครั้ง',
+        figures: [
+          {
+            name: 'พระโสณโกฬิวิสะเถระ',
+            type: 'monk',
+            role: 'เอตทัคคะผู้ปรารภความเพียร',
+            detail: 'บุตรเศรษฐีเมืองจัมปาผู้มีฝ่ามือและฝ่าเท้าอ่อนนุ่มดั่งปุยนุ่น มีขนสีเขียวดั่งแก้วไพฑูรย์ ออกบวชแล้วเดินจงกรมจนเท้าแตกเลือดไหลอาบ พระพุทธองค์เสด็จมาประทานโอวาทด้วย "อุปมาพิณ ๓ สาย" (ความเพียรที่ตึงเกินไปย่อมขาด หย่อนเกินไปย่อมไม่ดัง พอดีจึงไพเราะ) จนท่านบรรลุอรหัตผลและได้รับยกย่องเป็นเอตทัคคะผู้ปรารภความเพียร'
+          },
+          {
+            name: 'เมณฑกเศรษฐี',
+            type: 'lay',
+            role: 'มหาเศรษฐีผู้มีบุญญานุภาพมาก (ปู่ของนางวิสาขา)',
+            detail: 'มหาเศรษฐีผู้มีทรัพย์มากแห่งเมืองภัททิยะ แคว้นอังคะ เป็นผู้มีบุญญานุภาพเกิดแพะทองคำเนรมิตในตระกูล และเป็นปู่ของนางวิสาขามหาอุบาสิกา ท่านและครอบครัวได้เข้าเฝ้าฟังธรรมจากพระพุทธองค์จนบรรลุโสดาปัตติผล'
+          },
+          {
+            name: 'พระโสณทักขิณเถระ และพุทธบริษัทชาวจัมปา',
+            type: 'monk',
+            role: 'พระอริยสาวกและผู้ทรงจำพระวินัย ณ เมืองจัมปา',
+            detail: 'ที่สระโบกขรณีคัคครา เมืองจัมปา เป็นสถานที่ซึ่งพระพุทธองค์ทรงแสดงจัมเปยยขันธกะ (พระวินัยเรื่องความถูกต้องของสังฆกรรม) และทรงแสดงธรรมโปรดพราหมณ์โสณทัณฑะจนแสดงตนเป็นอุบาสก'
+          }
+        ]
+      },
+      {
+        id: 'magadha',
+        order: 2,
+        nameThai: 'มคธ',
+        namePali: 'Magadha',
+        capital: 'ราชคฤห์ (Rājagaha)',
+        region: 'มัชฌิมชนบท',
+        government: 'ราชาธิปไตย',
+        modernLocation: 'เมืองราชคีร์ และปัตนะ รัฐพิหาร อินเดีย',
+        coords: { x: 9.0, z: -2.0 },
+        color: 0xfbbf24,
+        summary: 'มหาอำนาจทางการเมืองและศูนย์กลางการเผยแผ่พระพุทธศาสนาที่สำคัญยิ่ง ตั้งอยู่ทางใต้ของแม่น้ำคงคา เมืองหลวงคือ "ราชคฤห์" (เบญจคีรีนคร) ล้อมรอบด้วยภูเขา ๕ ลูก มีวัดเวฬุวันมหาวิหารเป็นวัดแห่งแรกในพระพุทธศาสนา และเขาคิชฌกูฏอันเป็นสถานที่ประทับสำคัญ',
+        figures: [
+          {
+            name: 'พระสารีบุตรเถระ (อุปติสสะ)',
+            type: 'monk',
+            role: 'อัครสาวกเบื้องขวา • เอตทัคคะผู้มีปัญญามาก',
+            detail: 'ชาวบ้านนาลันทา เมืองราชคฤห์ ได้ฟังธรรมะจากพระอัสสชิเถระว่าด้วยเหตุและผล ("เย ธัมมา เหตุปปภวา...") จึงพาพระโมคคัลลานะมาอุปสมบท ได้รับยกย่องเป็นอัครสาวกเบื้องขวาผู้เป็น "ธรรมเสนาบดี" เปี่ยมด้วยปัญญาและความกตัญญูกตเวที'
+          },
+          {
+            name: 'พระมหาโมคคัลลานเถระ (โกลิตะ)',
+            type: 'monk',
+            role: 'อัครสาวกเบื้องซ้าย • เอตทัคคะผู้มีฤทธิ์มาก',
+            detail: 'เพื่อนสนิทของพระสารีบุตร ชาวบ้านโกลิตคาม เมืองราชคฤห์ บรรลุอรหัตผลที่บ้านกัลลวาลมุตตคาม แคว้นมคธ เชี่ยวชาญในอภิญญาและฤทธิ์สมาบัติ ช่วยงานเผยแผ่พระศาสนาเคียงคู่พระสารีบุตร'
+          },
+          {
+            name: 'พระมหากัสสปเถระ (ปิปผลิ)',
+            type: 'monk',
+            role: 'เอตทัคคะผู้ทรงธุดงควัตร • ประธานปฐมสังคายนา',
+            detail: 'ชาวบ้านมหาติฏฐพราหมณคาม แคว้นมคธ ออกบวชอุทิศพระศาสดาและรับอุปสมบทด้วย "โอวาทปฏิคคหณูปสัมปทา" ทรงธุดงควัตร ๑๓ ประการอย่างเคร่งครัด และเป็นองค์ประธานทำปฐมสังคายนา ณ ถ้ำสัตตบรรณคูหา เมืองราชคฤห์'
+          },
+          {
+            name: 'พระเจ้าพิมพิสาร',
+            type: 'lay',
+            role: 'พระมหากษัตริย์แคว้นมคธ • ผู้ถวายวัดเวฬุวัน',
+            detail: 'กษัตริย์ผู้ทรงธรรมแห่งแคว้นมคธ ทรงบรรลุโสดาปัตติผลตั้งแต่การฟังธรรมครั้งแรกพร้อมบริวาร และทรงถวายพระราชอุทยานสวนไม้ไผ่เป็น "วัดเวฬุวันมหาวิหาร" ปฐมสังฆารามในพระพุทธศาสนา'
+          },
+          {
+            name: 'หมอชีวกโกมารภัจจ์',
+            type: 'lay',
+            role: 'แพทย์ประจำพระองค์พระพุทธเจ้า • เอตทัคคะผู้เลื่อมใสในบุคคล',
+            detail: 'บรมครูแห่งการแพทย์แผนโบราณ สำเร็จวิชาแพทย์จากสำนักตักกสิลา ถวายการรักษาแด่พระเจ้าพิมพิสารและพระพุทธองค์ तसेचได้ถวายสวนมะม่วงเป็น "วัดชีวกัมพวัน" ณ เมืองราชคฤห์'
+          },
+          {
+            name: 'พระเขมาเถรี',
+            type: 'monk',
+            role: 'อัครสาวิกาเบื้องขวา • เอตทัคคะภิกษุณีผู้มีปัญญามาก',
+            detail: 'อดีตพระอัครมเหสีของพระเจ้าพิมพิสาร เดิมหลงใหลในรูปโฉมของตน ครั้นเสด็จไปชมวัดเวฬุวัน พระพุทธองค์ทรงเนรมิตหญิงงามที่เสื่อมวัยลงต่อหน้าจนพระนางเห็นไตรลักษณ์ บรรลุอรหัตผลและออกบวชเป็นอัครสาวิกาเบื้องขวา'
+          }
+        ]
+      },
+      {
+        id: 'kasi',
+        order: 3,
+        nameThai: 'กาสี',
+        namePali: 'Kāsī (Kasi)',
+        capital: 'พาราณสี (Bārāṇasī)',
+        region: 'มัชฌิมชนบท',
+        government: 'ราชาธิปไตย (รวมกับโกศลในสมัยพุทธกาล)',
+        modernLocation: 'เมืองพาราณสี (Varanasi) รัฐอุตตรประเทศ อินเดีย',
+        coords: { x: 4.8, z: -2.9 },
+        color: 0xf59e0b,
+        summary: 'ตั้งอยู่ริมฝั่งแม่น้ำคงคา มีเมืองหลวงคือ "พาราณสี" ศูนย์กลางการค้าผ้ากาสีอันประณีตและศูนย์กลางศาสนาพราหมณ์ เป็นที่ตั้งของ "ป่าอิสิปตนมฤคทายวัน" สถานที่ซึ่งพระพุทธองค์ทรงแสดงปฐมเทศนา "ธัมมจักกัปปวัตตนสูตร" โปรดปัญจวัคคีย์ ทำให้พระรัตนตรัยครบองค์ ๓ ครั้งแรกในโลก',
+        figures: [
+          {
+            name: 'พระอัญญาโกณฑัญญเถระ (และคณะปัญจวัคคีย์)',
+            type: 'monk',
+            role: 'ปฐมสาวก • เอตทัคคะผู้รัตตัญญู (รู้ราตรีนาน)',
+            detail: 'หัวหน้าคณะปัญจวัคคีย์ (โกณฑัญญะ วัปปะ ภัททิยะ มหานามะ อัสสชิ) ได้ฟังปฐมเทศนา ธัมมจักกัปปวัตตนสูตร ณ ป่าอิสิปตนมฤคทายวัน เมืองพาราณสี จนเกิดดวงตาเห็นธรรมเป็นพระอริยบุคคลองค์แรก และบรรลุอรหัตผลด้วยอนัตตลักขณสูตร'
+          },
+          {
+            name: 'พระยสะเถระ (ยสกุลบุตร)',
+            type: 'monk',
+            role: 'พระอรหันต์องค์ที่ ๖ • บุตรเศรษฐีเมืองพาราณสี',
+            detail: 'บุตรเศรษฐีเมืองพาราณสีผู้เกิดความเบื่อหน่ายในกามคุณ เดินออกจากเรือนในยามดึกพลางเปล่งวาจาว่า "ที่นี่วุ่นวายหนอ ที่นี่ขัดข้องหนอ" พระพุทธองค์ทรงตรัสตอบว่า "ที่นี่ไม่วุ่นวาย ที่นี่ไม่ขัดข้อง" แล้วทรงแสดงอนุปุพพิกถาและอริยสัจ ๔ จนบรรลุอรหัตผล พร้อมสหายอีก ๕๔ ท่าน บิดามารดาของท่านเป็นปฐมอุบาสก-อุบาสิกาผู้ถึงไตรสรณคมน์'
+          }
+        ]
+      },
+      {
+        id: 'kosala',
+        order: 4,
+        nameThai: 'โกศล',
+        namePali: 'Kosala',
+        capital: 'สาวัตถี (Sāvatthī)',
+        region: 'มัชฌิมชนบท',
+        government: 'ราชาธิปไตย',
+        modernLocation: 'เมืองศราวัสตี และอโยธยา รัฐอุตตรประเทศ อินเดีย',
+        coords: { x: 2.8, z: -6.8 },
+        color: 0xfbbf24,
+        summary: 'มหาอาณาจักรคู่แข่งสำคัญของแคว้นมคธ มีเมืองหลวงคือ "สาวัตถี" ริมฝั่งแม่น้ำอจิรวดี เป็นเมืองที่พระพุทธองค์ประทับจำพรรษานานที่สุดถึง ๒๕ พรรษา (ณ วัดเชตวันมหาวิหาร ١๙ พรรษา และวัดบุพพาราม ๖ พรรษา) พระสูตรและพระวินัยจำนวนมากจึงได้รับการบัญญัติขึ้น ณ เมืองนี้',
+        figures: [
+          {
+            name: 'พระองคุลิมาลเถระ (อหิงสกะ)',
+            type: 'monk',
+            role: 'พระอรหันต์ผู้กลับใจ • ผู้แผ่สัจจกิริยาเมตตา',
+            detail: 'บุตรปุโรหิตเมืองสาวัตถีผู้มีอุปนิสัยอ่อนโยนแต่ถูกอาจารย์ที่ตักกสิลาหลอกให้ทำคุรุทักษิณาด้วยการตัดนิ้วมือคน เมื่อจะทำมาตุฆาต พระพุทธองค์เสด็จไปขวางและตรัสว่า "เราหยุดแล้ว แต่ท่านยังไม่หยุด" ท่านจึงทิ้งดาบออกบวชและบรรลุอรหัตผล'
+          },
+          {
+            name: 'พระเจ้าปเสนทิโกศล',
+            type: 'lay',
+            role: 'พระมหากษัตริย์แคว้นโกศล • พุทธมามกะผู้ใกล้ชิดพระพุทธองค์',
+            detail: 'กษัตริย์สหชาติของพระพุทธองค์ ทรงเข้าเฝ้าทูลถามธรรมะอยู่เสมอ (ปรากฏในสังยุตตนิกาย โกสลสังยุต) ทรงทำนุบำรุงพระพุทธศาสนาอย่างมั่นคงตลอดพระชนม์ชีพ'
+          },
+          {
+            name: 'อนาถบิณฑิกเศรษฐี (สุทัตตะ)',
+            type: 'lay',
+            role: 'เอตทัคคะอุบาสกผู้เลิศในการถวายทาน • ผู้สร้างวัดเชตวัน',
+            detail: 'มหาเศรษฐีใจบุญแห่งเมืองสาวัตถีผู้ได้สมญาว่า "ผู้มีก้อนข้าวเพื่อคนอนาถา" ยอมนำเหรียญทองคำมาปูลาดซื้อสวนของเจ้าชายเชตเพื่อสร้าง "วัดเชตวันมหาวิหาร" ถวายแด่พระพุทธองค์และพระภิกษุสงฆ์'
+          },
+          {
+            name: 'นางวิสาขามหาอุบาสิกา (มิคารมาตา)',
+            type: 'lay',
+            role: 'เอตทัคคะอุบาสิกาผู้เลิศในการถวายทาน • ผู้สร้างวัดบุพพาราม',
+            detail: 'ธิดาธนัญชัยเศรษฐีผู้บรรลุโสดาปัตติผลตั้งแต่อายุ ๗ ขวบ ย้ายมาเป็นสะใภ้ตระกูลมิคารเศรษฐี ณ เมืองสาวัตถี ได้สละเครื่องประดับมหาลดาปสาธน์สร้าง "วัดบุพพาราม" ถวายพระพุทธองค์'
+          },
+          {
+            name: 'พระปฏาจาราเถรี',
+            type: 'monk',
+            role: 'เอตทัคคะภิกษุณีผู้ทรงพระวินัย',
+            detail: 'ธิดาเศรษฐีเมืองสาวัตถีผู้สูญเสียสามี ลูกทั้งสอง และบิดามารดาในเวลาเดียวกันจนเสียสติเดินมาถึงวัดเชตวัน พระพุทธองค์ทรงเตือนสติด้วยธรรมะจนบรรลุธรรมและบวชเป็นภิกษุณีผู้เชี่ยวชาญพระวินัย'
+          },
+          {
+            name: 'พระอุบลวรรณาเถรี',
+            type: 'monk',
+            role: 'อัครสาวิกาเบื้องซ้าย • เอตทัคคะภิกษุณีผู้มีฤทธิ์มาก',
+            detail: 'ธิดาเศรษฐีเมืองสาวัตถีผู้มีผิวพรรณงดงามดั่งดอกอุบลเขียว ออกบวชและเพ่งเตโชกสิณจนบรรลุอรหัตผลพร้อมอภิญญา ๖ ได้รับยกย่องเป็นอัครสาวิกาเบื้องซ้าย'
+          }
+        ]
+      },
+      {
+        id: 'vajji',
+        order: 5,
+        nameThai: 'วัชชี',
+        namePali: 'Vajjī (Vajji)',
+        capital: 'เวสาลี (Vesālī)',
+        region: 'มัชฌิมชนบท',
+        government: 'สามัคคีธรรม / สมาพันธรัฐ (คณะกษัตริย์ลิจฉวี)',
+        modernLocation: 'เมืองไวศาลี (Vaishali) รัฐพิหาร อินเดีย',
+        coords: { x: 9.2, z: -5.2 },
+        color: 0xf59e0b,
+        summary: 'ตั้งอยู่ทางฝั่งเหนือของแม่น้ำคงคา ตรงข้ามกับแคว้นมคธ ปกครองด้วยระบอบสามัคคีธรรมโดยคณะกษัตริย์วัชชีและลิจฉวีตามหลัก "อปริหานิยธรรม ๗" เมืองหลวงคือ "เวสาลี" เป็นที่ตั้งของกูฏาคารศาลา ป่ามหาวัน ซึ่งเป็นจุดกำเนิดภิกษุณีสงฆ์ และสถานที่พระพุทธองค์ทรงปลงอายุสังขารที่ปาวาลเจดีย์',
+        figures: [
+          {
+            name: 'พระมหาปชาบดีโคตมีเถรี',
+            type: 'monk',
+            role: 'เอตทัคคะภิกษุณีผู้รัตตัญญู • ภิกษุณีรูปแรกในพระพุทธศาสนา',
+            detail: 'พระน้านางและพระแม่เลี้ยงของเจ้าชายสิทธัตถะ ทรงปลงพระเกศาและเดินเท้าเปล่าพร้อมเจ้าหญิงศากยะจากกบิลพัสดุ์มายังกูฏาคารศาลา ป่ามหาวัน เมืองเวสาลี ทรงรับครุธรรม ๘ ประการเป็นภิกษุณีรูปแรก และบรรลุอรหัตผล'
+          },
+          {
+            name: 'พระอัมพปาลีเถรี (นางอัมพปาลี)',
+            type: 'monk',
+            role: 'ผู้ถวายสวนอัมพปาลีวัน • พระเถรีผู้พิจารณาอนิจจสัญญา',
+            detail: 'หญิงงามประจำเมืองเวสาลีผู้มีศรัทธาแรงกล้าในพระพุทธองค์ ได้ถวายภัตตาหารและถวายสวนมะม่วง "อัมพปาลีวัน" ให้เป็นสังฆาราม ต่อมาได้ออกบวชและพิจารณาสังขารร่างกายของตนจนบรรลุอรหัตผล'
+          },
+          {
+            name: 'กษัตริย์ลิจฉวีแห่งเมืองเวสาลี',
+            type: 'lay',
+            role: 'คณะผู้ปกครองแคว้นวัชชีด้วยอปริหานิยธรรม ๗ ประการ',
+            detail: 'กษัตริย์ลิจฉวีทรงปกครองบ้านเมืองด้วยการประชุมกันเนืองนิตย์ พร้อมเพรียงกันทำกิจ และเคารพธรรมเนียม พระพุทธองค์ทรงสรรเสริญว่าตราบใดที่ชาววัชชียึดถืออปริหานิยธรรม ๗ ย่อมมีแต่ความเจริญไม่มีเสื่อม'
+          },
+          {
+            name: 'พระสีวลีเถระ',
+            type: 'monk',
+            role: 'เอตทัคคะผู้เลิศด้วยลาภสักการะ (เกี่ยวข้องกับโกลิยะ/วัชชี)',
+            detail: 'โอรสพระนางสุปปวาสาแห่งโกลิยวงศ์ (เครือญาติในแถบวัชชี-โกศล) ผู้มีบุญญาธิการด้านลาภสักการะอันเลิศ ไม่ว่าพระพุทธองค์และพระสงฆ์จะเสด็จไปยังถิ่นทุรกันดารใด หากมีพระสีวลีร่วมเดินทางด้วย ย่อมมีเทวดาและมนุษย์น้อมนำปัจจัย ๔ มาถวายมิได้ขาด'
+          }
+        ]
+      },
+      {
+        id: 'malla',
+        order: 6,
+        nameThai: 'มัลละ',
+        namePali: 'Malla',
+        capital: 'กุสินารา (Kusinārā) และ ปาวา (Pāvā)',
+        region: 'มัชฌิมชนบท',
+        government: 'สามัคคีธรรม (คณะกษัตริย์มัลละ)',
+        modernLocation: 'เมืองกุศีนคร และเทวริยา รัฐอุตตรประเทศ อินเดีย',
+        coords: { x: 6.8, z: -6.4 },
+        color: 0xfbbf24,
+        summary: 'ตั้งอยู่ทางทิศตะวันออกของแคว้นโกศลและทิศตะวันตกเฉียงเหนือของแคว้นวัชชี แบ่งออกเป็น ๒ ศูนย์กลางคือ เมืองกุสินารา และ เมืองปาวา แคว้นมัลละเป็นสถานที่สำคัญสูงสุดแห่งหนึ่งในพุทธประวัติ คือ "สาลวโนทยาน เมืองกุสินารา" สถานที่เสด็จดับขันธปรินิพพานของพระสัมมาสัมพุทธเจ้า',
+        figures: [
+          {
+            name: 'พระอนุรุทธเถระ',
+            type: 'monk',
+            role: 'เอตทัคคะผู้มีทิพยจักษุญาณ • ผู้ทรงทราบวาระจิตขณะปรินิพพาน',
+            detail: 'พระประยูรญาติผู้เสด็จออกบวช ณ อนุปิยอัมพวัน แคว้นมัลละ และในคืนวันมหาปรินิพพาน ณ สาลวโนทยาน เมืองกุสินารา ท่านได้เข้าสมาบัติตามกำหนดรู้การเข้าฌานและปรินิพพานของพระพุทธองค์ แล้วแจ้งแก่พระสงฆ์และมัลลกษัตริย์'
+          },
+          {
+            name: 'พระอานนท์เถระ',
+            type: 'monk',
+            role: 'พุทธอุปัฏฐาก • เอตทัคคะ ๕ ประการ (พหูสูต สติ คติ ธิติ อุปัฏฐาก)',
+            detail: 'ผู้ถวายงานอุปัฏฐากพระพุทธองค์อย่างใกล้ชิดจนถึงวาระสุดท้าย ณ เมืองกุสินารา ได้ทูลถามข้อปฏิบัติ ๔ ประการ (สังเวชนียสถาน ๔ การปฏิบัติต่อสตรี การปฏิบัติต่อพระพุทธสรีระ และการใช้ธรรมวินัยเป็นศาสดาแทนพระองค์)'
+          },
+          {
+            name: 'พระทัพพมัลลบุตรเถระ',
+            type: 'monk',
+            role: 'เอตทัคคะผู้จัดแจงเสนาสนะ',
+            detail: 'โอรสของกษัตริย์มัลละแห่งเมืองอนุปิยะ แคว้นมัลละ บรรลุอรหัตผลตั้งแต่อายุ ๗ ขวบในขณะปลงผมบวช ท่านอธิษฐานจิตขอรับหน้าที่จัดแจงเสนาสนะและภัตตาหารแก่พระภิกษุสงฆ์ด้วยอภิญญาฤทธิ์'
+          },
+          {
+            name: 'นายจุนทะกัมมารบุตร',
+            type: 'lay',
+            role: 'อุบาสกเมืองปาวา • ผู้ถวายปัจฉิมบิณฑบาต',
+            detail: 'บุตรนายช่างทองผู้เป็นพระโสดาบันแห่งเมืองปาวา แคว้นมัลละ ได้ถวายภัตตาหารมื้อสุดท้าย (สุกรอ่อน/สูกรมัททวะ) แด่พระพุทธองค์ ซึ่งพระพุทธองค์ตรัสสั่งให้พระอานนท์ช่วยเปลื้องความร้อนใจของนายจุนทะว่า บิณฑบาตมื้อนี้มีอานิสงส์ใหญ่เทียบเท่ามื้อวันตรัสรู้'
+          },
+          {
+            name: 'พระสุภัททเถระ (สุภัททปริพาชก)',
+            type: 'monk',
+            role: 'ปัจฉิมสาวก (สาวกองค์สุดท้ายที่พระพุทธองค์ทรงบวชให้)',
+            detail: 'ปริพาชกชราแห่งเมืองกุสินาราผู้เข้าเฝ้าทูลถามปัญหาในคืนวันมหาปรินิพพาน พระพุทธองค์ทรงแสดงอริยมรรคมีองค์ ๘ โปรดจนสุภัททะเกิดศรัทธาขอบวชและบรรลุอรหัตผลเป็นสาวกองค์สุดท้ายทันเห็นพระพุทธองค์'
+          }
+        ]
+      },
+      {
+        id: 'ceti',
+        order: 7,
+        nameThai: 'เจตี',
+        namePali: 'Ceti (Chedi)',
+        capital: 'โสตถิวดีนคร (Sotthivatīnagara)',
+        region: 'มัชฌิมชนบท',
+        government: 'ราชาธิปไตย',
+        modernLocation: 'แถบพุฒฑลขัณฑ์ (Bundelkhand) รัฐมัธยประเทศ-อุตตรประเทศ',
+        coords: { x: 0.4, z: 0.3 },
+        color: 0xf59e0b,
+        summary: 'ตั้งอยู่ทางทิศใต้ของแม่น้ำยมุนาและแคว้นวังสะ มีเมืองหลวงคือ "โสตถิวดีนคร" และมีเมืองสำคัญชื่อสหชาตินครและปาจีนวังสมฤคทายวัน พระพุทธองค์และพระมหาสาวกได้เสด็จมาประกาศพระศาสนาและประทับจำพรรษาในแคว้นเจตีหลายคราว',
+        figures: [
+          {
+            name: 'พระสคาถะเถระ (พระสาคตเถระ)',
+            type: 'monk',
+            role: 'เอตทัคคะผู้ชำนาญเตโชธาตุ • ผู้ปราบพยศนาคราชในแคว้นเจตี',
+            detail: 'พระเถระผู้มีฤทธิ์ชำนาญในเตโชกสิณ เมื่อพระพุทธองค์เสด็จไปยังภัททวติกาคาม แคว้นเจตี พระสาคตะได้เข้าเตโชธาตุสมาบัติปราบพยศ "อัมพติตถกนาคราช" จนชาวเมืองเลื่อมใสมาก (และต่อมาเป็นต้นบัญญัติสิกขาบทห้ามดื่มสุรา)'
+          },
+          {
+            name: 'ชาวเจตีผู้ฟังธรรมจากพระพุทธองค์',
+            type: 'lay',
+            role: 'พุทธบริษัทแห่งปาจีนวังสมฤคทายวัน และสหชาตินคร',
+            detail: 'ชาวแคว้นเจตีมีความเลื่อมใสในพระพุทธศาสนาอย่างลึกซึ้ง เป็นสถานที่ซึ่งพระพุทธองค์ทรงแสดง "มหาปุริสวิตก ๘ ประการ" (เมื่อพระอนุรุทธะจำพรรษาที่ปาจีนวังสมฤคทายวัน) และทรงแสดงธรรมเรื่องอานาปานสติและอริยสัจ ๔ แก่ชาวเจตี'
+          }
+        ]
+      },
+      {
+        id: 'vamsa',
+        order: 8,
+        nameThai: 'วังสะ',
+        namePali: 'Vaṃsa (Vatsa)',
+        capital: 'โกสัมพี (Kosambī)',
+        region: 'มัชฌิมชนบท',
+        government: 'ราชาธิปไตย',
+        modernLocation: 'เมืองโกสัมพี ใกล้เมืองประยาคราช (อัลลาฮาบาด) รัฐอุตตรประเทศ',
+        coords: { x: 1.5, z: -2.8 },
+        color: 0xfbbf24,
+        summary: 'ตั้งอยู่ริมฝั่งแม่น้ำยมุนา ใกล้จุดบรรจบกับแม่น้ำคงคา เมืองหลวงคือ "โกสัมพี" เป็นชุมทางการค้าที่มั่งคั่งระหว่างเส้นทางสายเหนือและสายใต้ มีเศรษฐี ๓ ท่านสร้างอารามถวายพระพุทธองค์ คือ โฆสิตาราม กุกกุฏาราม และปาวาริการาม และเมื่อคราวภิกษุเมืองโกสัมพีวิวาทกัน พระพุทธองค์จึงเสด็จไปจำพรรษา ณ ป่าปาลิไลยกะ',
+        figures: [
+          {
+            name: 'พระปิณโฑลภารทวาชเถระ',
+            type: 'monk',
+            role: 'เอตทัคคะผู้บันลือสีหนาท • ผู้นำพระเจ้าอุเทนสู่พุทธศาสนา',
+            detail: 'พระอรหันต์ผู้ได้อภิญญา ๖ และมักเปล่งสีหนาทว่าผู้ใดสงสัยในมรรคผลให้ถามท่านได้ ท่านได้แสดงธรรมโปรดพระเจ้าอุเทน ณ พระราชอุทยานเมืองโกสัมพี จนพระเจ้าอุเทนทรงเลื่อมใสและประกาศพระองค์เป็นอุบาสก'
+          },
+          {
+            name: 'พระเจ้าอุเทน',
+            type: 'lay',
+            role: 'พระมหากษัตริย์แห่งเมืองโกสัมพี แคว้นวังสะ',
+            detail: 'กษัตริย์ผู้เชี่ยวชาญมนต์หัสดีกันต์ (มนต์สะกดช้าง) มีพระมเหสี ๓ พระองค์ คือ พระนางสามาวดี พระนางวาสุลทัตตา และพระนางมาคันทิยา ภายหลังทรงเลื่อมใสในพระพุทธศาสนาจากความเมตตาของพระนางสามาวดีและธรรมะของพระปิณโฑลภารทวาชะ'
+          },
+          {
+            name: 'พระนางสามาวดี',
+            type: 'lay',
+            role: 'เอตทัคคะอุบาสิกาผู้มีปกติอยู่ด้วยเมตตา',
+            detail: 'พระมเหสีของพระเจ้าอุเทนผู้เปี่ยมด้วยเมตตาธรรม แม้ถูกพระนางมาคันทิยากลั่นแกล้งใส่ร้ายจนพระเจ้าอุเทนจะยิงด้วยธนูอาบยาพิษ พระนางและบริวาร ๕๐๐ คนกลับแผ่เมตตาจิตจนลูกธนูไม่อาจทำอันตรายได้'
+          },
+          {
+            name: 'โฆสกเศรษฐี',
+            type: 'lay',
+            role: 'มหาเศรษฐีเมืองโกสัมพี • ผู้สร้างวัดโฆสิตาราม',
+            detail: 'มหาเศรษฐีผู้มีประวัติรอดพ้นจากความตายถึง ๗ ครั้งด้วยผลบุญในอดีต ได้เดินทางไปฟังธรรมที่เมืองสาวัตถีพร้อมสหายเศรษฐีอีก ๒ ท่าน จนบรรลุโสดาปัตติผลและสร้าง "วัดโฆสิตาราม" ถวายแด่พระพุทธองค์'
+          }
+        ]
+      },
+      {
+        id: 'kuru',
+        order: 9,
+        nameThai: 'กุรุ',
+        namePali: 'Kuru',
+        capital: 'อินทปัตถ์ (Indapatta)',
+        region: 'อุตตรปถะ',
+        government: 'ราชาธิปไตย',
+        modernLocation: 'กรุงนิวเดลี และรัฐหรยาณา อินเดีย',
+        coords: { x: -4.2, z: -6.8 },
+        color: 0xf59e0b,
+        summary: 'ตั้งอยู่บริเวณลุ่มแม่น้ำยมุนาตอนบน เมืองหลวงคือ "อินทปัตถ์" (ปัจจุบันคือกรุงเดลี) และมีนิคมสำคัญชื่อ "กัมมาสทัมมะ" ชาวแคว้นกุรุได้รับการยกย่องว่าเป็นผู้มีสุขภาพดี มีปัญญาเฉลียวฉลาดและมีจิตใจลึกซึ้ง พระพุทธองค์จึงทรงเลือกแสดงพระสูตรที่สุขุมลุ่มลึกที่สุดที่นี่ เช่น "มหาสติปัฏฐานสูตร" และ "มหานิทานสูตร"',
+        figures: [
+          {
+            name: 'พระรัฐบาลเถระ',
+            type: 'monk',
+            role: 'เอตทัคคะผู้บวชด้วยศรัทธา',
+            detail: 'บุตรเศรษฐีแห่งนิคมถุลลโกฏฐิตะ แคว้นกุรุ ได้ฟังธรรมจากพระพุทธองค์แล้วเกิดศรัทธาแรงกล้า อดอาหารขออนุญาตบิดามารดาออกบวชจนสำเร็จเป็นพระอรหันต์ และได้แสดง "ธัมมุทเทส ๔" (โลกไม่ยั่งยืน โลกไม่มีที่พึ่ง โลกไม่ใช่ของเรา โลกพร่องอยู่เป็นนิตย์) ถวายพระเจ้าโกรัพยะ'
+          },
+          {
+            name: 'พระเจ้าโกรัพยะ',
+            type: 'lay',
+            role: 'พระมหากษัตริย์แคว้นกุรุ',
+            detail: 'กษัตริย์ผู้ปกครองเมืองอินทปัตถ์ แคว้นกุรุ ทรงสนทนาธรรมกับพระรัฐบาลเถระ ณ พระราชอุทยานมิคจีระ เรื่องความเสื่อมแห่งวัย โรคภัย โภคทรัพย์ และญาติมิตร จนทรงซาบซึ้งในธัมมุทเทส ๔ ประการ'
+          }
+        ]
+      },
+      {
+        id: 'pancala',
+        order: 10,
+        nameThai: 'ปัญจาละ',
+        namePali: 'Pañcāla (Pancala)',
+        capital: 'อหิจฉัตระ (Ahicchatta) / กัมปิลละ (Kampilla)',
+        region: 'อุตตรปถะ',
+        government: 'ราชาธิปไตย',
+        modernLocation: 'แถบโรหิลขัณฑ์ และฟาร์รุคาบาด รัฐอุตตรประเทศ อินเดีย',
+        coords: { x: -1.1, z: -6.2 },
+        color: 0xf59e0b,
+        summary: 'ตั้งอยู่ทางทิศตะวันออกของแคว้นกุรุ ระหว่างแม่น้ำยมุนาและแม่น้ำคงคา แบ่งออกเป็น ๒ ส่วน โดยมีแม่น้ำคงคาคั่น คือ ปัญจาละเหนือ (อุตตรปัญจาละ) มีเมืองหลวงชื่อ "อหิจฉัตระ" และปัญจาละใต้ (ทักษิณปัญจาละ) มีเมืองหลวงชื่อ "กัมปิลละ"',
+        figures: [
+          {
+            name: 'พระเรวตะ และพระวิสาขปัญจาลีบุตรเถระ',
+            type: 'monk',
+            role: 'พระเถระผู้เผยแผ่ธรรมและเอตทัคคะด้านธรรมกถึกในสายปัญจาละ',
+            detail: 'ในคัมภีร์กล่าวถึงพระเถระที่เกี่ยวข้องกับแคว้นปัญจาละ เช่น พระเรวตะ (ในบางสายประวัติและการสังคายนาที่เมืองอหิจฉัตระ) และพระวิสาขปัญจาลีบุตรเถระ โอรสเจ้าเมืองในแคว้นปัญจาละผู้สละสมบัติออกบวชและแสดงธรรมด้วยถ้อยคำอันไพเราะลึกซึ้ง'
+          },
+          {
+            name: 'พระเจ้าปัญจาละ',
+            type: 'lay',
+            role: 'กษัตริย์ผู้ปกครองแคว้นปัญจาละเหนือและใต้',
+            detail: 'กษัตริย์แห่งราชวงศ์ปัญจาละผู้ปกครองเมืองอหิจฉัตระและเมืองกัมปิลละ ซึ่งในสมัยพุทธกาลเป็นดินแดนเชื่อมต่อการค้าและการเผยแผ่ธรรมะระหว่างแคว้นโกศลและแคว้นกุรุ'
+          }
+        ]
+      },
+      {
+        id: 'maccha',
+        order: 11,
+        nameThai: 'มัจฉะ',
+        namePali: 'Maccha (Matsya)',
+        capital: 'วิราฏนคร (Virāṭanagara)',
+        region: 'ทักษิณาปถะและตะวันตก',
+        government: 'ราชาธิปไตย',
+        modernLocation: 'เมืองไชปุระ และอัลวาร์ รัฐราชสถาน อินเดีย',
+        coords: { x: -6.4, z: -3.2 },
+        color: 0xf59e0b,
+        summary: 'ตั้งอยู่ทางทิศใต้ของแคว้นกุรุและทิศตะวันตกของแคว้นสุรเสนะ มีเมืองหลวงคือ "วิราฏนคร" (ตั้งชื่อตามท้าววิราฏผู้สร้างเมือง) ในคัมภีร์พระพุทธศาสนามักกล่าวถึงแคว้นมัจฉะควบคู่กับแคว้นสุรเสนะ เช่น ในชนบทปริยายสูตร',
+        figures: [
+          {
+            name: 'พระเถระและพุทธบริษัทชาวมัจฉะ',
+            type: 'monk',
+            role: 'พระอริยสาวกและอุบาสกอุบาสิกาแห่งแคว้นมัจฉะ',
+            detail: 'ปรากฏใน "ชนบทปริยายสูตร" (มัชฌิมนิกาย) ที่พระพุทธองค์ทรงพยากรณ์คติและมรรคผลของพุทธบริษัทในแคว้นมัจฉะและสุรเสนะที่ได้สดับพระธรรมคำสอนและเจริญสติปัฏฐานจนบรรลุคุณธรรมขั้นสูง'
+          }
+        ]
+      },
+      {
+        id: 'surasena',
+        order: 12,
+        nameThai: 'สุรเสนะ',
+        namePali: 'Surasena',
+        capital: 'มถุรา (Madhurā)',
+        region: 'อุตตรปถะ',
+        government: 'ราชาธิปไตย',
+        modernLocation: 'เมืองมถุรา (Mathura) รัฐอุตตรประเทศ อินเดีย',
+        coords: { x: -3.6, z: -3.5 },
+        color: 0xf59e0b,
+        summary: 'ตั้งอยู่ริมฝั่งแม่น้ำยมุนา ทางทิศใต้ของแคว้นกุรุ เมืองหลวงคือ "มถุรา" เป็นจุดตัดเส้นทางการค้าสำคัญที่เชื่อมระหว่างตักกสิลาในทิศเหนือ โกสัมพีในทิศตะวันออก และอุชเชนีในทิศใต้ ต่อมาเมืองมถุราได้กลายเป็นศูนย์กลางศิลปะพุทธรูปสำคัญแห่งหนึ่งของโลก',
+        figures: [
+          {
+            name: 'พระมหากัจจายนเถระ (ณ ป่าคุนธวัน เมืองมถุรา)',
+            type: 'monk',
+            role: 'พระมหาเถระผู้เผยแผ่ธรรมและแสดงมธุรสูตร ณ เมืองมถุรา',
+            detail: 'ขณะพระมหากัจจายนเถระพำนักอยู่ ณ ป่าคุนธวัน เมืองมถุรา ท่านได้แสดง "มธุรสูตร" ชี้แจงว่าวรรณะทั้ง ๔ (กษัตริย์ พราหมณ์ แพศย์ ศูทร) มีความเสมอกันโดยธรรม ผู้ทำกรรมดีหรือกรรมชั่วย่อมได้รับผลตามกรรม ไม่ได้ประเสริฐเพราะชาติกำเนิด'
+          },
+          {
+            name: 'พระเจ้าอวันตีบุตร',
+            type: 'lay',
+            role: 'พระมหากษัตริย์แห่งเมืองมถุรา แคว้นสุรเสนะ',
+            detail: 'กษัตริย์แห่งแคว้นสุรเสนะ (เป็นพระนัดดาของพระเจ้าจัณฑปัชโชตแห่งอวันตี) เสด็จไปทูลถามปัญหาเรื่องความประเสริฐของวรรณะกับพระมหากัจจายนเถระ ณ ป่าคุนธวัน ครั้นได้ฟังธรรมแล้วทรงเลื่อมใส ประกาศพระองค์เป็นพุทธมามกะ'
+          }
+        ]
+      },
+      {
+        id: 'assaka',
+        order: 13,
+        nameThai: 'อัสสกะ',
+        namePali: 'Assaka (Ashmaka)',
+        capital: 'โปตละ หรือ โปตลิ (Potali / Potana)',
+        region: 'ทักษิณาปถะและตะวันตก',
+        government: 'ราชาธิปไตย',
+        modernLocation: 'ลุ่มแม่น้ำโคทาวรี รัฐมหาราษฏระ และเตลังคานา อินเดีย',
+        coords: { x: -1.5, z: 8.2 },
+        color: 0xfbbf24,
+        summary: 'เป็นมหาชนบทเพียงแคว้นเดียวที่ตั้งอยู่ในเขต "ทักษิณาปถะ" (อินเดียภาคใต้/ที่ราบสูงเดคคาน) ริมฝั่งแม่น้ำโคทาวรี เมืองหลวงคือ "โปตละ" (หรือโปตลิ) เป็นจุดกำเนิดของคณะศิษย์พราหมณ์พาวรี ๑๖ ท่านที่เดินทางขึ้นเหนือไปทูลถาม "โสฬสปัญหา" กับพระพุทธองค์',
+        figures: [
+          {
+            name: 'พราหมณ์พาวรี',
+            type: 'lay',
+            role: 'มหาพราหมณ์ผู้ตั้งอาศรมริมฝั่งแม่น้ำโคทาวรี แคว้นอัสสกะ',
+            detail: 'อดีตปุโรหิตเมืองสาวัตถีที่เดินทางลงใต้มาตั้งอาศรมบำเพ็ญพรตริมฝั่งแม่น้ำโคทาวรีในแคว้นอัสสกะ เมื่อทราบข่าวการอุบัติขึ้นของพระสัมมาสัมพุทธเจ้า จึงส่งศิษย์เอก ๑๖ คนเดินทางไปทูลถามปัญหา (ปรายนวรรค สุตตนิบาต)'
+          },
+          {
+            name: 'พระปิงคิยเถระ และมาณพ ๑๖ ท่าน',
+            type: 'monk',
+            role: 'ศิษย์พราหมณ์พาวรีผู้ทูลถามโสฬสปัญหาและนำธรรมะสู่แคว้นอัสสกะ',
+            detail: 'คณะศิษย์ ๑๖ ท่าน (อาทิ อชิตะ ติสสเมตไตยยะ ปุณณกะ เมตตคู ธนัญชานี อุปสีวะ นันทะ เหมกะ โตเทยยะ กัปปะ ปิงคิยะ ฯลฯ) เดินทางไปเฝ้าพระพุทธองค์ ณ ปาสาณเจดีย์ แคว้นมคธ ทูลถามปัญหาจนบรรลุธรรมทุกท่าน แล้วพระปิงคิยะได้กลับมาแสดงธรรมแก่พราหมณ์พาวรี'
+          }
+        ]
+      },
+      {
+        id: 'avanti',
+        order: 14,
+        nameThai: 'อวันตี',
+        namePali: 'Avantī (Avanti)',
+        capital: 'อุชเชนี (Ujjenī)',
+        region: 'ทักษิณาปถะและตะวันตก',
+        government: 'ราชาธิปไตย',
+        modernLocation: 'เมืองอุจเจน (Ujjain) รัฐมัธยประเทศ อินเดีย',
+        coords: { x: -5.5, z: 2.5 },
+        color: 0xfbbf24,
+        summary: 'มหาอาณาจักรทางทิศตะวันตกเฉียงใต้ของชมพูทวีป มีเมืองหลวงคือ "อุชเชนี" (และเมืองมหิสสติทางตอนใต้) เป็นศูนย์กลางการค้าที่เชื่อมไปยังท่าเรือฝั่งทะเลอาหรับ แม้จะเป็นดินแดนห่างไกลและมีภิกษุน้อย พระพุทธองค์จึงทรงอนุญาตพุทธบัญญัติพิเศษแก่ชนบทอวันตี เช่น ใช้สงฆ์เพียง ๕ รูปในการอุปสมบทได้',
+        figures: [
+          {
+            name: 'พระมหากัจจายนเถระ',
+            type: 'monk',
+            role: 'เอตทัคคะผู้อธิบายความย่อให้พิสดาร • ผู้นำพุทธศาสนาสู่อวันตี',
+            detail: 'บุตรปุโรหิตของพระเจ้าจัณฑปัชโชตแห่งเมืองอุชเชนี มีผิวพรรณเหลืองงามดั่งทองคำ เดินทางไปเฝ้าพระพุทธองค์พร้อมบริวาร ๗ คนจนบรรลุอรหัตผล แล้วกลับมาประกาศพระศาสนาในแคว้นอวันตี ได้รับยกย่องเป็นเอตทัคคะผู้อธิบายความย่อให้พิสดาร'
+          },
+          {
+            name: 'พระโสณกุฏิกัณณเถระ',
+            type: 'monk',
+            role: 'เอตทัคคะผู้มีถ้อยคำไพเราะ (กัลยาณวาจา)',
+            detail: 'บุตรเศรษฐีชาวแคว้นอวันตี ศิษย์ของพระมหากัจจายนเถระ ได้เดินทางไปเฝ้าพระพุทธองค์ ณ วัดเชตวันเพื่อทูลขอพุทธานุญาตผ่อนผันพระวินัย ๕ ข้อสำหรับปัจจันตชนบท และได้สวด "อัฏฐกวรรค" ถวายด้วยน้ำเสียงไพเราะยิ่งจนได้รับยกย่องเป็นเอตทัคคะ'
+          },
+          {
+            name: 'พระเจ้าจัณฑปัชโชต และพระอภยราชกุมาร',
+            type: 'lay',
+            role: 'พระมหากษัตริย์และเชื้อพระวงศ์แห่งเมืองอุชเชนี แคว้นอวันตี',
+            detail: 'พระเจ้าจัณฑปัชโชตทรงเป็นกษัตริย์ผู้มีแสนยานุภาพมากแห่งเมืองอุชเชนี ทรงส่งกัจจายนพราหมณ์ไปทูลเชิญพระพุทธองค์ และต่อมาทรงได้รับการรักษาโรคร้ายจากหมอชีวกโกมารภัจจ์ที่พระเจ้าพิมพิสารส่งมาช่วย (ส่วนพระอภยราชกุมารเป็นพระโอรสพระเจ้าพิมพิสารที่ประสูติแต่พระมารดาชาวอุชเชนี)'
+          }
+        ]
+      },
+      {
+        id: 'gandhara',
+        order: 15,
+        nameThai: 'คันธาระ',
+        namePali: 'Gandhāra (Gandhara)',
+        capital: 'ตักกสิลา (Takkasilā)',
+        region: 'อุตตรปถะ',
+        government: 'ราชาธิปไตย',
+        modernLocation: 'เมืองตักศิลา และเปศวาร์ ประเทศปากีสถาน',
+        coords: { x: -12.0, z: -11.0 },
+        color: 0xfbbf24,
+        summary: 'ตั้งอยู่ทางทิศตะวันตกเฉียงเหนือสุดของชมพูทวีป บริเวณลุ่มแม่น้ำสินธุและแม่น้ำคาบูล เมืองหลวงคือ "ตักกสิลา" มหานครแห่งการศึกษาที่เป็นศูนย์กลางการเรียนศิลปวิทยา ๑๘ ประการ ซึ่งพระราชกุมาร พราหมณ์ และบุตรเศรษฐีจากทั่วชมพูทวีปเดินทางมาศึกษา',
+        figures: [
+          {
+            name: 'พระเจ้าปุกกุสาติ',
+            type: 'lay',
+            role: 'พระมหากษัตริย์แห่งเมืองตักกสิลา • ผู้สละราชสมบัติออกผนวช',
+            detail: 'กษัตริย์แห่งแคว้นคันธาระผู้เป็นพระสหายทางพระราชสาส์นกับพระเจ้าพิมพิสาร เมื่อพระเจ้าพิมพิสารส่งจารึกแผ่นทองคำบอกเล่าคุณของพระรัตนตรัยไปถวาย พระเจ้าปุกกุสาติทรงเกิดปีติอย่างแรงกล้า สละราชสมบัติครองผ้ากาสาวพัสตร์เดินเท้ามายังเมืองราชคฤห์ และได้ฟัง "ธาตุวิภังคสูตร" จากพระพุทธองค์ที่โรงปั้นหม้อจนบรรลุอนาคามิผล'
+          },
+          {
+            name: 'อาจารย์ทิศาปาโมกข์ (สำนักตักกสิลา)',
+            type: 'lay',
+            role: 'บรมครูผู้ประสิทธิ์ประสาทศิลปวิทยา ๑๘ ประการ',
+            detail: 'ตำแหน่งอาจารย์ใหญ่ผู้เป็นประธานแห่งทิศ ณ เมืองตักกสิลา ซึ่งเป็นผู้สอนวิชาความรู้แก่บุคคลสำคัญในสมัยพุทธกาลมากมาย เช่น พระเจ้าปเสนทิโกศล มหาลีลิจฉวี พันธุลเสนาบดี หมอชีวกโกมารภัจจ์ และองคุลิมาล'
+          }
+        ]
+      },
+      {
+        id: 'kamboja',
+        order: 16,
+        nameThai: 'กัมโพชะ',
+        namePali: 'Kamboja',
+        capital: 'ทวารกะ หรือ ราชปุระ (Dvāraka / Rājapura)',
+        region: 'อุตตรปถะ',
+        government: 'ราชาธิปไตย / สมาพันธรัฐ',
+        modernLocation: 'แถบแคชเมียร์ตะวันตกเฉียงใต้ ปากีสถานตอนเหนือ และอัฟกานิสถาน',
+        coords: { x: -13.6, z: -14.4 },
+        color: 0xf59e0b,
+        summary: 'ตั้งอยู่ทางทิศเหนือสุดของชมพูทวีป ติดกับแคว้นคันธาระในเขตเทือกเขาฮินดูกูชและแคชเมียร์ เมืองหลวงคือ "ทวารกะ" (หรือราชปุระ) มีชื่อเสียงเลื่องลือว่าเป็นดินแดนแห่งม้าอาชาไนยพันธุ์ดีที่สุดในชมพูทวีป',
+        figures: [
+          {
+            name: 'พระอัสสคุตเถระ (และพระเถระสายกัมโพชะ-คันธาระ)',
+            type: 'monk',
+            role: 'พระมหาเถระผู้ทรงอภิญญาและเผยแผ่ธรรมในดินแดนทางเหนือ',
+            detail: 'พระเถระสำคัญในยุคต่อมาผู้เปี่ยมด้วยเมตตาภาวนาและอภิญญา (ปรากฏในคัมภีร์รุ่นหลังและมิลินทปัญหา) ร่วมกับคณะพระธรรมทูตที่เผยแผ่พระพุทธศาสนาให้รุ่งเรืองอย่างยิ่งในแถบกัมโพชะและคันธาระ'
+          },
+          {
+            name: 'ชาวกัมโพชะผู้เลื่อมใสในพระพุทธศาสนา',
+            type: 'lay',
+            role: 'พุทธบริษัทในแคว้นกัมโพชะ (ปรากฏในอัสสลายนสูตร)',
+            detail: 'ใน "อัสสลายนสูตร" (มัชฌิมนิกาย) พระพุทธองค์ทรงยกตัวอย่างแคว้นโยนะและแคว้นกัมโพชะว่า ไม่มีระบบวรรณะ ๔ ที่ตายตัว นายอาจกลับเป็นทาส และทาสอาจกลับเป็นนายได้ตามกรรมและฐานะ ทำให้ชาวกัมโพชะเปิดใจรับหลักกรรมในพระพุทธศาสนาอย่างกว้างขวาง'
+          }
+        ]
+      },
+      {
+        id: 'sakya',
+        order: 0,
+        isSpecial: true,
+        nameThai: 'กบิลพัสดุ์ (แคว้นสักกะ)',
+        namePali: 'Kapilavatthu (Sakya)',
+        capital: 'กบิลพัสดุ์ (Kapilavatthu)',
+        region: 'มัชฌิมชนบท',
+        government: 'สามัคคีธรรม / ราชาธิปไตยภายใต้ศากยวงศ์',
+        modernLocation: 'ติเลาราโกฏ (Tilaurakot) ประเทศเนปาล และปิปราหวะ อินเดีย',
+        coords: { x: 5.4, z: -8.8 },
+        color: 0xfef08a,
+        summary: 'แคว้นพิเศษเชิงเขาหิมาลัยทางทิศตะวันออกเฉียงเหนือของแคว้นโกศล ปกครองโดยกษัตริย์ศากยวงศ์ มีเมืองหลวงคือ "กบิลพัสดุ์" เป็นปิตุภูมิของเจ้าชายสิทธัตถะ (พระสัมมาสัมพุทธเจ้า) มีสวนลุมพินีวันเป็นสถานที่ประสูติ และมีนิโครธารามเป็นวัดสำคัญที่พระพุทธองค์เสด็จกลับมาโปรดพระประยูรญาติ',
+        figures: [
+          {
+            name: 'พระสัมมาสัมพุทธเจ้า (เจ้าชายสิทธัตถะ)',
+            type: 'monk',
+            role: 'พระบรมศาสดาเอกของโลก • ศากยมุนี',
+            detail: 'ประสูติในศากยวงศ์ ณ สวนลุมพินีวัน ระหว่างเมืองกบิลพัสดุ์และเมืองเทวทหะ ทรงเสด็จออกมหาภิเนษกรมณ์เมื่อพระชนมายุ ๒๙ พรรษา ตรัสรู้อนุตตรสัมมาสัมโพธิญาณ ณ พุทธคยา แคว้นมคธ และเสด็จนิวัติเมืองกบิลพัสดุ์เพื่อแสดงธรรมโปรดพุทธบิดาและพระประยูรญาติ'
+          },
+          {
+            name: 'พระเจ้าสุทโธทนะ และ พระนางสิริมหามายา',
+            type: 'lay',
+            role: 'พุทธบิดา และ พุทธมารดา แห่งกรุงกบิลพัสดุ์',
+            detail: 'พระนางสิริมหามายาทรงให้กำเนิดเจ้าชายสิทธัตถะและเสด็จสวรรคตหลังประสูติ ๗ วัน ไปบังเกิดในสวรรค์ชั้นดุสิต ส่วนพระเจ้าสุทโธทนะทรงได้ฟังธรรมจากพระพุทธองค์เป็นลำดับจนบรรลุอรหัตผลบนพระแท่นบรรทมและปรินิพพานในฐานะคฤหัสถ์'
+          },
+          {
+            name: 'พระราหุลเถระ',
+            type: 'monk',
+            role: 'เอตทัคคะผู้ใคร่ในการศึกษา • สามเณรรูปแรกในพระพุทธศาสนา',
+            detail: 'พุทธชิโนรส (พระโอรสของเจ้าชายสิทธัตถะและพระนางยโสธราพิมพา) เมื่อพระชนมายุ ๗ ขวบได้ทูลขอราชสมบัติ พระพุทธองค์จึงทรงมอบ "อริยทรัพย์" ด้วยการให้พระสารีบุตรบวชเป็นสามเณรรูปแรก ท่านเป็นผู้ว่าง่ายและใคร่ในการศึกษาพระธรรมวินัยจนบรรลุอรหัตผล'
+          },
+          {
+            name: 'พระอุบาลีเถระ',
+            type: 'monk',
+            role: 'เอตทัคคะผู้ทรงพระวินัย • ผู้วิสัชนาพระวินัยในปฐมสังคายนา',
+            detail: 'อดีตนายช่างกัลบก (ช่างตัดผม) แห่งราชสำนักกบิลพัสดุ์ ออกบวชพร้อมเจ้าชายศากยะ ๖ พระองค์ โดยเจ้าชายศากยะขอให้บวชอุบาลีก่อนเพื่อลดทิฏฐิมานะแห่งขัตติยวงศ์ ท่านเชี่ยวชาญในพระวินัยปิฎกสูงสุด'
+          },
+          {
+            name: 'พระนันทเถระ',
+            type: 'monk',
+            role: 'เอตทัคคะผู้สำรวมอินทรีย์ • พระอนุชาต่างพระมารดา',
+            detail: 'โอรสของพระเจ้าสุทโธทนะและพระนางมหาปชาบดีโคตมี ออกบวชในวันอภิเษกสมรสและได้รับการฝึกจิตจากพระพุทธองค์จนละความกำหนัดยินดี บรรลุอรหัตผลและเป็นเลิศในการสำรวมอินทรีย์ ๖'
+          }
+        ]
+      }
+    ];
+
+    // Geographical Labels for Rivers & Mountains (3D space coordinates)
+    const GEO_LABELS = [
+      { name: '🏔️ เทือกเขาหิมาลัย (Himavant)', x: 2.0, y: 4.5, z: -12.6, type: 'mountain' },
+      { name: '🌊 แม่น้ำคงคา (Gaṅgā)', x: 6.2, y: 0.65, z: -3.4, type: 'river' },
+      { name: '🌊 แม่น้ำยมุนา (Yamunā)', x: -1.8, y: 0.65, z: -4.2, type: 'river' },
+      { name: '🌊 แม่น้ำสินธุ (Sindhu)', x: -13.8, y: 0.65, z: -8.5, type: 'river' },
+      { name: '🌊 แม่น้ำอจิรวดี (Aciravatī)', x: 4.4, y: 0.65, z: -6.0, type: 'river' },
+      { name: '🌊 แม่น้ำโคทาวรี (Godāvarī)', x: 0.8, y: 0.75, z: 8.6, type: 'river' },
+      { name: '⛰️ เทือกเขาวินธยะ (Vindhya)', x: -1.5, y: 1.4, z: 2.2, type: 'mountain' }
+    ];
+
+    /***************************************************************************
+     * 2. APPLICATION STATE
+     ***************************************************************************/
+    let activeKingdomId = null;
+    let sidebarMode = 'kingdoms'; // 'kingdoms' | 'people'
+    let activeRegionFilter = 'all';
+    let activePersonFilter = 'all'; // 'all' | 'monk' | 'lay'
+    let searchQuery = '';
+
+    let showKingdomLabels = true;
+    let showGeoLabels = true;
+    let showAncientRoutes = true;
+    let isTourRunning = false;
+    let tourTimer = null;
+    let tourIndex = 0;
+
+    /***************************************************************************
+     * 3. THREE.JS 3D SCENE & PROCEDURAL JAMBUDVIPA TERRAIN
+     ***************************************************************************/
+    let scene, camera, renderer, controls, raycaster, mouse;
+    let pinMeshes = []; // Clickable 3D meshes for Raycaster
+    let pinGroupsById = {}; // { id: THREE.Group }
+    let labelElementsById = {}; // { id: HTMLElement }
+    let geoLabelElements = [];
+    let routeGroup, riverParticles;
+    let clock = new THREE.Clock();
+
+    // Camera fly-to animation state
+    let cameraAnim = {
+      active: false,
+      startTime: 0,
+      duration: 1.35,
+      startPos: new THREE.Vector3(),
+      endPos: new THREE.Vector3(),
+      startTarget: new THREE.Vector3(),
+      endTarget: new THREE.Vector3()
+    };
+
+    const DEFAULT_CAM_POS = new THREE.Vector3(0, 26, 25);
+    const DEFAULT_CAM_TARGET = new THREE.Vector3(0.5, 0, -2.5);
+
+    // Accurate Polygon Outline of the Indian Subcontinent in (x, z) space
+    const INDIA_OUTLINE_POLYGON = [
+      [-14.5, -15.5], // Kamboja / Hindu Kush NW
+      [-6.0, -15.0],  // Kashmir North
+      [2.0, -12.5],   // Nepal / Himalayas
+      [11.0, -10.5],  // Eastern Himalayas / Sikkim
+      [16.5, -8.0],   // Assam / Kamarupa
+      [15.8, -2.0],   // Bengal East
+      [13.0, 1.0],    // Ganges Delta / Bay of Bengal coast
+      [9.0, 4.2],     // Kalinga / Odisha coast
+      [5.5, 8.8],     // Andhra / Godavari delta
+      [3.2, 13.8],    // Coromandel coast
+      [0.2, 18.2],    // Cape Comorin (Southern tip)
+      [-2.8, 14.0],   // Malabar coast
+      [-5.5, 8.5],    // Konkan coast
+      [-7.2, 4.2],    // Gulf of Khambhat / Bharukaccha
+      [-11.2, 4.4],   // Saurashtra / Kathiawar peninsula South
+      [-12.6, 2.2],   // Dwarka / Gujarat West
+      [-10.2, 0.5],   // Kutch
+      [-15.2, -1.2],  // Indus Delta (Sindh)
+      [-16.8, -6.5],  // Baluchistan / Lower Indus West
+      [-15.8, -11.5]  // Gandhara West
+    ];
+
+    // Point-in-polygon helper + signed distance to boundary
+    function getDistanceToIndiaCoast(px, pz) {
+      let inside = false;
+      let minDistSq = Infinity;
+      const n = INDIA_OUTLINE_POLYGON.length;
+
+      for (let i = 0, j = n - 1; i < n; j = i++) {
+        const xi = INDIA_OUTLINE_POLYGON[i][0], zi = INDIA_OUTLINE_POLYGON[i][1];
+        const xj = INDIA_OUTLINE_POLYGON[j][0], zj = INDIA_OUTLINE_POLYGON[j][1];
+
+        const intersect = ((zi > pz) !== (zj > pz)) &&
+          (px < (xj - xi) * (pz - zi) / (zj - zi + 0.00001) + xi);
+        if (intersect) inside = !inside;
+
+        // Distance to segment (xi, zi) - (xj, zj)
+        const dx = xj - xi, dz = zj - zi;
+        const lenSq = dx * dx + dz * dz;
+        let t = ((px - xi) * dx + (pz - zi) * dz) / lenSq;
+        t = Math.max(0, Math.min(1, t));
+        const projX = xi + t * dx, projZ = zi + t * dz;
+        const dSq = (px - projX) * (px - projX) + (pz - projZ) * (pz - projZ);
+        if (dSq < minDistSq) minDistSq = dSq;
+      }
+
+      const dist = Math.sqrt(minDistSq);
+      return inside ? dist : -dist;
+    }
+
+    // Simple deterministic pseudo-noise for natural relief
+    function pseudoNoise(x, z) {
+      return (
+        Math.sin(x * 0.45) * Math.cos(z * 0.45) * 0.5 +
+        Math.sin(x * 1.1 + z * 0.9) * 0.25 +
+        Math.cos(x * 2.3 - z * 1.7) * 0.12
+      );
+    }
+
+    // Compute exact terrain height y at (x, z)
+    function getTerrainHeight(x, z) {
+      // Check Sri Lanka (Tamraparni / ลังกาทวีป) island at (2.8, 19.2)
+      const distLanka = Math.hypot((x - 2.8) * 1.2, (z - 19.2) * 0.9);
+      if (distLanka < 2.1) {
+        return Math.max(-0.4, (1 - distLanka / 2.1) * 0.95 + pseudoNoise(x, z) * 0.15);
+      }
+
+      const coastDist = getDistanceToIndiaCoast(x, z);
+      if (coastDist < -0.6) {
+        return -0.55; // Deep Ocean floor
+      }
+
+      // Smooth coastal shelf transition
+      const landFactor = Math.min(1, Math.max(0, (coastDist + 0.6) / 2.2));
+      if (landFactor <= 0) return -0.55;
+
+      let h = 0.32 * landFactor;
+      const n = pseudoNoise(x, z);
+
+      // 1. Himalayan Arc along the North (from Kamboja (-13,-14) to Assam (14,-9))
+      const himalayaCenterZ = -13.2 + (x + 8) * 0.22 + Math.sin(x * 0.22) * 1.2;
+      const distHimalaya = Math.abs(z - himalayaCenterZ);
+      if (x > -15.5 && x < 16.0 && z < -6.5 && distHimalaya < 4.8) {
+        const hFactor = Math.pow(1 - distHimalaya / 4.8, 1.8);
+        h += hFactor * (3.8 + Math.abs(n) * 1.8) * landFactor;
+      }
+
+      // 2. Vindhya & Satpura Range in Central India (around z = 1.8 to 3.2)
+      if (x > -7.5 && x < 6.5 && Math.abs(z - 2.3) < 2.2) {
+        const vFactor = 1 - Math.abs(z - 2.3) / 2.2;
+        h += vFactor * (0.65 + Math.abs(n) * 0.35) * landFactor;
+      }
+
+      // 3. Deccan Plateau & Western Ghats (z > 4.0)
+      if (z > 3.8 && coastDist > 0.5) {
+        const deccanFactor = Math.min(1, (z - 3.8) / 4.0) * Math.min(1, coastDist / 2.5);
+        h += deccanFactor * (0.55 + n * 0.2);
+      }
+
+      // Subtle organic relief across plains
+      h += n * 0.12 * landFactor;
+
+      return Math.max(-0.55, h);
+    }
+
+    function initThreeScene() {
+      const container = document.getElementById('canvas-container');
+      const width = container.clientWidth || window.innerWidth;
+      const height = container.clientHeight || window.innerHeight;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x050b14);
+      scene.fog = new THREE.FogExp2(0x050b14, 0.014);
+
+      camera = new THREE.PerspectiveCamera(42, width / height, 0.5, 160);
+      camera.position.copy(DEFAULT_CAM_POS);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      // OrbitControls
+      if (THREE.OrbitControls) {
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.target.copy(DEFAULT_CAM_TARGET);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.maxPolarAngle = Math.PI / 2 - 0.06; // Keep above water level
+        controls.minDistance = 7;
+        controls.maxDistance = 52;
+        controls.update();
+      }
+
+      // Lighting: Warm Golden Sunlight + Mystical Blue Fill Light
+      const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.55);
+      scene.add(ambientLight);
+
+      const dirLight = new THREE.DirectionalLight(0xffedd5, 1.25);
+      dirLight.position.set(18, 32, 16);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 2048;
+      dirLight.shadow.mapSize.height = 2048;
+      scene.add(dirLight);
+
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.45);
+      rimLight.position.set(-22, 18, -18);
+      scene.add(rimLight);
+
+      const warmPointLight = new THREE.PointLight(0xf59e0b, 0.8, 45);
+      warmPointLight.position.set(4, 10, -4);
+      scene.add(warmPointLight);
+
+      // Build Terrain, Ocean, Rivers, Routes, and Kingdom Pins
+      buildStylizedTerrain();
+      buildSacredRivers();
+      buildAncientRoutes();
+      buildKingdomPins();
+      buildGeoHTMLOverlays();
+      buildAtmosphericParticles();
+
+      // Raycaster for 3D Pin Interaction
+      raycaster = new THREE.Raycaster();
+      mouse = new THREE.Vector2();
+
+      setupCanvasEvents(renderer.domElement);
+      window.addEventListener('resize', onWindowResize);
+    }
+
+    function buildStylizedTerrain() {
+      // 1. Deep Ocean Base Plate with Coordinate Grid Lines
+      const oceanGeo = new THREE.PlaneGeometry(110, 110, 1, 1);
+      oceanGeo.rotateX(-Math.PI / 2);
+      const oceanMat = new THREE.MeshStandardMaterial({
+        color: 0x061222,
+        roughness: 0.35,
+        metalness: 0.45
+      });
+      const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+      oceanMesh.position.y = -0.52;
+      scene.add(oceanMesh);
+
+      // Subtle Ancient Compass / Map Grid on the Ocean
+      const gridHelper = new THREE.GridHelper(84, 42, 0xb45309, 0x1e3a5f);
+      gridHelper.position.y = -0.49;
+      gridHelper.material.transparent = true;
+      gridHelper.material.opacity = 0.22;
+      scene.add(gridHelper);
+
+      // 2. Sculpted 3D Relief Mesh of the Indian Subcontinent
+      const segsX = 170, segsZ = 170;
+      const terrainGeo = new THREE.PlaneGeometry(52, 50, segsX, segsZ);
+      terrainGeo.rotateX(-Math.PI / 2);
+
+      const posAttr = terrainGeo.attributes.position;
+      const colors = [];
+      const colorTmp = new THREE.Color();
+
+      for (let i = 0; i < posAttr.count; i++) {
+        const vx = posAttr.getX(i);
+        const vz = posAttr.getZ(i) + 1.5; // Shift slightly south
+        posAttr.setZ(i, vz);
+
+        const vy = getTerrainHeight(vx, vz);
+        posAttr.setY(i, vy);
+
+        // Assign rich vertex color based on elevation & geography
+        if (vy < -0.35) {
+          // Deep ocean
+          colorTmp.setHex(0x071527);
+        } else if (vy < 0.05) {
+          // Shallow coastal waters / Golden shoreline
+          colorTmp.setHex(0x163954);
+        } else if (vy < 0.25) {
+          // Warm sandy/bronze shoreline rim
+          colorTmp.setHex(0x7c5e32);
+        } else if (vy < 0.65) {
+          // Fertile Indo-Gangetic & coastal emerald-bronze plains
+          const plainMix = (vy - 0.25) / 0.4;
+          colorTmp.setHex(0x1d3b2e).lerp(new THREE.Color(0x2f4f38), plainMix);
+        } else if (vy < 1.5) {
+          // Vindhya & Deccan warm bronze/ochre plateau
+          const platMix = (vy - 0.65) / 0.85;
+          colorTmp.setHex(0x3f4c34).lerp(new THREE.Color(0x6b5233), platMix);
+        } else if (vy < 2.8) {
+          // Himalayan rocky bronze/slate foothills
+          const rockMix = (vy - 1.5) / 1.3;
+          colorTmp.setHex(0x6b5233).lerp(new THREE.Color(0x64748b), rockMix);
+        } else {
+          // Snow-capped & golden-lit Himalayan peaks
+          const snowMix = Math.min(1, (vy - 2.8) / 1.4);
+          colorTmp.setHex(0x94a3b8).lerp(new THREE.Color(0xfef3c7), snowMix);
+        }
+
+        colors.push(colorTmp.r, colorTmp.g, colorTmp.b);
+      }
+
+      terrainGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      terrainGeo.computeVertexNormals();
+
+      const terrainMat = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.78,
+        metalness: 0.18,
+        flatShading: true
+      });
+
+      const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
+      terrainMesh.receiveShadow = true;
+      terrainMesh.castShadow = true;
+      scene.add(terrainMesh);
+
+      // 3. Glowing Golden Coastline Outline around the Subcontinent
+      const coastPoints = INDIA_OUTLINE_POLYGON.map(([px, pz]) => new THREE.Vector3(px, 0.08, pz));
+      coastPoints.push(coastPoints[0].clone());
+      const coastCurve = new THREE.CatmullRomCurve3(coastPoints, true);
+      const coastGeo = new THREE.TubeGeometry(coastCurve, 220, 0.09, 6, true);
+      const coastMat = new THREE.MeshBasicMaterial({
+        color: 0xd97706,
+        transparent: true,
+        opacity: 0.48
+      });
+      const coastTube = new THREE.Mesh(coastGeo, coastMat);
+      scene.add(coastTube);
+    }
+
+    function buildSacredRivers() {
+      const riversData = [
+        {
+          // แม่น้ำคงคา (Ganges)
+          name: 'คงคา',
+          radius: 0.14,
+          color: 0x38bdf8,
+          points: [
+            [-2.2, -10.8], [-1.5, -7.2], [0.2, -4.5], [2.2, -2.8],
+            [4.8, -3.0], [7.2, -3.5], [9.2, -3.5], [12.4, -2.8], [14.2, 0.6]
+          ]
+        },
+        {
+          // แม่น้ำยมุนา (Yamuna)
+          name: 'ยมุนา',
+          radius: 0.11,
+          color: 0x60a5fa,
+          points: [
+            [-3.8, -10.6], [-4.2, -6.8], [-3.6, -3.5], [-1.2, -2.9], [1.5, -2.8], [2.2, -2.8]
+          ]
+        },
+        {
+          // แม่น้ำอจิรวดี / สรภู (Aciravati / Sarayu)
+          name: 'อจิรวดี',
+          radius: 0.09,
+          color: 0x7dd3fc,
+          points: [
+            [4.2, -10.2], [3.0, -7.0], [5.4, -5.6], [7.2, -3.5]
+          ]
+        },
+        {
+          // แม่น้ำสินธุ (Indus)
+          name: 'สินธุ',
+          radius: 0.14,
+          color: 0x38bdf8,
+          points: [
+            [-5.2, -14.8], [-10.5, -13.5], [-13.2, -11.2], [-14.2, -7.5], [-15.2, -3.5], [-15.2, -0.8]
+          ]
+        },
+        {
+          // แม่น้ำโคทาวรี (Godavari)
+          name: 'โคทาวรี',
+          radius: 0.11,
+          color: 0x38bdf8,
+          points: [
+            [-5.2, 6.8], [-3.2, 7.6], [-1.5, 8.2], [1.8, 8.6], [5.2, 8.8]
+          ]
+        },
+        {
+          // แม่น้ำนัมมทา (Narmada)
+          name: 'นัมมทา',
+          radius: 0.09,
+          color: 0x60a5fa,
+          points: [
+            [2.0, 3.6], [-1.8, 3.8], [-5.2, 3.9], [-8.0, 4.1]
+          ]
+        }
+      ];
+
+      const particlePositions = [];
+
+      riversData.forEach(river => {
+        const vec3Points = river.points.map(([rx, rz]) => {
+          const ry = Math.max(0.18, getTerrainHeight(rx, rz) + 0.07);
+          return new THREE.Vector3(rx, ry, rz);
+        });
+
+        const curve = new THREE.CatmullRomCurve3(vec3Points);
+        const tubeGeo = new THREE.TubeGeometry(curve, 72, river.radius, 8, false);
+        const tubeMat = new THREE.MeshStandardMaterial({
+          color: river.color,
+          emissive: 0x0284c7,
+          emissiveIntensity: 0.65,
+          roughness: 0.2,
+          metalness: 0.5,
+          transparent: true,
+          opacity: 0.9
+        });
+
+        const mesh = new THREE.Mesh(tubeGeo, tubeMat);
+        scene.add(mesh);
+
+        // Sample points along curve for river shimmer particles
+        const samples = curve.getPoints(30);
+        samples.forEach(p => {
+          particlePositions.push(p.x, p.y + 0.12, p.z);
+        });
+      });
+
+      const partGeo = new THREE.BufferGeometry();
+      partGeo.setAttribute('position', new THREE.Float32BufferAttribute(particlePositions, 3));
+      const partMat = new THREE.PointsMaterial({
+        color: 0xbae6fd,
+        size: 0.25,
+        transparent: true,
+        opacity: 0.85
+      });
+      riverParticles = new THREE.Points(partGeo, partMat);
+      scene.add(riverParticles);
+    }
+
+    function buildAncientRoutes() {
+      routeGroup = new THREE.Group();
+
+      // 1. Uttarapatha (เส้นทางสายเหนือ: กัมโพชะ -> ตักกสิลา -> กุรุ -> มถุรา -> สาวัตถี -> กบิลพัสดุ์ -> กุสินารา -> เวสาลี -> ราชคฤห์ -> จัมปา)
+      const uttarapathaCoords = [
+        [-13.6, -14.4], [-12.0, -11.0], [-4.2, -6.8], [-3.6, -3.5],
+        [-1.1, -6.2], [2.8, -6.8], [5.4, -8.8], [6.8, -6.4],
+        [9.2, -5.2], [9.0, -2.0], [12.6, -2.4]
+      ];
+
+      // 2. Dakshinapatha (เส้นทางสายใต้: สาวัตถี -> โกสัมพี -> พาราณสี -> เจตี -> อุชเชนี -> โปตละ)
+      const dakshinapathaCoords = [
+        [2.8, -6.8], [1.5, -2.8], [4.8, -2.9], [1.5, -2.8],
+        [0.4, 0.3], [-5.5, 2.5], [-1.5, 8.2]
+      ];
+
+      [uttarapathaCoords, dakshinapathaCoords].forEach((pathCoords, idx) => {
+        const pts = pathCoords.map(([px, pz]) => {
+          const py = Math.max(0.32, getTerrainHeight(px, pz) + 0.18);
+          return new THREE.Vector3(px, py, pz);
+        });
+
+        const curve = new THREE.CatmullRomCurve3(pts);
+        const curvePoints = curve.getPoints(120);
+        const lineGeo = new THREE.BufferGeometry().setFromPoints(curvePoints);
+        const lineMat = new THREE.LineDashedMaterial({
+          color: idx === 0 ? 0xfbbf24 : 0xf97316,
+          dashSize: 0.38,
+          gapSize: 0.22,
+          transparent: true,
+          opacity: 0.75
+        });
+
+        const line = new THREE.Line(lineGeo, lineMat);
+        line.computeLineDistances();
+        routeGroup.add(line);
+      });
+
+      scene.add(routeGroup);
+    }
+
+    // Create 3D Lotus / Stupa Pins for the 16 Mahajanapadas + Special Golden Pin for Sakya
+    function buildKingdomPins() {
+      const labelsContainer = document.getElementById('labels-container');
+
+      KINGDOMS_DATA.forEach(kingdom => {
+        const { x, z } = kingdom.coords;
+        const y = Math.max(0.3, getTerrainHeight(x, z));
+
+        const group = new THREE.Group();
+        group.position.set(x, y, z);
+        group.userData = { kingdomId: kingdom.id };
+
+        const isSakya = !!kingdom.isSpecial;
+
+        // 1. Glowing Base Ring on Terrain
+        const ringGeo = new THREE.RingGeometry(0.42, 0.68, 32);
+        ringGeo.rotateX(-Math.PI / 2);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: isSakya ? 0xfef08a : 0xfbbf24,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.75
+        });
+        const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+        ringMesh.position.y = 0.06;
+        group.add(ringMesh);
+        group.userData.ringMesh = ringMesh;
+
+        // 2. Lotus Pedestal Base
+        const lotusMat = new THREE.MeshStandardMaterial({
+          color: isSakya ? 0xfde047 : 0xf59e0b,
+          emissive: isSakya ? 0xca8a04 : 0x92400e,
+          emissiveIntensity: 0.55,
+          roughness: 0.25,
+          metalness: 0.75
+        });
+
+        const baseCylGeo = new THREE.CylinderGeometry(0.36, 0.46, 0.22, 16);
+        const baseCyl = new THREE.Mesh(baseCylGeo, lotusMat);
+        baseCyl.position.y = 0.14;
+        group.add(baseCyl);
+
+        // Lotus Petals Crown (Torus)
+        const torusGeo = new THREE.TorusGeometry(0.32, 0.1, 10, 16);
+        torusGeo.rotateX(Math.PI / 2);
+        const torusMesh = new THREE.Mesh(torusGeo, lotusMat);
+        torusMesh.position.y = 0.26;
+        group.add(torusMesh);
+
+        // 3. Stupa Dome (Anda) & Spire (Chatra) OR Dharmachakra Pillar for Sakya
+        const stupaMat = new THREE.MeshStandardMaterial({
+          color: isSakya ? 0xfef9c3 : 0xfcd34d,
+          emissive: isSakya ? 0xeab308 : 0xb45309,
+          emissiveIntensity: isSakya ? 0.85 : 0.5,
+          roughness: 0.2,
+          metalness: 0.85
+        });
+
+        const domeGeo = new THREE.SphereGeometry(0.3, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.65);
+        const domeMesh = new THREE.Mesh(domeGeo, stupaMat);
+        domeMesh.position.y = 0.36;
+        group.add(domeMesh);
+
+        const spireGeo = new THREE.ConeGeometry(0.14, 0.72, 16);
+        const spireMesh = new THREE.Mesh(spireGeo, stupaMat);
+        spireMesh.position.y = 0.85;
+        group.add(spireMesh);
+
+        if (isSakya) {
+          // Special Golden Dharmachakra Halo above Kapilavastu
+          const wheelGeo = new THREE.TorusGeometry(0.32, 0.05, 12, 24);
+          const wheelMesh = new THREE.Mesh(wheelGeo, stupaMat);
+          wheelMesh.position.y = 1.45;
+          group.add(wheelMesh);
+          group.userData.wheelMesh = wheelMesh;
+        } else {
+          // Top Jewel Orb
+          const jewelGeo = new THREE.SphereGeometry(0.08, 12, 12);
+          const jewelMesh = new THREE.Mesh(jewelGeo, stupaMat);
+          jewelMesh.position.y = 1.24;
+          group.add(jewelMesh);
+        }
+
+        // 4. Vertical Selection Light Beam (hidden unless active/hovered)
+        const beamGeo = new THREE.CylinderGeometry(0.08, 0.38, 4.2, 16, 1, true);
+        const beamMat = new THREE.MeshBasicMaterial({
+          color: isSakya ? 0xfef08a : 0xfbbf24,
+          transparent: true,
+          opacity: 0.0,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        const beamMesh = new THREE.Mesh(beamGeo, beamMat);
+        beamMesh.position.y = 2.1;
+        group.add(beamMesh);
+        group.userData.beamMesh = beamMesh;
+
+        // 5. Invisible Hit Cylinder for Easy Mouse & Touch Clicking
+        const hitGeo = new THREE.CylinderGeometry(0.75, 0.75, 2.2, 12);
+        const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+        const hitMesh = new THREE.Mesh(hitGeo, hitMat);
+        hitMesh.position.y = 0.9;
+        hitMesh.userData = { kingdomId: kingdom.id };
+        group.add(hitMesh);
+
+        pinMeshes.push(hitMesh);
+        pinGroupsById[kingdom.id] = group;
+        scene.add(group);
+
+        // Create corresponding 2D Floating HTML Label
+        const labelEl = document.createElement('div');
+        labelEl.className = `map-pin-label ${isSakya ? 'sakya-pin' : ''}`;
+        labelEl.innerHTML = `
+          <div class="pin-pill">
+            <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold ${
+              isSakya
+                ? 'bg-yellow-300 text-navy-950'
+                : 'bg-amber-500/30 border border-amber-400/70 text-amber-200'
+            }">
+              ${isSakya ? '☸' : kingdom.order}
+            </span>
+            <div class="leading-tight">
+              <div class="font-display font-semibold text-xs text-amber-50">${kingdom.nameThai}</div>
+              <div class="text-[10px] text-amber-300/80">${kingdom.capital.split(' ')[0]}</div>
+            </div>
+          </div>
+          <div class="pin-stem"></div>
+        `;
+        labelEl.addEventListener('click', (e) => {
+          e.stopPropagation();
+          stopTour();
+          selectKingdom(kingdom.id, true);
+        });
+
+        labelsContainer.appendChild(labelEl);
+        labelElementsById[kingdom.id] = labelEl;
+      });
+    }
+
+    function buildGeoHTMLOverlays() {
+      const labelsContainer = document.getElementById('labels-container');
+      GEO_LABELS.forEach(geo => {
+        const el = document.createElement('div');
+        el.className = 'geo-feature-label';
+        if (geo.type === 'mountain') {
+          el.innerHTML = `<span class="px-2 py-0.5 rounded-md bg-navy-950/75 border border-amber-200/30 text-[11px] font-display text-amber-100/90 tracking-wide shadow">${geo.name}</span>`;
+        } else {
+          el.innerHTML = `<span class="px-1.5 py-0.5 rounded-md bg-sky-950/75 border border-sky-400/30 text-[10px] font-display text-sky-200/90 shadow">${geo.name}</span>`;
+        }
+        labelsContainer.appendChild(el);
+        geoLabelElements.push({ el, pos: new THREE.Vector3(geo.x, geo.y, geo.z) });
+      });
+    }
+
+    function buildAtmosphericParticles() {
+      const count = 140;
+      const positions = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        positions[i * 3] = (Math.random() - 0.5) * 44;
+        positions[i * 3 + 1] = 1.2 + Math.random() * 8.5;
+        positions[i * 3 + 2] = (Math.random() - 0.5) * 38;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const mat = new THREE.PointsMaterial({
+        color: 0xfde68a,
+        size: 0.16,
+        transparent: true,
+        opacity: 0.45
+      });
+      const dust = new THREE.Points(geo, mat);
+      scene.add(dust);
+    }
+
+    /***************************************************************************
+     * 4. CAMERA FLY-TO & 2D/3D LABEL PROJECTION
+     ***************************************************************************/
+    function flyToKingdom(kingdom) {
+      const { x, z } = kingdom.coords;
+      const y = Math.max(0.3, getTerrainHeight(x, z));
+
+      cameraAnim.active = true;
+      cameraAnim.startTime = performance.now() / 1000;
+      cameraAnim.duration = 1.25;
+      cameraAnim.startPos.copy(camera.position);
+      cameraAnim.startTarget.copy(controls ? controls.target : DEFAULT_CAM_TARGET);
+
+      // Position camera at an attractive 3D angle overlooking the kingdom
+      cameraAnim.endTarget.set(x, y + 0.4, z);
+      cameraAnim.endPos.set(x + 2.2, y + 8.8, z + 9.2);
+    }
+
+    function flyToView(targetPos, targetLookAt) {
+      cameraAnim.active = true;
+      cameraAnim.startTime = performance.now() / 1000;
+      cameraAnim.duration = 1.2;
+      cameraAnim.startPos.copy(camera.position);
+      cameraAnim.startTarget.copy(controls ? controls.target : DEFAULT_CAM_TARGET);
+      cameraAnim.endPos.copy(targetPos);
+      cameraAnim.endTarget.copy(targetLookAt);
+    }
+
+    function updateHTMLProjections() {
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      const halfW = width / 2;
+      const halfH = height / 2;
+      const tempV = new THREE.Vector3();
+
+      // 1. Update Kingdom Pin Labels
+      KINGDOMS_DATA.forEach(kingdom => {
+        const el = labelElementsById[kingdom.id];
+        const group = pinGroupsById[kingdom.id];
+        if (!el || !group) return;
+
+        if (!showKingdomLabels) {
+          el.style.display = 'none';
+          return;
+        }
+
+        tempV.copy(group.position);
+        tempV.y += 1.45;
+        tempV.project(camera);
+
+        if (tempV.z > 1) {
+          el.style.display = 'none';
+          return;
+        }
+
+        el.style.display = 'block';
+        const screenX = (tempV.x * halfW) + halfW;
+        const screenY = -(tempV.y * halfH) + halfH;
+        el.style.left = `${screenX}px`;
+        el.style.top = `${screenY}px`;
+
+        // Depth-based z-index so closer labels sit above further ones
+        const zIdx = Math.floor((1 - tempV.z) * 1000);
+        if (activeKingdomId !== kingdom.id) {
+          el.style.zIndex = String(Math.max(10, Math.min(35, Math.floor(zIdx / 30))));
+        }
+      });
+
+      // 2. Update Geo Feature Labels (Rivers & Mountains)
+      geoLabelElements.forEach(item => {
+        if (!showGeoLabels) {
+          item.el.style.display = 'none';
+          return;
+        }
+        tempV.copy(item.pos);
+        tempV.project(camera);
+        if (tempV.z > 1) {
+          item.el.style.display = 'none';
+          return;
+        }
+        item.el.style.display = 'block';
+        item.el.style.left = `${(tempV.x * halfW) + halfW}px`;
+        item.el.style.top = `${-(tempV.y * halfH) + halfH}px`;
+      });
+    }
+
+    function setupCanvasEvents(domElement) {
+      let pointerDownPos = { x: 0, y: 0 };
+
+      domElement.addEventListener('pointerdown', (e) => {
+        pointerDownPos.x = e.clientX;
+        pointerDownPos.y = e.clientY;
+      });
+
+      domElement.addEventListener('pointerup', (e) => {
+        const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+        if (moveDist > 6) return; // Ignore drag gestures
+
+        const rect = domElement.getBoundingClientRect();
+        mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+        raycaster.setFromCamera(mouse, camera);
+        const intersects = raycaster.intersectObjects(pinMeshes, false);
+
+        if (intersects.length > 0) {
+          const hitId = intersects[0].object.userData.kingdomId;
+          if (hitId) {
+            stopTour();
+            selectKingdom(hitId, true);
+          }
+        }
+      });
+    }
+
+    function onWindowResize() {
+      const container = document.getElementById('canvas-container');
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const elapsed = clock.getElapsedTime();
+      const nowSec = performance.now() / 1000;
+
+      // Smooth Camera Fly-to Interpolation
+      if (cameraAnim.active) {
+        const t = Math.min(1, (nowSec - cameraAnim.startTime) / cameraAnim.duration);
+        // EaseInOutCubic
+        const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+        camera.position.lerpVectors(cameraAnim.startPos, cameraAnim.endPos, ease);
+        if (controls) {
+          controls.target.lerpVectors(cameraAnim.startTarget, cameraAnim.endTarget, ease);
+        }
+        if (t >= 1) {
+          cameraAnim.active = false;
+        }
+      }
+
+      if (controls) controls.update();
+
+      // Animate 3D Lotus Pins & Selection Beams
+      KINGDOMS_DATA.forEach((k, idx) => {
+        const group = pinGroupsById[k.id];
+        if (!group) return;
+
+        const isSelected = activeKingdomId === k.id;
+        const ring = group.userData.ringMesh;
+        const beam = group.userData.beamMesh;
+        const wheel = group.userData.wheelMesh;
+
+        if (ring) {
+          const scale = isSelected
+            ? 1.35 + Math.sin(elapsed * 4.5) * 0.2
+            : 1.0 + Math.sin(elapsed * 2.5 + idx) * 0.1;
+          ring.scale.set(scale, scale, 1);
+          ring.material.opacity = isSelected ? 0.95 : 0.65;
+        }
+
+        if (beam) {
+          beam.material.opacity = isSelected ? 0.35 + Math.sin(elapsed * 4) * 0.1 : 0.0;
+        }
+
+        if (wheel) {
+          wheel.rotation.y = elapsed * 1.4;
+        }
+      });
+
+      // Shimmer River Particles
+      if (riverParticles) {
+        riverParticles.material.opacity = 0.55 + Math.sin(elapsed * 3.0) * 0.3;
+      }
+
+      updateHTMLProjections();
+      renderer.render(scene, camera);
+    }
+
+    /***************************************************************************
+     * 5. UI RENDERING & INTERACTION LOGIC
+     ***************************************************************************/
+    function renderSidebarList() {
+      const container = document.getElementById('sidebar-list-container');
+      const q = searchQuery.trim().toLowerCase();
+
+      if (sidebarMode === 'kingdoms') {
+        const filtered = KINGDOMS_DATA.filter(k => {
+          const matchesRegion = activeRegionFilter === 'all' || k.region === activeRegionFilter;
+          if (!matchesRegion) return false;
+          if (!q) return true;
+
+          const inKingdom =
+            k.nameThai.toLowerCase().includes(q) ||
+            k.namePali.toLowerCase().includes(q) ||
+            k.capital.toLowerCase().includes(q) ||
+            k.summary.toLowerCase().includes(q);
+
+          const inFigures = k.figures.some(f =>
+            f.name.toLowerCase().includes(q) ||
+            f.role.toLowerCase().includes(q) ||
+            f.detail.toLowerCase().includes(q)
+          );
+
+          return inKingdom || inFigures;
+        });
+
+        if (filtered.length === 0) {
+          container.innerHTML = `
+            <div class="p-6 text-center text-amber-200/60 text-xs sm:text-sm">
+              ไม่พบแคว้นหรือบุคคลสำคัญที่ตรงกับคำค้นหา "${searchQuery}"
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = filtered.map(k => {
+          const isSelected = activeKingdomId === k.id;
+          const isSakya = !!k.isSpecial;
+
+          // Check if search matched a specific figure to highlight
+          const matchedFigures = q
+            ? k.figures.filter(f => f.name.toLowerCase().includes(q) || f.role.toLowerCase().includes(q))
+            : [];
+
+          return `
+            <div
+              data-kingdom-id="${k.id}"
+              class="kingdom-card cursor-pointer p-3 rounded-xl border transition-all ${
+                isSelected
+                  ? 'bg-gradient-to-r from-amber-900/60 to-navy-900/90 border-amber-400 shadow-[0_0_15px_rgba(251,191,36,0.2)]'
+                  : 'bg-navy-900/65 hover:bg-navy-800/80 border-amber-500/20 hover:border-amber-400/50'
+              }"
+            >
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-7 h-7 rounded-lg flex items-center justify-center font-display font-bold text-xs shrink-0 ${
+                    isSakya
+                      ? 'bg-gradient-to-br from-yellow-300 to-amber-500 text-navy-950 shadow'
+                      : 'bg-amber-500/20 border border-amber-400/50 text-amber-300'
+                  }">
+                    ${isSakya ? '☸' : k.order}
+                  </span>
+                  <div>
+                    <h3 class="font-display font-semibold text-sm text-amber-50 flex items-center gap-1.5">
+                      <span>${k.nameThai}</span>
+                      <span class="text-[11px] font-normal text-amber-300/70">(${k.namePali.split(' ')[0]})</span>
+                    </h3>
+                    <p class="text-xs text-amber-200/80">
+                      🏛️ เมืองหลวง: <span class="text-amber-100 font-medium">${k.capital}</span>
+                    </p>
+                  </div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-display bg-navy-950/80 border border-amber-500/25 text-amber-300 shrink-0">
+                  ${k.figures.length} ท่าน
+                </span>
+              </div>
+
+              <!-- Preview of Figures -->
+              <div class="mt-2 pt-2 border-t border-amber-500/15 flex flex-wrap gap-1">
+                ${(matchedFigures.length > 0 ? matchedFigures : k.figures.slice(0, 3)).map(f => `
+                  <span class="px-2 py-0.5 rounded-md text-[10px] ${
+                    matchedFigures.includes(f)
+                      ? 'bg-amber-400 text-navy-950 font-semibold'
+                      : f.type === 'monk'
+                        ? 'bg-amber-500/15 text-amber-200 border border-amber-400/30'
+                        : 'bg-emerald-500/15 text-emerald-200 border border-emerald-400/30'
+                  }">
+                    ${f.name.split(' ')[0]}
+                  </span>
+                `).join('')}
+                ${k.figures.length > 3 && matchedFigures.length === 0 ? `
+                  <span class="px-1.5 py-0.5 text-[10px] text-amber-300/60">+${k.figures.length - 3}</span>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.kingdom-card').forEach(card => {
+          card.addEventListener('click', () => {
+            const id = card.getAttribute('data-kingdom-id');
+            stopTour();
+            selectKingdom(id, true);
+          });
+        });
+
+      } else {
+        // PEOPLE DIRECTORY MODE
+        const allPeople = [];
+        KINGDOMS_DATA.forEach(k => {
+          if (activeRegionFilter !== 'all' && k.region !== activeRegionFilter) return;
+          k.figures.forEach((f, idx) => {
+            if (!q ||
+                f.name.toLowerCase().includes(q) ||
+                f.role.toLowerCase().includes(q) ||
+                f.detail.toLowerCase().includes(q) ||
+                k.nameThai.toLowerCase().includes(q) ||
+                k.capital.toLowerCase().includes(q)) {
+              allPeople.push({ ...f, kingdom: k, figIdx: idx });
+            }
+          });
+        });
+
+        if (allPeople.length === 0) {
+          container.innerHTML = `
+            <div class="p-6 text-center text-amber-200/60 text-xs sm:text-sm">
+              ไม่พบรายชื่อพระเถระหรือบุคคลสำคัญที่ตรงกับ "${searchQuery}"
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = allPeople.map(item => `
+          <div
+            data-kingdom-id="${item.kingdom.id}"
+            data-person-name="${item.name}"
+            class="person-dir-card cursor-pointer p-3 rounded-xl bg-navy-900/70 hover:bg-navy-800/85 border border-amber-500/20 hover:border-amber-400/60 transition-all space-y-1"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div class="font-display font-semibold text-xs sm:text-sm text-amber-100 flex items-center gap-1.5">
+                <span>${item.type === 'monk' ? '🪷' : '👑'}</span>
+                <span>${item.name}</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-display bg-amber-500/20 border border-amber-400/40 text-amber-200 shrink-0">
+                แคว้น${item.kingdom.nameThai}
+              </span>
+            </div>
+            <div class="text-[11px] text-amber-300/90 font-medium">${item.role}</div>
+            <p class="text-[11px] text-amber-100/70 line-clamp-2">${item.detail}</p>
+          </div>
+        `).join('');
+
+        container.querySelectorAll('.person-dir-card').forEach(card => {
+          card.addEventListener('click', () => {
+            const kId = card.getAttribute('data-kingdom-id');
+            stopTour();
+            selectKingdom(kId, true);
+          });
+        });
+      }
+    }
+
+    function selectKingdom(kingdomId, shouldFly = true) {
+      const kingdom = KINGDOMS_DATA.find(k => k.id === kingdomId);
+      if (!kingdom) return;
+
+      activeKingdomId = kingdomId;
+
+      // Update active pin HTML label class
+      Object.keys(labelElementsById).forEach(id => {
+        labelElementsById[id].classList.toggle('active-pin', id === kingdomId);
+      });
+
+      renderSidebarList();
+      renderDetailPanel(kingdom);
+
+      if (shouldFly) {
+        flyToKingdom(kingdom);
+      }
+
+      // On small mobile screens, collapse left sidebar automatically so user sees the 3D map & detail drawer clearly
+      if (window.innerWidth < 768) {
+        const leftSidebar = document.getElementById('left-sidebar');
+        leftSidebar.classList.add('-translate-x-[115%]');
+      }
+    }
+
+    function renderDetailPanel(kingdom) {
+      const panel = document.getElementById('detail-panel');
+      panel.classList.remove('translate-x-[115%]', 'opacity-0', 'pointer-events-none');
+
+      document.getElementById('detail-badge').textContent = kingdom.isSpecial
+        ? '☸️ ดินแดนพุทธภูมิพิเศษ'
+        : `มหาชนบทที่ ${kingdom.order}`;
+      document.getElementById('detail-region').textContent = kingdom.region;
+      document.getElementById('detail-title').textContent = `แคว้น${kingdom.nameThai} (${kingdom.namePali.split(' ')[0]})`;
+      document.getElementById('detail-capital').textContent = kingdom.capital;
+      document.getElementById('detail-gov').textContent = kingdom.government;
+      document.getElementById('detail-modern').textContent = `ที่ตั้งปัจจุบัน: ${kingdom.modernLocation}`;
+      document.getElementById('detail-description').textContent = kingdom.summary;
+
+      const monksCount = kingdom.figures.filter(f => f.type === 'monk').length;
+      const layCount = kingdom.figures.filter(f => f.type === 'lay').length;
+      document.getElementById('count-all').textContent = kingdom.figures.length;
+      document.getElementById('count-monk').textContent = monksCount;
+      document.getElementById('count-lay').textContent = layCount;
+
+      renderDetailFigures(kingdom);
+    }
+
+    function renderDetailFigures(kingdom) {
+      const listEl = document.getElementById('detail-figures-list');
+      const filteredFigures = kingdom.figures.filter(f => {
+        if (activePersonFilter === 'all') return true;
+        return f.type === activePersonFilter;
+      });
+
+      if (filteredFigures.length === 0) {
+        listEl.innerHTML = `
+          <div class="p-4 rounded-xl bg-navy-900/50 border border-amber-500/15 text-center text-xs text-amber-200/60">
+            ไม่มีข้อมูลในหมวดหมู่นี้ของแคว้น${kingdom.nameThai}
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filteredFigures.map((f, index) => {
+        const isMonk = f.type === 'monk';
+        const cleanPersonQuery = f.name.split(' ')[0].replace(/\(.*\)/, '');
+        return `
+          <div class="figure-card rounded-xl bg-navy-900/85 border ${
+            isMonk ? 'border-amber-400/35' : 'border-emerald-400/35'
+          } overflow-hidden transition-all">
+            <button
+              type="button"
+              class="w-full p-3 text-left flex items-start justify-between gap-2 hover:bg-white/5 transition-all"
+              onclick="this.parentElement.querySelector('.figure-detail').classList.toggle('hidden'); this.querySelector('.chevron-icon').classList.toggle('rotate-180');"
+            >
+              <div class="space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-display font-semibold ${
+                    isMonk
+                      ? 'bg-amber-500/25 text-amber-200 border border-amber-400/40'
+                      : 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
+                  }">
+                    ${isMonk ? '🪷 พระเถระ/พระเถรี' : '👑 กษัตริย์/บุคคลสำคัญ'}
+                  </span>
+                  <h4 class="font-display font-bold text-sm text-white">${f.name}</h4>
+                </div>
+                <p class="text-xs font-medium ${isMonk ? 'text-amber-300' : 'text-emerald-300'}">
+                  ✦ ${f.role}
+                </p>
+              </div>
+              <svg class="chevron-icon w-4 h-4 text-amber-300 shrink-0 mt-1 transition-transform duration-200 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+              </svg>
+            </button>
+            <div class="figure-detail px-3.5 pb-3.5 pt-1 text-xs sm:text-sm text-amber-50/90 leading-relaxed border-t border-white/5 space-y-2">
+              <p>${f.detail}</p>
+              <div class="pt-1 flex flex-wrap gap-1.5">
+                <a href="Characters.html?search=${encodeURIComponent(cleanPersonQuery)}" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-[11px] font-display text-amber-200 transition">
+                  🧘 ดูโมเดล 3D ในหน้าทำเนียบบุคคล →
+                </a>
+                <a href="Timeline.html?search=${encodeURIComponent(kingdom.nameThai)}" class="px-2.5 py-1 rounded-lg bg-navy-800 hover:bg-navy-700 border border-amber-500/25 text-[11px] font-display text-amber-200/90 transition">
+                  ⏳ ดูเหตุการณ์ในแคว้น${kingdom.nameThai} →
+                </a>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function closeDetailPanel() {
+      const panel = document.getElementById('detail-panel');
+      panel.classList.add('translate-x-[115%]', 'opacity-0', 'pointer-events-none');
+      activeKingdomId = null;
+      Object.keys(labelElementsById).forEach(id => {
+        labelElementsById[id].classList.remove('active-pin');
+      });
+      renderSidebarList();
+    }
+
+    /***************************************************************************
+     * 6. AUTO-TOUR & UI EVENT BINDINGS
+     ***************************************************************************/
+    function startTour() {
+      isTourRunning = true;
+      const tourText = document.getElementById('tour-btn-text');
+      tourText.textContent = 'หยุดทัวร์';
+
+      const currentIdx = KINGDOMS_DATA.findIndex(k => k.id === activeKingdomId);
+      tourIndex = currentIdx >= 0 ? (currentIdx + 1) % KINGDOMS_DATA.length : 0;
+
+      selectKingdom(KINGDOMS_DATA[tourIndex].id, true);
+
+      tourTimer = setInterval(() => {
+        tourIndex = (tourIndex + 1) % KINGDOMS_DATA.length;
+        selectKingdom(KINGDOMS_DATA[tourIndex].id, true);
+      }, 4800);
+    }
+
+    function stopTour() {
+      if (!isTourRunning) return;
+      isTourRunning = false;
+      clearInterval(tourTimer);
+      tourTimer = null;
+      const tourText = document.getElementById('tour-btn-text');
+      if (tourText) tourText.textContent = 'ทัวร์ชมพูทวีป';
+    }
+
+    function bindUIEvents() {
+      // Sidebar Toggle
+      const leftSidebar = document.getElementById('left-sidebar');
+      document.getElementById('btn-toggle-sidebar').addEventListener('click', () => {
+        leftSidebar.classList.toggle('-translate-x-[115%]');
+      });
+
+      // Tabs: Kingdoms vs People Directory
+      const tabKingdoms = document.getElementById('tab-kingdoms');
+      const tabPeople = document.getElementById('tab-people');
+
+      tabKingdoms.addEventListener('click', () => {
+        sidebarMode = 'kingdoms';
+        tabKingdoms.className = 'py-1.5 px-2 rounded-lg text-xs sm:text-sm font-display font-medium transition-all bg-gradient-to-r from-amber-600/80 to-amber-700/80 text-white shadow';
+        tabPeople.className = 'py-1.5 px-2 rounded-lg text-xs sm:text-sm font-display font-medium transition-all text-amber-200/75 hover:text-amber-100';
+        renderSidebarList();
+      });
+
+      tabPeople.addEventListener('click', () => {
+        sidebarMode = 'people';
+        tabPeople.className = 'py-1.5 px-2 rounded-lg text-xs sm:text-sm font-display font-medium transition-all bg-gradient-to-r from-amber-600/80 to-amber-700/80 text-white shadow';
+        tabKingdoms.className = 'py-1.5 px-2 rounded-lg text-xs sm:text-sm font-display font-medium transition-all text-amber-200/75 hover:text-amber-100';
+        renderSidebarList();
+      });
+
+      // Search Bar
+      const searchInput = document.getElementById('search-input');
+      const btnClearSearch = document.getElementById('btn-clear-search');
+
+      searchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        btnClearSearch.classList.toggle('hidden', !searchQuery);
+        renderSidebarList();
+      });
+
+      btnClearSearch.addEventListener('click', () => {
+        searchQuery = '';
+        searchInput.value = '';
+        btnClearSearch.classList.add('hidden');
+        renderSidebarList();
+      });
+
+      // Region Filter Buttons
+      document.querySelectorAll('.region-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeRegionFilter = btn.getAttribute('data-region');
+          document.querySelectorAll('.region-btn').forEach(b => {
+            const active = b.getAttribute('data-region') === activeRegionFilter;
+            b.className = active
+              ? 'region-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-display bg-amber-500/25 border border-amber-400 text-amber-200'
+              : 'region-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-display bg-navy-800/70 border border-amber-500/20 text-amber-200/70 hover:text-amber-100';
+          });
+          renderSidebarList();
+        });
+      });
+
+      // Detail Panel Person Category Filter
+      document.querySelectorAll('.pfilter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activePersonFilter = btn.getAttribute('data-pfilter');
+          document.querySelectorAll('.pfilter-btn').forEach(b => {
+            const active = b.getAttribute('data-pfilter') === activePersonFilter;
+            b.className = active
+              ? 'pfilter-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-display bg-amber-500/25 border border-amber-400 text-amber-200 transition-all'
+              : 'pfilter-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-display bg-navy-900/80 border border-amber-500/20 text-amber-200/70 hover:text-amber-100 transition-all';
+          });
+          const currentKingdom = KINGDOMS_DATA.find(k => k.id === activeKingdomId);
+          if (currentKingdom) renderDetailFigures(currentKingdom);
+        });
+      });
+
+      // Close Detail Panel
+      document.getElementById('btn-close-detail').addEventListener('click', closeDetailPanel);
+
+      // Prev / Next Kingdom Buttons
+      document.getElementById('btn-prev-kingdom').addEventListener('click', () => {
+        stopTour();
+        const idx = KINGDOMS_DATA.findIndex(k => k.id === activeKingdomId);
+        const prevIdx = (idx - 1 + KINGDOMS_DATA.length) % KINGDOMS_DATA.length;
+        selectKingdom(KINGDOMS_DATA[prevIdx].id, true);
+      });
+
+      document.getElementById('btn-next-kingdom').addEventListener('click', () => {
+        stopTour();
+        const idx = KINGDOMS_DATA.findIndex(k => k.id === activeKingdomId);
+        const nextIdx = (idx + 1) % KINGDOMS_DATA.length;
+        selectKingdom(KINGDOMS_DATA[nextIdx].id, true);
+      });
+
+      // Bottom Dock Controls
+      document.getElementById('btn-reset-view').addEventListener('click', () => {
+        stopTour();
+        flyToView(DEFAULT_CAM_POS, DEFAULT_CAM_TARGET);
+      });
+
+      document.getElementById('btn-top-view').addEventListener('click', () => {
+        stopTour();
+        flyToView(new THREE.Vector3(0, 38, 2.5), new THREE.Vector3(0, 0, -2.5));
+      });
+
+      const btnLabels = document.getElementById('btn-toggle-labels');
+      btnLabels.addEventListener('click', () => {
+        showKingdomLabels = !showKingdomLabels;
+        btnLabels.classList.toggle('bg-amber-500/20', showKingdomLabels);
+        btnLabels.classList.toggle('opacity-50', !showKingdomLabels);
+      });
+
+      const btnGeo = document.getElementById('btn-toggle-geo');
+      btnGeo.addEventListener('click', () => {
+        showGeoLabels = !showGeoLabels;
+        btnGeo.classList.toggle('bg-amber-500/20', showGeoLabels);
+        btnGeo.classList.toggle('opacity-50', !showGeoLabels);
+      });
+
+      const btnRoutes = document.getElementById('btn-toggle-routes');
+      btnRoutes.addEventListener('click', () => {
+        showAncientRoutes = !showAncientRoutes;
+        if (routeGroup) routeGroup.visible = showAncientRoutes;
+        btnRoutes.classList.toggle('bg-amber-500/20', showAncientRoutes);
+        btnRoutes.classList.toggle('opacity-50', !showAncientRoutes);
+      });
+
+      // Auto Tour Button
+      document.getElementById('btn-tour').addEventListener('click', () => {
+        if (isTourRunning) {
+          stopTour();
+        } else {
+          startTour();
+        }
+      });
+
+      // Help Modal
+      const helpModal = document.getElementById('help-modal');
+      document.getElementById('btn-help').addEventListener('click', () => {
+        helpModal.classList.remove('hidden');
+        helpModal.classList.add('flex');
+      });
+      const closeHelp = () => {
+        helpModal.classList.add('hidden');
+        helpModal.classList.remove('flex');
+      };
+      document.getElementById('btn-close-help').addEventListener('click', closeHelp);
+      document.getElementById('btn-ok-help').addEventListener('click', closeHelp);
+    }
+
+    /***************************************************************************
+     * 7. INITIALIZE ON WINDOW LOAD (WITH ADMIN STORAGE SYNC & URL DEEP LINK)
+     ***************************************************************************/
+    function loadSyncedWhereData() {
+      try {
+        const raw = localStorage.getItem('BUDDHIST_SUITE_WHERE_V2');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            KINGDOMS_DATA = parsed.map((item, idx) => {
+              const fallback = KINGDOMS_DATA.find(k => k.id === item.id) || KINGDOMS_DATA[idx] || {};
+              return {
+                ...fallback,
+                ...item,
+                coords: item.coords || fallback.coords || { x: 0, z: 0 },
+                figures: Array.isArray(item.figures) && item.figures.length ? item.figures : (fallback.figures || [])
+              };
+            });
+          }
+        }
+      } catch (e) {
+        console.warn('Storage sync skipped:', e);
+      }
+    }
+
+    window.onload = function () {
+      loadSyncedWhereData();
+      initThreeScene();
+      bindUIEvents();
+      renderSidebarList();
+      animate();
+
+      // Support URL Deep-Link (?kingdom=kosala or ?janapada=sakya)
+      const params = new URLSearchParams(window.location.search);
+      const targetKingdom = params.get('kingdom') || params.get('janapada');
+      if (targetKingdom && KINGDOMS_DATA.some(k => k.id === targetKingdom)) {
+        selectKingdom(targetKingdom, true);
+      } else if (window.innerWidth >= 1024) {
+        selectKingdom('magadha', false);
+      }
+    };
+  </script>
+</body>
+</html>

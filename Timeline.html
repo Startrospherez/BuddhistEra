@@ -1,0 +1,2005 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ลำดับเหตุการณ์พุทธประวัติ 3D — เส้นเวลา ४๕ พรรษา สังเวชนียสถาน และปฐมสังคายนา</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Charm:wght@400;700&family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Sarabun', 'Prompt', 'sans-serif'],
+            display: ['Prompt', 'sans-serif'],
+            serifThai: ['Charm', 'serif'],
+          },
+          colors: {
+            navy: {
+              950: '#050b14',
+              900: '#0a1424',
+              800: '#102038',
+              700: '#182f50',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #050b14;
+      color: #f5ebd6;
+      font-family: 'Sarabun', sans-serif;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(10, 20, 36, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(217, 158, 56, 0.45);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(235, 185, 92, 0.85);
+    }
+
+    .ancient-panel {
+      background: linear-gradient(160deg, rgba(12, 22, 38, 0.92) 0%, rgba(7, 13, 24, 0.96) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(228, 175, 82, 0.28);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 223, 148, 0.18);
+    }
+
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #fff3d1 0%, #f3c668 48%, #d4902a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .era-pill.active {
+      background: linear-gradient(135deg, rgba(217, 119, 6, 0.45), rgba(146, 64, 14, 0.65));
+      border-color: #fbbf24;
+      color: #fef3c7;
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.3);
+    }
+
+    .event-card.active {
+      background: linear-gradient(90deg, rgba(180, 83, 9, 0.4) 0%, rgba(15, 23, 42, 0.9) 100%);
+      border-color: #fbbf24;
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.22);
+    }
+
+    #labels-3d-container {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    .chrono-node-label {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      cursor: pointer;
+      white-space: nowrap;
+      padding: 3px 9px;
+      border-radius: 9999px;
+      font-size: 10px;
+      font-family: 'Prompt', sans-serif;
+      background: rgba(10, 20, 36, 0.9);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fef3c7;
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    }
+    .chrono-node-label:hover, .chrono-node-label.active-label {
+      transform: translate(-50%, -115%) scale(1.12);
+      border-color: #fde047;
+      background: rgba(120, 53, 15, 0.96);
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.45);
+      z-index: 35 !important;
+    }
+  </style>
+</head>
+<body class="relative select-none overflow-hidden">
+
+  <!-- 3D WebGL Canvas -->
+  <div id="canvas-container" class="absolute inset-0 w-full h-full z-0 cursor-grab active:cursor-grabbing"></div>
+
+  <!-- 2D Floating Labels for 3D Chrono-Path Mode -->
+  <div id="labels-3d-container"></div>
+
+  <!-- TOP HEADER & MODULE DOCK -->
+  <header class="fixed top-0 left-0 right-0 z-30 pointer-events-none flex flex-wrap items-start justify-between gap-2 px-3 pt-3 pb-2.5 md:px-5">
+    <!-- Left Brand & Sidebar Toggle -->
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button id="btn-toggle-left" class="ancient-panel p-2.5 rounded-xl text-amber-300 hover:text-white hover:border-amber-400 transition-all" title="ซ่อน/แสดง รายการเหตุการณ์">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h10" />
+        </svg>
+      </button>
+
+      <div class="ancient-panel px-3.5 py-2 rounded-2xl flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400/30 to-amber-800/40 border border-amber-400/60 flex items-center justify-center shrink-0">
+          <span class="text-lg">⏳</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-display font-semibold bg-amber-500/20 border border-amber-400/40 text-amber-300">
+              MODULE 3 : WHEN
+            </span>
+            <h1 class="font-display font-bold text-sm sm:text-base md:text-lg gold-gradient-text leading-tight">
+              ลำดับเหตุการณ์พุทธประวัติ 3D (๔๕ พรรษา)
+            </h1>
+          </div>
+          <p class="text-[11px] text-amber-200/75 hidden sm:block truncate max-w-[240px] xl:max-w-[360px] 2xl:max-w-none">
+            ประสูติ • ตรัสรู้ • ปฐมโพธิกาล • มัชฌิมโพธิกาล • ปัจฉิมโพธิกาล • มหาปรินิพพาน • ปฐมสังคายนา
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right View Switcher + Unified Suite Navigation -->
+    <div class="flex items-center gap-2 pointer-events-auto ml-auto">
+      <!-- 3D Mode Switcher: Diorama Stage vs 3D Chrono-Path -->
+      <div class="ancient-panel p-1 rounded-xl flex items-center gap-1">
+        <button id="btn-mode-diorama" class="px-2.5 py-1.5 rounded-lg text-xs font-display font-medium bg-amber-500/30 border border-amber-400 text-amber-100 transition-all" title="แท่นฉากจำลอง 3D">
+          <span>🪷</span><span class="hidden 2xl:inline"> แท่นฉากจำลอง 3D</span>
+        </button>
+        <button id="btn-mode-path" class="px-2.5 py-1.5 rounded-lg text-xs font-display font-medium text-amber-200/70 hover:text-amber-100 transition-all" title="เส้นทางกาลเวลา 3D">
+          <span>🌌</span><span class="hidden 2xl:inline"> เส้นทางกาลเวลา 3D</span>
+        </button>
+      </div>
+
+      <!-- Unified Main Suite Navigation (Pixel-locked top-right across all 5 pages) -->
+      <nav id="suite-main-nav" class="ancient-panel px-1.5 py-1.5 rounded-xl flex items-center gap-1 text-xs font-display shrink-0">
+        <a href="Hub.html" title="หน้าสารบัญกลาง (Hub)" class="px-2.5 py-1.5 rounded-lg border border-transparent text-amber-200/80 hover:text-white hover:bg-amber-500/20 transition-all flex items-center gap-1.5 whitespace-nowrap">
+          <span>🏠</span><span class="hidden lg:inline">สารบัญ</span>
+        </a>
+        <a href="Map.html" title="Where: แผนที่ 16 แคว้น" class="px-2.5 py-1.5 rounded-lg border border-transparent text-amber-200/80 hover:text-white hover:bg-amber-500/20 transition-all flex items-center gap-1.5 whitespace-nowrap">
+          <span>🗺️</span><span class="hidden lg:inline">Where</span>
+        </a>
+        <a href="Characters.html" title="Who: บุคคลสำคัญ" class="px-2.5 py-1.5 rounded-lg border border-transparent text-amber-200/80 hover:text-white hover:bg-amber-500/20 transition-all flex items-center gap-1.5 whitespace-nowrap">
+          <span>🧘</span><span class="hidden lg:inline">Who</span>
+        </a>
+        <span title="When: พุทธประวัติ" class="px-2.5 py-1.5 rounded-lg bg-amber-500/25 border border-amber-400/50 text-amber-100 font-semibold flex items-center gap-1.5 whitespace-nowrap">
+          <span>⏳</span><span class="hidden lg:inline">When</span>
+        </span>
+        <div class="w-px h-4 bg-amber-500/25 mx-0.5 shrink-0"></div>
+        <a href="Admin.html?tab=when" title="แก้ไขข้อมูลเหตุการณ์ในหน้า Admin" class="px-2.5 py-1.5 rounded-lg border border-transparent text-emerald-200/90 hover:text-white hover:bg-emerald-500/20 transition-all flex items-center gap-1.5 whitespace-nowrap">
+          <span>🛠️</span><span class="hidden lg:inline">Admin</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- LEFT SIDEBAR: Era Filters, Search & Chronological Event List -->
+  <aside id="left-sidebar" class="fixed top-16 md:top-20 bottom-16 md:bottom-5 left-3 z-30 w-[340px] sm:w-[385px] max-w-[calc(100vw-1.5rem)] ancient-panel rounded-2xl flex flex-col overflow-hidden transition-transform duration-300 ease-out">
+    <div class="p-3 border-b border-amber-500/20 bg-navy-950/60 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-display font-semibold text-amber-300 flex items-center gap-1.5">
+          <span>☸️</span> ยุคสมัยในพุทธประวัติ (๗ ยุค)
+        </span>
+        <span id="event-count-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-display bg-amber-500/20 border border-amber-400/40 text-amber-200">
+          36 เหตุการณ์สำคัญ
+        </span>
+      </div>
+
+      <!-- Search Input -->
+      <div class="relative">
+        <svg class="w-4 h-4 text-amber-400/70 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+        <input
+          id="search-input"
+          type="text"
+          placeholder="ค้นหาเหตุการณ์, พรรษา, พระสูตร, สถานที่, บุคคล..."
+          class="w-full pl-9 pr-8 py-2 bg-navy-900/90 border border-amber-500/30 focus:border-amber-400 rounded-xl text-xs sm:text-sm text-amber-50 placeholder-amber-200/40 focus:outline-none transition-all"
+        />
+        <button id="btn-clear-search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-amber-300/60 hover:text-amber-200">
+          ✕
+        </button>
+      </div>
+
+      <!-- Era Filter Pills -->
+      <div class="grid grid-cols-2 gap-1.5 max-h-[145px] overflow-y-auto pr-0.5">
+        <button data-era="all" class="era-pill active col-span-2 text-left px-2.5 py-1.5 rounded-lg border border-amber-500/25 bg-navy-900/70 text-[11px] font-display text-amber-100 flex items-center justify-between transition-all">
+          <span>🌟 ทั้งหมดตลอดพุทธกาล</span><span class="opacity-75" id="cnt-all">36</span>
+        </button>
+        <button data-era="era1" class="era-pill text-left px-2.5 py-1.5 rounded-lg border border-amber-500/25 bg-navy-900/70 text-[11px] font-display text-amber-100 flex items-center justify-between transition-all">
+          <span>๑. ประสูติ/วัยเยาว์</span><span class="opacity-75" id="cnt-era1">5</span>
+        </button>
+        <button data-era="era2" class="era-pill text-left px-2.5 py-1.5 rounded-lg border border-amber-500/25 bg-navy-900/70 text-[11px] font-display text-amber-100 flex items-center justify-between transition-all">
+          <span>๒. ออกผนวช/บำเพ็ญเพียร</span><span class="opacity-75" id="cnt-era2">5</span>
+        </button>
+        <button data-era="era3" class="era-pill text-left px-2.5 py-1.5 rounded-lg border border-amber-500/25 bg-navy-900/70 text-[11px] font-display text-amber-100 flex items-center justify-between transition-all">
+          <span>๓. ตรัสรู้/๗ สัปดาห์</span><span class="opacity-75" id="cnt-era3">5</span>
+        </button>
+        <button data-era="era4" class="era-pill text-left px-2.5 py-1.5 rounded-lg border border-amber-500/25 bg-navy-900/70 text-[11px] font-display text-amber-100 flex items-center justify-between transition-all">
+          <span>๔. ปฐมโพธิกาล (พรรษา ๑-๕)</span><span class="opacity-75" id="cnt-era4">7</span>
+        </button>
+        <button data-era="era5" class="era-pill text-left px-2.5 py-1.5 rounded-lg border border-amber-500/25 bg-navy-900/70 text-[11px] font-display text-amber-100 flex items-center justify-between transition-all">
+          <span>๕. มัชฌิมโพธิกาล (๖-๒๐)</span><span class="opacity-75" id="cnt-era5">5</span>
+        </button>
+        <button data-era="era6" class="era-pill text-left px-2.5 py-1.5 rounded-lg border border-amber-500/25 bg-navy-900/70 text-[11px] font-display text-amber-100 flex items-center justify-between transition-all">
+          <span>๖. ปัจฉิมโพธิกาล (๒๑-๔๔)</span><span class="opacity-75" id="cnt-era6">4</span>
+        </button>
+        <button data-era="era7" class="era-pill col-span-2 text-left px-2.5 py-1.5 rounded-lg border border-amber-500/25 bg-navy-900/70 text-[11px] font-display text-amber-100 flex items-center justify-between transition-all">
+          <span>๗. พรรษาที่ ๔๕ • มหาปรินิพพาน • ปฐมสังคายนา</span><span class="opacity-75" id="cnt-era7">5</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Chronological Event Roster -->
+    <div id="event-list" class="flex-1 overflow-y-auto p-2.5 space-y-2"></div>
+  </aside>
+
+  <!-- RIGHT PANEL: Event Details, Dhamma Principle & Cross-Module Links -->
+  <section id="right-panel" class="fixed top-16 md:top-20 bottom-16 md:bottom-5 right-3 z-30 w-[355px] sm:w-[420px] max-w-[calc(100vw-1.5rem)] ancient-panel rounded-2xl flex flex-col overflow-hidden transition-transform duration-300 ease-out">
+    <!-- Header -->
+    <div class="relative p-4 border-b border-amber-500/25 bg-gradient-to-r from-amber-950/65 via-navy-900/85 to-navy-950/90">
+      <button id="btn-close-right" class="md:hidden absolute top-3.5 right-3.5 p-1.5 rounded-xl bg-navy-900/80 border border-amber-500/30 text-amber-300">
+        ✕
+      </button>
+
+      <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+        <span id="detail-time-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-display font-semibold bg-amber-500/25 border border-amber-400/50 text-amber-200">
+          ก่อน พ.ศ. ๘๐ ปี • วันเพ็ญเดือน ๖
+        </span>
+        <span id="detail-era-badge" class="px-2 py-0.5 rounded-full text-[10px] font-display bg-navy-800/90 border border-amber-500/25 text-amber-300">
+          ยุคที่ ๑ : ประสูติ
+        </span>
+      </div>
+
+      <h2 id="detail-title" class="font-display font-bold text-lg sm:text-xl gold-gradient-text leading-snug">
+        ประสูติ ณ สวนลุมพินีวัน
+      </h2>
+      <p id="detail-location" class="text-xs text-amber-200/85 mt-1 flex items-center gap-1">
+        <span>📍</span><span id="detail-location-text">สวนลุมพินีวัน (ระหว่างกรุงกบิลพัสดุ์และเทวทหะ • แคว้นสักกะ)</span>
+      </p>
+    </div>
+
+    <!-- Scrollable Detail Body -->
+    <div class="flex-1 overflow-y-auto p-4 space-y-3.5">
+      <!-- Dhamma / Core Significance Highlight -->
+      <div class="p-3.5 rounded-xl bg-gradient-to-br from-amber-950/70 via-navy-900/85 to-amber-900/30 border border-amber-400/45">
+        <div class="text-[11px] font-display text-amber-300/90 uppercase tracking-wider mb-0.5">
+          ☸️ หลักธรรม / ความสำคัญทางพุทธประวัติ
+        </div>
+        <div id="detail-dhamma" class="font-display font-semibold text-sm text-amber-50 leading-snug">
+          อาสภิวาจา (การประกาศความประเสริฐสูงสุดด้วยธรรมะและเป็นชาติสุดท้าย)
+        </div>
+      </div>
+
+      <!-- 3D Diorama Description Card -->
+      <div class="p-3 rounded-xl bg-navy-900/80 border border-amber-500/20 flex items-center gap-3">
+        <div id="detail-icon" class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-xl shrink-0">
+          🪷
+        </div>
+        <div>
+          <div class="text-[11px] text-amber-300/70 font-display">สัญลักษณ์จำลอง 3 มิติบนแท่น</div>
+          <div id="detail-diorama-desc" class="text-xs sm:text-sm font-medium text-amber-100">
+            ต้นสาละมงคลและดอกบัวทองคำรองรับพระบาท ๗ ก้าว
+          </div>
+        </div>
+      </div>
+
+      <!-- Detailed Story -->
+      <div class="p-3.5 rounded-xl bg-navy-900/70 border border-amber-500/20 space-y-2">
+        <div class="text-xs font-display font-semibold text-amber-300 flex items-center gap-1.5">
+          <span>📜</span> รายละเอียดเหตุการณ์
+        </div>
+        <p id="detail-story" class="text-xs sm:text-sm text-amber-50/90 leading-relaxed"></p>
+      </div>
+
+      <!-- Key Highlights -->
+      <div class="p-3.5 rounded-xl bg-navy-900/70 border border-amber-500/20 space-y-2">
+        <div class="text-xs font-display font-semibold text-amber-300 flex items-center gap-1.5">
+          <span>🌟</span> สาระสำคัญและผลสืบเนื่อง
+        </div>
+        <ul id="detail-points" class="space-y-1.5 text-xs sm:text-sm text-amber-100/85"></ul>
+      </div>
+
+      <!-- Related Figures (Clickable to Character.html) -->
+      <div class="p-3.5 rounded-xl bg-navy-900/70 border border-amber-500/20 space-y-2">
+        <div class="text-xs font-display font-semibold text-amber-300 flex items-center justify-between">
+          <span>🧘 บุคคลสำคัญในเหตุการณ์ (คลิกเพื่อดูโมเดล 3D)</span>
+        </div>
+        <div id="detail-people-chips" class="flex flex-wrap gap-1.5"></div>
+      </div>
+    </div>
+
+    <!-- Footer Navigation & Cross-Module Deep Links -->
+    <div class="p-3 border-t border-amber-500/20 bg-navy-950/90 space-y-2">
+      <div class="grid grid-cols-2 gap-2">
+        <a id="btn-link-map" href="Map.html" class="py-1.5 px-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-[11px] sm:text-xs font-display text-amber-200 flex items-center justify-center gap-1.5 transition-all">
+          <span>🗺️</span><span>ดูแคว้นในแผนที่ 3D</span>
+        </a>
+        <a id="btn-link-char" href="Characters.html" class="py-1.5 px-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-[11px] sm:text-xs font-display text-amber-200 flex items-center justify-center gap-1.5 transition-all">
+          <span>🧘</span><span>เปิดทำเนียบบุคคล 3D</span>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-prev-event" class="flex-1 py-2 px-3 rounded-xl bg-navy-900 hover:bg-navy-800 border border-amber-500/30 text-xs font-display text-amber-200 flex items-center justify-center gap-1 transition-all">
+          <span>◀</span><span>เหตุการณ์ก่อนหน้า</span>
+        </button>
+        <button id="btn-next-event" class="flex-1 py-2 px-3 rounded-xl bg-navy-900 hover:bg-navy-800 border border-amber-500/30 text-xs font-display text-amber-200 flex items-center justify-center gap-1 transition-all">
+          <span>เหตุการณ์ถัดไป</span><span>▶</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOTTOM TIMELINE SCRUBBER & PRESENTATION CONTROLS -->
+  <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 z-30 pointer-events-auto max-w-[96vw]">
+    <div class="ancient-panel px-3 py-1.5 rounded-2xl flex items-center gap-2 overflow-x-auto">
+      <button id="btn-play-tour" class="px-3 py-1.5 rounded-xl text-xs font-display bg-gradient-to-r from-amber-500 to-amber-600 text-navy-950 font-semibold hover:from-amber-400 hover:to-amber-500 transition-all shrink-0 flex items-center gap-1.5 shadow">
+        <span id="play-icon">▶</span>
+        <span id="play-text">บรรยายอัตโนมัติ</span>
+      </button>
+
+      <div class="hidden sm:flex items-center gap-2 px-2">
+        <span class="text-[11px] font-display text-amber-300/80">ลำดับ:</span>
+        <input id="timeline-slider" type="range" min="0" max="35" value="0" class="w-28 md:w-44 accent-amber-400 cursor-pointer" />
+        <span id="slider-label" class="text-[11px] font-display text-amber-200 min-w-[46px]">1 / 36</span>
+      </div>
+
+      <button id="btn-reset-cam" class="px-2.5 py-1.5 rounded-xl text-xs font-display text-amber-200 hover:text-white hover:bg-amber-500/20 transition-all shrink-0">
+        🔍 มุมมองมาตรฐาน
+      </button>
+
+      <button id="btn-toggle-rotate" class="px-2.5 py-1.5 rounded-xl text-xs font-display bg-amber-500/25 border border-amber-400/50 text-amber-100 transition-all shrink-0">
+        🔄 หมุนอัตโนมัติ
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    /***************************************************************************
+     * 1. CHRONOLOGICAL BUDDHIST HISTORY DATABASE (36 MILESTONE EVENTS ACROSS 7 ERAS)
+     ***************************************************************************/
+    let TIMELINE_EVENTS = [
+      // ==================== ยุคที่ ๑ : ก่อนประสูติและประสูติ ====================
+      {
+        id: 'ev01', order: 1, era: 'era1', eraName: 'ยุคที่ ๑ : ประสูติและวัยเยาว์',
+        timeLabel: 'ก่อนประสูติ • สวรรค์ชั้นดุสิต',
+        title: '๑. ท้าวสันดุสิตทรงตรวจปัญจมหาวิโลกนะ ๕ ประการ',
+        location: 'สวรรค์ชั้นดุสิต → กรุงกบิลพัสดุ์ แคว้นสักกะ',
+        mapId: 'sakya',
+        icon: '👑', dioramaType: 'celestialCrown',
+        dioramaDesc: 'วิมานทองคำชั้นดุสิตและรัศมีปัญจมหาวิโลกนะ ๕ ประการ',
+        dhamma: 'ปัญจมหาวิโลกนะ ๕ (กาล, ทวีป, ประเทศ, ตระกูล, มารดา)',
+        story: 'เมื่อพระโพธิสัตว์เสวยทิพยสมบัติเป็นท้าวสันดุสิตบนสวรรค์ชั้นดุสิต เทพยดาในหมื่นจักรวาลได้มาประชุมทูลอาราธนาให้จุติลงมาตรัสรู้เป็นพระสัมมาสัมพุทธเจ้าเพื่อรื้อขนสัตว์โลก พระโพธิสัตว์จึงทรงตรวจดู "ปัญจมหาวิโลกนะ" ทั้ง ๕ ประการก่อนรับอาราธนา',
+        points: [
+          '๑. กาล (อายุขัยมนุษย์อยู่ระหว่าง ๑๐๐ - ๑๐๐,๐๐๐ ปี คือยุค ๑๐๐ ปี)',
+          '๒. ทวีป (ชมพูทวีป) และ ๓. ประเทศ (มัชฌิมชนบท)',
+          '๔. ตระกูล (ขัตติยสกุล ศากยวงศ์ พระเจ้าสุทโธทนะ) และ ๕. มารดา (พระนางสิริมหามายาผู้มีศีลบริสุทธิ์)'
+        ],
+        people: [
+          { name: 'พระนางสิริมหามายา', charQuery: 'พระนางสิริมหามายา' },
+          { name: 'พระเจ้าสุทโธทนะ', charQuery: 'พระเจ้าสุทโธทนะ' }
+        ]
+      },
+      {
+        id: 'ev02', order: 2, era: 'era1', eraName: 'ยุคที่ ๑ : ประสูติและวัยเยาว์',
+        timeLabel: 'ก่อน พ.ศ. ๘๐ ปี • วันเพ็ญเดือน ๖',
+        title: '๒. ประสูติ ณ สวนลุมพินีวัน (สังเวชนียสถานแห่งที่ ๑)',
+        location: 'สวนลุมพินีวัน ระหว่างกรุงกบิลพัสดุ์และกรุงเทวทหะ แคว้นสักกะ',
+        mapId: 'sakya',
+        icon: '🪷', dioramaType: 'sevenLotuses',
+        dioramaDesc: 'ต้นสาละมงคลและดอกบัวทองคำรองรับพระบาท ๗ ก้าว',
+        dhamma: 'อาสภิวาจา — "เราเป็นผู้เลิศที่สุดในโลก เจริญที่สุดในโลก ประเสริฐที่สุดในโลก ชาตินี้เป็นชาติสุดท้าย"',
+        story: 'ในวันเพ็ญขึ้น ๑๕ ค่ำ เดือน ๖ (ก่อนพุทธศักราช ๘๐ ปี) ขณะพระนางสิริมหามายาเสด็จแวะพัก ณ ป่าสาละ สวนลุมพินีวัน ทรงเหนี่ยวกิ่งสาละและประสูติพระราชกุมาร พระมหาบุรุษทรงดำเนินไปทางทิศเหนือ ๗ ก้าว มีดอกบัวผุดขึ้นรองรับพระบาท และทรงเปล่งอาสภิวาจา',
+        points: [
+          'เป็นหนึ่งใน ๔ สังเวชนียสถาน (สถานที่ประสูติของพระสัมมาสัมพุทธเจ้า)',
+          'สหชาติทั้ง ๗ เกิดพร้อมกัน ได้แก่ พระนางพิมพา, พระอานนท์, นายฉันนะ, อำมาตย์กาฬุทายี, ม้ากัณฐกะ, ต้นพระศรีมหาโพธิ์ และขุมทรัพย์ทั้ง ๔'
+        ],
+        people: [
+          { name: 'พระนางสิริมหามายา', charQuery: 'พระนางสิริมหามายา' },
+          { name: 'พระเจ้าสุทโธทนะ', charQuery: 'พระเจ้าสุทโธทนะ' },
+          { name: 'พระอานนท์เถระ', charQuery: 'พระอานนท์' }
+        ]
+      },
+      {
+        id: 'ev03', order: 3, era: 'era1', eraName: 'ยุคที่ ๑ : ประสูติและวัยเยาว์',
+        timeLabel: 'หลังประสูติ ๕ วัน • กรุงกบิลพัสดุ์',
+        title: '๓. อสิตดาบสเข้าเฝ้า และพราหมณ์ ๘ ท่านทำนายพระลักษณะ',
+        location: 'พระราชวังกรุงกบิลพัสดุ์ แคว้นสักกะ',
+        mapId: 'sakya',
+        icon: '☝️', dioramaType: 'prophecyScroll',
+        dioramaDesc: 'พระแท่นราชกุมารและรัศมีมหาปุริสลักษณะ ๓๒ ประการ',
+        dhamma: 'มหาปุริสลักษณะ ๓๒ ประการ (ผู้ประกอบด้วยบุญญาธิการอันเลิศ)',
+        story: 'อสิตดาบส (กาฬเทวิลดาบส) เข้าเฝ้าเห็นมหาปุริสลักษณะของพระราชกุมารแล้วทั้งยิ้มและร้องไห้ พร้อมก้มกราบพระบาทพระราชกุมาร ต่อมาในวันที่ ๕ มีพิธีขนานพระนามว่า "สิทธัตถะ (ผู้มีความปรารถนาสำเร็จ)" พราหมณ์ ๗ คนยก ๒ นิ้วทำนายเป็น ๒ นัย แต่ "โกณฑัญญะพราหมณ์" ยกนิ้วเดียวฟันธงว่าจักเสด็จออกผนวชและตรัสรู้เป็นพระพุทธเจ้าอย่างแน่นอน',
+        points: [
+          'พระเจ้าสุทโธทนะทรงก้มกราบพระราชกุมารเป็นครั้งที่ ๑ ตามอสิตดาบส',
+          'โกณฑัญญะพราหมณ์ตั้งใจรอออกบวชตามเสด็จตั้งแต่บัดนั้น และให้หลานคือนาลกมาณพออกบวชรอคอย'
+        ],
+        people: [
+          { name: 'พระอัญญาโกณฑัญญเถระ', charQuery: 'พระอัญญาโกณฑัญญ' },
+          { name: 'พระนาลกเถระ', charQuery: 'พระนาลก' },
+          { name: 'พระมหาปชาบดีโคตมี', charQuery: 'พระมหาปชาบดีโคตมี' }
+        ]
+      },
+      {
+        id: 'ev04', order: 4, era: 'era1', eraName: 'ยุคที่ ๑ : ประสูติและวัยเยาว์',
+        timeLabel: 'พระชนมายุ ๗ พรรษา • พิธีวัปปมงคล',
+        title: '๔. ทรงเจริญอานาปานสติบรรลุปฐมฌานใต้ร่มไม้หว้า',
+        location: 'ทุ่งนาหลวง กรุงกบิลพัสดุ์ แคว้นสักกะ',
+        mapId: 'sakya',
+        icon: '🌳', dioramaType: 'bodhiTree',
+        dioramaDesc: 'ต้นหว้า (ชมพูพฤกษ์) ที่เงาไม่คล้อยตามตะวัน และรัศมีปฐมฌาน',
+        dhamma: 'อานาปานสติ และ ปฐมฌาน (วิตก วิจาร ปีติ สุข เอกัคคตา)',
+        story: 'ในพระราชพิธีวัปปมงคล (แรกนาขวัญ) ขณะพระพี่เลี้ยงออกไปชมขบวนแห่ เจ้าชายสิทธัตถะประทับนั่งขัดสมาธิใต้ร่มไม้หว้า (ชมพูพฤกษ์) ทรงกำหนดลมหายใจเข้าออก (อานาปานสติ) จนบรรลุปฐมฌาน แม้เวลาล่วงเลยไปสู่ยามบ่าย เงาของต้นหว้ากลับไม่คล้อยตามดวงอาทิตย์ คงร่มเงาบังแดดถวายอย่างอัศจรรย์',
+        points: [
+          'พระเจ้าสุทโธทนะทรงเห็นปาฏิหาริย์เงาไม้หว้าไม่เคลื่อน จึงทรงก้มกราบพระโอรสเป็นครั้งที่ ๒',
+          'ปฐมฌานในวัยเยาว์นี้กลายเป็นกุญแจสำคัญที่พระองค์ทรงระลึกได้ก่อนการตรัสรู้ในอีก ๒๘ ปีต่อมา'
+        ],
+        people: [
+          { name: 'พระเจ้าสุทโธทนะ', charQuery: 'พระเจ้าสุทโธทนะ' }
+        ]
+      },
+      {
+        id: 'ev05', order: 5, era: 'era1', eraName: 'ยุคที่ ๑ : ประสูติและวัยเยาว์',
+        timeLabel: 'พระชนมายุ ๑๖ - ๒๙ พรรษา • กรุงกบิลพัสดุ์',
+        title: '๕. ทรงอภิเษกสมรสกับพระนางยโสธรา และประทับปราสาท ๓ ฤดู',
+        location: 'กรุงกบิลพัสดุ์ แคว้นสักกะ',
+        mapId: 'sakya',
+        icon: '🏰', dioramaType: 'royalPalace',
+        dioramaDesc: 'ปราสาท ๓ ฤดู (สุรมยะ รัมมกะ สุภะ) อันวิจิตรตระการตา',
+        dhamma: 'ศิลปวิทยา ๑๘ ประการ และความอิ่มเอมในโลกียสุขก่อนเห็นความจริงของชีวิต',
+        story: 'เมื่อพระชนมายุ ๑๖ พรรษา ทรงสำแดงศิลปะการยิงธนูให้ปรากฏแก่หมู่พระญาติศากยวงศ์ และทรงอภิเษกสมรสกับพระนางยโสธรา (พิมพา) พระเจ้าสุทโธทนะทรงสร้างปราสาท ๓ ฤดู (ฤดูร้อน ฤดูฝน ฤดูหนาว) แวดล้อมด้วยความสุขสำราญเพื่อเหนี่ยวรั้งพระทัยไม่ให้เสด็จออกผนวช',
+        points: [
+          'ทรงครองฆราวาสวิสัยด้วยความเกษมสำราญอยู่จนถึงพระชนมายุ ๒๙ พรรษา'
+        ],
+        people: [
+          { name: 'พระนางยโสธราพิมพา (พระภัททากัจจานา)', charQuery: 'พระภัททากัจจานา' },
+          { name: 'พระเจ้าสุทโธทนะ', charQuery: 'พระเจ้าสุทโธทนะ' }
+        ]
+      },
+
+      // ==================== ยุคที่ ๒ : เทวทูต ๔ และบำเพ็ญเพียร ๖ ปี ====================
+      {
+        id: 'ev06', order: 6, era: 'era2', eraName: 'ยุคที่ ๒ : ออกผนวชและบำเพ็ญเพียร',
+        timeLabel: 'พระชนมายุ ๒๙ พรรษา • กรุงกบิลพัสดุ์',
+        title: '๖. ทอดพระเนตรเทวทูต ๔ และพระราหุลประสูติ',
+        location: 'พระราชอุทยานกรุงกบิลพัสดุ์ แคว้นสักกะ',
+        mapId: 'sakya',
+        icon: '🛞', dioramaType: 'chariot',
+        dioramaDesc: 'ราชรถประพาสอุทยานและนิมิตเทวทูตทั้ง ๔ ประการ',
+        dhamma: 'เทวทูต ๔ (ชรา พยาธิ มรณะ สมณะ) • ความไม่ประมาทในชีวิต',
+        story: 'ขณะเสด็จประพาสพระราชอุทยานพร้อมนายฉันนะสารถี เจ้าชายสิทธัตถะได้ทอดพระเนตรเห็น "เทวทูต ๔" คือ คนแก่ คนเจ็บ คนตาย และสมณะผู้สงบระงับ ทรงตระหนักว่าทุกชีวิตล้วนตกอยู่ในอำนาจแห่งความเกิด แก่ เจ็บ ตาย และทรงเห็นว่าการออกผนวชเป็นทางเดียวที่จะค้นพบโมกขธรรม ในวันนั้นเองพระนางยโสธราได้ประสูติพระโอรส ซึ่งทรงอุทานว่า "ราหุลํ ชาตํ พนฺธนํ ชาตํ (บ่วงเกิดแล้ว)"',
+        points: [
+          'เจ้าหญิงกีสาโคตมีทรงเปล่งคาถา "นิพพุตา นูน สา มาตา..." ทำให้เจ้าชายทรงได้แนวคิดเรื่อง "นิพพาน (ความดับเย็นแห่งกิเลส)"'
+        ],
+        people: [
+          { name: 'พระราหุลเถระ', charQuery: 'พระราหุล' },
+          { name: 'พระฉันนเถระ (นายฉันนะ)', charQuery: 'พระฉันน' }
+        ]
+      },
+      {
+        id: 'ev07', order: 7, era: 'era2', eraName: 'ยุคที่ ๒ : ออกผนวชและบำเพ็ญเพียร',
+        timeLabel: 'พระชนมายุ ๒๙ พรรษา • วันเพ็ญเดือน ๘',
+        title: '๗. เสด็จออกมหาภิเนษกรมณ์ ณ ริมฝั่งแม่น้ำอโนมา',
+        location: 'กรุงกบิลพัสดุ์ → ริมฝั่งแม่น้ำอโนมา (รอยต่อแคว้นสักกะ-มัลละ)',
+        mapId: 'malla',
+        icon: '🐎', dioramaType: 'renunciationSword',
+        dioramaDesc: 'หาดทรายริมแม่น้ำอโนมา พระขรรค์ตัดพระเมาลี และอัฏฐบริขารพรหม',
+        dhamma: 'เนกขัมมบารมี (การสละราชสมบัติเพื่อแสวงหาความหลุดพ้นแก่ชาวโลก)',
+        story: 'ในคืนวันเพ็ญเดือน ๘ เจ้าชายสิทธัตถะเสด็จไปทอดพระเนตรพระนางยโสธราและพระราหุลเป็นครั้งสุดท้าย แล้วเสด็จทรงม้ากัณฐกะพร้อมนายฉันนะข้ามพ้นแม่น้ำอโนมา ทรงใช้พระขรรค์ตัดพระเมาลีอธิษฐานเพศบรรพชิต ฆฏิการพรหมได้นำเครื่องอัฏฐบริขาร ๘ มาถวาย ส่วนม้ากัณฐกะได้อกแตกตายด้วยความอาลัยและไปเกิดเป็นกัณฐกเทพบุตร',
+        points: [
+          'พระเกศาธาตุ (พระจุฬามณี) ถูกรับไปประดิษฐาน ณ พระจุฬามณีเจดีย์ บนสวรรค์ชั้นดาวดึงส์'
+        ],
+        people: [
+          { name: 'พระฉันนเถระ (นายฉันนะ)', charQuery: 'พระฉันน' },
+          { name: 'ท้าวสักกเทวราช (พระอินทร์)', charQuery: 'ท้าวสักกเทวราช' }
+        ]
+      },
+      {
+        id: 'ev08', order: 8, era: 'era2', eraName: 'ยุคที่ ๒ : ออกผนวชและบำเพ็ญเพียร',
+        timeLabel: 'ปีที่ ๑ แห่งการออกผนวช • แคว้นมคธ',
+        title: '๘. เสด็จกรุงราชคฤห์และทรงรับปฏิญญาจากพระเจ้าพิมพิสาร',
+        location: 'เขามัณฑกิรี กรุงราชคฤห์ แคว้นมคธ',
+        mapId: 'magadha',
+        icon: '🏺', dioramaType: 'almsBowl',
+        dioramaDesc: 'บาตรดินของพระมหาบุรุษและฉัตรราชูปถัมภ์แห่งกรุงราชคฤห์',
+        dhamma: 'ปัพพัชชาสูตร (การเสด็จออกบิณฑบาตด้วยพระอิริยาบถอันงามยิ่ง)',
+        story: 'เมื่อเสด็จออกบิณฑบาตในกรุงราชคฤห์ ชาวเมืองต่างตื่นตะลึงในพระรัศมีและพระอิริยาบถอันสำรวม พระเจ้าพิมพิสารจึงเสด็จตามไปถึงเขามัณฑกิรีและทูลขอแบ่งราชสมบัติครึ่งหนึ่งให้ครอง แต่พระมหาบุรุษทรงปฏิเสธเพราะมุ่งแสวงหาพระสัมมาสัมโพธิญาณ พระเจ้าพิมพิสารจึงทูลขอปฏิญญาว่า "หากตรัสรู้แล้ว ขอได้โปรดเสด็จมาแสดงธรรมโปรดหม่อมฉันก่อน"',
+        points: [
+          'จุดเริ่มต้นความสัมพันธ์อันแน่นแฟ้นระหว่างพระพุทธองค์และพระเจ้าพิมพิสารแห่งแคว้นมคธ'
+        ],
+        people: [
+          { name: 'พระเจ้าพิมพิสาร', charQuery: 'พระเจ้าพิมพิสาร' }
+        ]
+      },
+      {
+        id: 'ev09', order: 9, era: 'era2', eraName: 'ยุคที่ ๒ : ออกผนวชและบำเพ็ญเพียร',
+        timeLabel: 'ปีที่ ๑ แห่งการออกผนวช • แคว้นวัชชี-มคธ',
+        title: '๙. ทรงศึกษาอรูปฌานในสำนักอาฬารดาบสและอุทกดาบส',
+        location: 'สำนักอาฬารดาบส กาลามโคตร และ อุทกดาบส รามบุตร',
+        mapId: 'vajji',
+        icon: '🧘', dioramaType: 'meditationOrbs',
+        dioramaDesc: 'ดวงแก้วแห่งรูปฌาน ๔ และอรูปฌาน ๔ (สมาบัติ ๘)',
+        dhamma: 'รูปฌาน ๔ และ อรูปฌาน ๔ (อากิญจัญญายตนะ และ เนวสัญญานาสัญญายตนะ)',
+        story: 'พระมหาบุรุษเสด็จไปศึกษาในสำนักอาฬารดาบสจนบรรลุอากิญจัญญายตนฌาน (อรูปฌานที่ ๓) และศึกษาต่อในสำนักอุทกดาบสจนบรรลุเนวสัญญานาสัญญายตนฌาน (อรูปฌานที่ ๔ ซึ่งเป็นฌานโลกีย์ขั้นสูงสุด) แม้เจ้าสำนักทั้งสองจะเชิญให้อยู่เป็นอาจารย์ร่วมกัน แต่พระองค์ทรงพิจารณาเห็นว่าอรูปฌานยังไม่ใช่ทางดับทุกข์สิ้นเชิง จึงทูลลาออกแสวงหาทางตรัสรู้ด้วยพระองค์เอง',
+        points: [
+          'ทรงเชี่ยวชาญสมาบัติ ๘ ซึ่งเป็นฐานกำลังสมาธิสำคัญในการเจริญวิปัสสนาญาณ'
+        ],
+        people: [
+          { name: 'พระอัญญาโกณฑัญญเถระ', charQuery: 'พระอัญญาโกณฑัญญ' }
+        ]
+      },
+      {
+        id: 'ev10', order: 10, era: 'era2', eraName: 'ยุคที่ ๒ : ออกผนวชและบำเพ็ญเพียร',
+        timeLabel: 'ตลอด ๖ ปีแห่งการบำเพ็ญเพียร • อุรุเวลาเสนานิคม',
+        title: '๑๐. ทรงบำเพ็ญทุกรกิริยา ๖ ปี และทรงพบทางสายกลาง (พิณ ๓ สาย)',
+        location: 'ตำบลอุรุเวลาเสนานิคม ริมแม่น้ำเนรัญชรา แคว้นมคธ',
+        mapId: 'magadha',
+        icon: '🎻', dioramaType: 'threeStringLute',
+        dioramaDesc: 'พิณสามสายทองคำแห่งมัชฌิมาปฏิปทา (สายตึง สายหย่อน สายพอดี)',
+        dhamma: 'มัชฌิมาปฏิปทา (ทางสายกลาง • การบำเพ็ญเพียรทางจิตแทนการทรมานกาย)',
+        story: 'พระมหาบุรุษทรงบำเพ็ญทุกรกิริยาขั้นอุกฤษฏ์ ३ วาระ (กัดพระทนต์ กลั้นลมอัสสาสะปัสสาสะ และอดพระกระยาหารจนพระวรกายซูบผอมเหลือแต่หนังหุ้มกระดูก) โดยมีปัญจวัคคีย์คอยอุปัฏฐาก ท้าวสักกเทวราชได้ทรงดีดพิณ ๓ สายถวายเตือนสติ พระองค์จึงทรงตระหนักว่าการทรมานกายไม่ใช่ทางตรัสรู้ และทรงกลับมาเสวยพระกระยาหารเพื่อบำเพ็ญเพียรทางจิต',
+        points: [
+          'ปัญจวัคคีย์เข้าใจผิดว่าพระองค์คลายความเพียร จึงพากันหลีกหนีไปอยู่ที่ป่าอิสิปตนมฤคทายวัน เมืองพาราณสี'
+        ],
+        people: [
+          { name: 'ท้าวสักกเทวราช (พระอินทร์)', charQuery: 'ท้าวสักกเทวราช' },
+          { name: 'พระอัญญาโกณฑัญญเถระ', charQuery: 'พระอัญญาโกณฑัญญ' }
+        ]
+      },
+
+      // ==================== ยุคที่ ๓ : ตรัสรู้และเสวยวิมุตติสุข ๗ สัปดาห์ ====================
+      {
+        id: 'ev11', order: 11, era: 'era3', eraName: 'ยุคที่ ๓ : ตรัสรู้และ ๗ สัปดาห์',
+        timeLabel: 'เช้าวันเพ็ญเดือน ๖ (ก่อน พ.ศ. ๔๕ ปี)',
+        title: '๑๑. นางสุชาดาถวายข้าวมธุปายาส และการเสี่ยงทายลอยถาดทองคำ',
+        location: 'ใต้ต้นอชปาลนิโครธ และริมแม่น้ำเนรัญชรา แคว้นมคธ',
+        mapId: 'magadha',
+        icon: '🥣', dioramaType: 'goldenTray',
+        dioramaDesc: 'ถาดทองคำข้าวมธุปายาสลอยทวนกระแสน้ำแม่น้ำเนรัญชรา',
+        dhamma: 'อธิษฐานบารมี และ บุพเพกตปุญญตา',
+        story: 'ในเช้าวันเพ็ญเดือน ๖ นางสุชาดาได้นำข้าวมธุปายาสหุงด้วยน้ำนมโคในถาดทองคำมาถวายใต้ต้นอชปาลนิโครธ พระมหาบุรุษทรงปั้นเป็น ๔๙ ก้อนเสวยที่ริมฝั่งแม่น้ำเนรัญชรา แล้วทรงอธิษฐานลอยถาดทองคำว่า "หากจะได้ตรัสรู้ในวันนี้ ขอให้ถาดจงลอยทวนกระแสน้ำ" ถาดทองคำได้ลอยทวนน้ำไป ८० ศอกแล้วจมลงสู่นาคพิภพ จากนั้นทรงรับหญ้าคา ๘ กำจากโสตถิยพราหมณ์ไปปูลาดใต้ต้นพระศรีมหาโพธิ์',
+        points: [
+          'ข้าวมธุปายาสของนางสุชาดาเป็นหนึ่งใน ๒ มื้ออาหารที่มีอานิสงส์สูงสุดในพระพุทธศาสนา (คู่กับมื้อของนายจุนทะ)'
+        ],
+        people: [
+          { name: 'นางสุชาดา อุบาสิกา', charQuery: 'นางสุชาดา' }
+        ]
+      },
+      {
+        id: 'ev12', order: 12, era: 'era3', eraName: 'ยุคที่ ๓ : ตรัสรู้และ ๗ สัปดาห์',
+        timeLabel: 'เย็นวันเพ็ญเดือน ๖ (ก่อนอาทิตย์อัสดง)',
+        title: '๑๒. ทรงชนะพญาวสวัตดีมารด้วยบารมี ๓๐ ทัศ และแม่พระธรณีเป็นพยาน',
+        location: 'โพธิบัลลังก์ ใต้ต้นพระศรีมหาโพธิ์ ตำบลอุรุเวลาเสนานิคม แคว้นมคธ',
+        mapId: 'magadha',
+        icon: '🌍', dioramaType: 'bodhiTree',
+        dioramaDesc: 'รัตนบัลลังก์ใต้ต้นพระศรีมหาโพธิ์และสายน้ำทักษิโณทกแห่งบารมี ๓๐ ทัศ',
+        dhamma: 'บารมี ๑๐ / ๓๐ ทัศ และ จตุรงคปธาน (ความเพียรเด็ดเดี่ยว ๔ ประการ)',
+        story: 'ขณะประทับบนรัตนบัลลังก์ด้วยจตุรงคปธาน พญาวสวัตดีมารได้ยกกองทัพมารมาขัดขวางและอ้างสิทธิ์ในรัตนบัลลังก์ พระมหาบุรุษทรงชี้พระดัชนีลงสู่พื้นปฐพี (ปางมารวิชัย) อ้างพระแม่ธรณีเป็นพยานแห่งทานบารมีและบารมี ๓๐ ทัศที่ทรงบำเพ็ญมา พระแม่ธรณีจึงบีบมวยผมหลั่งน้ำทักษิโณทกพัดพากองทัพมารพ่ายแพ้ไปก่อนดวงอาทิตย์อัสดง',
+        points: [
+          'ชัยชนะบทที่ ๑ ในพาหุงฯ (มาราติเรกะมะภิยุชฌิตะสัพพะรัตติง...) ชนะพญามารด้วยทานบารมี'
+        ],
+        people: [
+          { name: 'ท้าวสักกเทวราช (พระอินทร์)', charQuery: 'ท้าวสักกเทวราช' }
+        ]
+      },
+      {
+        id: 'ev13', order: 13, era: 'era3', eraName: 'ยุคที่ ๓ : ตรัสรู้และ ๗ สัปดาห์',
+        timeLabel: 'คืนวันเพ็ญเดือน ๖ (ก่อน พ.ศ. ๔๕ ปี) • พระชนมายุ ๓๕ พรรษา',
+        title: '๑๓. ตรัสรู้อนุตตรสัมมาสัมโพธิญาณ ณ พุทธคยา (สังเวชนียสถานแห่งที่ ๒)',
+        location: 'ใต้ต้นพระศรีมหาโพธิ์ พุทธคยา แคว้นมคธ',
+        mapId: 'magadha',
+        icon: '☸️', dioramaType: 'bodhiTree',
+        dioramaDesc: 'ต้นพระศรีมหาโพธิ์เรืองแสงทองและวงแหวนวิชชา ๓ ในยามทั้ง ๓',
+        dhamma: 'วิชชา ๓ • ปฏิจจสมุปบาท • อริยสัจ ๔ (ทุกข์ สมุทัย นิโรธ มรรค)',
+        story: 'ในคืนวันเพ็ญเดือน ๖ พระมหาบุรุษทรงเจริญอานาปานสติจนได้จตุตถฌาน แล้วทรงบรรลุวิชชา ๓ ตามลำดับยาม ได้แก่ ปฐมยาม: บรรลุ "ปุพเพนิวาสานุสสติญาณ" (ระลึกชาติได้), มัชฌิมยาม: บรรลุ "จุตูปปาตญาณ" (รู้การเกิดและตายของสัตว์ตามกรรม), และปัจฉิมยาม: ทรงพิจารณาปฏิจจสมุปบาทและอริยสัจ ๔ บรรลุ "อาสวักขยญาณ" (ความสิ้นอาสวกิเลส) ตรัสรู้เป็นพระสัมมาสัมพุทธเจ้าเมื่อรุ่งอรุณ',
+        points: [
+          'เป็นหนึ่งใน ๔ สังเวชนียสถาน (สถานที่ตรัสรู้ของพระสัมมาสัมพุทธเจ้า)',
+          'ทรงเปล่งปฐมพุทธพจน์อุทาน "อเนกชาติสังสารัง..." (เราได้พบนายช่างผู้สร้างเรือนคือตัณหาแล้ว)'
+        ],
+        people: [
+          { name: 'นางสุชาดา อุบาสิกา', charQuery: 'นางสุชาดา' }
+        ]
+      },
+      {
+        id: 'ev14', order: 14, era: 'era3', eraName: 'ยุคที่ ๓ : ตรัสรู้และ ๗ สัปดาห์',
+        timeLabel: 'สัปดาห์ที่ ๑ - ๗ หลังตรัสรู้ • รอบต้นพระศรีมหาโพธิ์',
+        title: '๑๔. เสวยวิมุตติสุข ๗ สัปดาห์ และตปุสสะ-ภัลลิกะเป็นปฐมอุบาสก',
+        location: 'สัตตมหาสถาน รอบต้นพระศรีมหาโพธิ์ พุทธคยา แคว้นมคธ',
+        mapId: 'magadha',
+        icon: '🐍', dioramaType: 'mucalindaNaga',
+        dioramaDesc: 'พญามุจลินทนาคราชแผ่พังพาน ๗ เศียร และรัตนฆรเจดีย์',
+        dhamma: 'ปฏิจจสมุปบาท • พระอภิธรรม ๗ คัมภีร์ • เทววาจิกสรณคมน์',
+        story: 'หลังตรัสรู้ พระพุทธองค์ประทับเสวยวิมุตติสุข ๗ สัปดาห์ ณ ๗ สถานที่ (สัตตมหาสถาน) ได้แก่ ๑. โพธิบัลลังก์ ๒. อนิมิสสเจดีย์ (เนตรไม่กะพริบ) ๓. รัตนจงกรมเจดีย์ ๔. รัตนฆรเจดีย์ (พิจารณาพระอภิธรรมจนฉัพพรรณรังสีเปล่งออก) ๕. อชปาลนิโครธ ๖. สระมุจลินท์ (พญามุจลินทนาคราชแผ่พังพานบังฝน) และ ๗. ต้นราชายตนะ (ตปุสสะและภัลลิกะถวายสัตตุก้อนสัตตุผง เป็นปฐมอุบาสกคู่แรก)',
+        points: [
+          'ตปุสสะและภัลลิกะได้รับประทานพระเกศาธาตุ ๘ เส้นไปประดิษฐานสร้างพระเจดีย์ในบ้านเมืองของตน'
+        ],
+        people: [
+          { name: 'ตปุสสะ และ ภัลลิกะ', charQuery: 'ตปุสสะ' }
+        ]
+      },
+      {
+        id: 'ev15', order: 15, era: 'era3', eraName: 'ยุคที่ ๓ : ตรัสรู้และ ๗ สัปดาห์',
+        timeLabel: 'สัปดาห์ที่ ๘ หลังตรัสรู้ • ต้นอชปาลนิโครธ',
+        title: '๑๕. ท้าวสหัมบดีพรหมทูลอาราธนาให้แสดงธรรม และทรงพิจารณาบัว ๔ เหล่า',
+        location: 'ต้นอชปาลนิโครธ อุรุเวลาเสนานิคม → เดินทางสู่เมืองพาราณสี',
+        mapId: 'magadha',
+        icon: '🪷', dioramaType: 'fourLotuses',
+        dioramaDesc: 'ดอกบัว ๔ เหล่าในสระน้ำทิพย์ และรัศมีท้าวสหัมบดีพรหม',
+        dhamma: 'เวไนยสัตว์เปรียบด้วยบัว ๔ เหล่า (อุคฆฏิตัญญู วิปจิตัญญู เนยยะ ปทปรมะ)',
+        story: 'เมื่อพระพุทธองค์ทรงพิจารณาว่าธรรมที่ตรัสรู้มีความสุขุมลุ่มลึกยากที่ผู้ติดในกามจะเห็นได้ ท้าวสหัมบดีพรหมจึงเสด็จลงมากล่าวคำอาราธนา ("พรหมา จะ โลกาธิปะติ สะหัมปะติ...") ว่าในโลกนี้ยังมีสัตว์ผู้มีธุลีในดวงตาน้อยอยู่ พระพุทธองค์ทรงตรวจดูสัตว์โลกด้วยพุทธจักษุ ทรงเห็นบุคคลเปรียบดั่งดอกบัว ๔ เหล่า จึงทรงรับอาราธนาและเสด็จดำเนินไปยังเมืองพาราณสีเพื่อโปรดปัญจวัคคีย์',
+        points: [
+          'ระหว่างทางได้พบอุปกาชีวก ซึ่งกล่าวว่า "หุเวยยะ ปาวุโส (พึงเป็นได้ท่าน)" และภายหลังอุปกาชีวกได้กลับมาบวชจนบรรลุอนาคามี'
+        ],
+        people: [
+          { name: 'พระอัญญาโกณฑัญญเถระ', charQuery: 'พระอัญญาโกณฑัญญ' }
+        ]
+      },
+
+      // ==================== ยุคที่ ๔ : ปฐมโพธิกาล (พรรษาที่ ๑ – ๕) ====================
+      {
+        id: 'ev16', order: 16, era: 'era4', eraName: 'ยุคที่ ๔ : ปฐมโพธิกาล (พรรษา ๑-๕)',
+        timeLabel: 'พรรษาที่ ๑ • วันเพ็ญเดือน ๘ (วันอาสาฬหบูชา)',
+        title: '๑๖. ทรงแสดงปฐมเทศนา "ธัมมจักกัปปวัตตนสูตร" (สังเวชนียสถานแห่งที่ ๓)',
+        location: 'ป่าอิสิปตนมฤคทายวัน เมืองพาราณสี แคว้นกาสี',
+        mapId: 'kasi',
+        icon: '☸️', dioramaType: 'dharmaWheel',
+        dioramaDesc: 'ธรรมจักรทองคำ ๑๒ อาการ บนแท่นหินและกวางหมอบฟังธรรม',
+        dhamma: 'ธัมมจักกัปปวัตตนสูตร (ทางสุดโต่ง ๒ สาย • อริยมรรคมีองค์ ๘ • อริยสัจ ๔ มีรอบ ๓ อาการ ๑๒) และ อนัตตลักขณสูตร',
+        story: 'ในวันเพ็ญเดือน ๘ (วันอาสาฬหบูชา) พระพุทธองค์ทรงแสดงปฐมเทศนา "ธัมมจักกัปปวัตตนสูตร" แก่ปัญจวัคคีย์ ณ ป่าอิสิปตนมฤคทายวัน พระอัญญาโกณฑัญญะได้ดวงตาเห็นธรรมบรรลุโสดาบัน และทูลขอบวชเป็นพระภิกษุรูปแรกด้วยเอหิภิกขุอุปสัมปทา ทำให้พระรัตนตรัยครบองค์ ๓ ครั้นวันแรม ๕ ค่ำ เดือน ๘ ทรงแสดง "อนัตตลักขณสูตร" ปัญจวัคคีย์ทั้ง ๕ จึงบรรลุเป็นพระอรหันต์ชุดแรกของโลก',
+        points: [
+          'เป็นหนึ่งใน ๔ สังเวชนียสถาน (สถานที่แสดงปฐมเทศนาหมุนกงล้อแห่งพระธรรม)',
+          'เกิดพระอรหันต์ขึ้นในโลก ๖ องค์แรก (รวมพระพุทธองค์)'
+        ],
+        people: [
+          { name: 'พระอัญญาโกณฑัญญเถระ', charQuery: 'พระอัญญาโกณฑัญญ' },
+          { name: 'พระวัปปเถระ', charQuery: 'พระวัปป' },
+          { name: 'พระภัททิยเถระ (ปัญจวัคคีย์)', charQuery: 'พระภัททิยเถระ (ปัญจวัคคีย์)' },
+          { name: 'พระมหานามเถระ', charQuery: 'พระมหานาม' },
+          { name: 'พระอัสสชิเถระ', charQuery: 'พระอัสสชิ' }
+        ]
+      },
+      {
+        id: 'ev17', order: 17, era: 'era4', eraName: 'ยุคที่ ๔ : ปฐมโพธิกาล (พรรษา ๑-๕)',
+        timeLabel: 'พรรษาที่ ๑ • ป่าอิสิปตนมฤคทายวัน แคว้นกาสี',
+        title: '๑๗. โปรดพระยสะและสหาย และส่งพระธรรมทูตชุดแรก ๖๐ รูป',
+        location: 'ป่าอิสิปตนมฤคทายวัน เมืองพาราณสี แคว้นกาสี',
+        mapId: 'kasi',
+        icon: '👣', dioramaType: 'missionaryPath',
+        dioramaDesc: 'รัศมีธรรมกระจายออกสู่ทิศทั้ง ๘ แห่งการส่งพระธรรมทูต ๖๐ รูป',
+        dhamma: 'อนุปุพพิกถา ๕ (ทาน ศีล สวรรค์ โทษของกาม อานิสงส์ของเนกขัมมะ) และ อริยสัจ ๔',
+        story: 'ยสกุลบุตรเกิดความเบื่อหน่ายเดินออกจากเรือนในยามดึกจนพบพระพุทธองค์ ทรงแสดงอนุปุพพิกถาและอริยสัจ ๔ จนบรรลุโสดาบันและบรรลุอรหัตผลในเวลาต่อมา บิดาและมารดา (นางสุชาดา) ของพระยสะได้เป็นปฐมอุบาสก-อุบาสิกาผู้ถึงไตรสรณคมน์ จากนั้นสหายของพระยสะอีก ๕๔ คนออกบวชตามจนมีพระอรหันต์ครบ ๖๐ รูป พระพุทธองค์จึงทรงส่งออกประกาศพระศาสนาไม่ให้ไปทางเดียวกันแม้แต่ ๒ รูป',
+        points: [
+          'พุทธดำรัสสำคัญ: "จรถ ภิกขเว จาริกัง พหุชนหิตายะ พหุชนสุขายะ โลกานุกัมปายะ..." (จงเที่ยวจาริกไปเพื่อประโยชน์และความสุขแก่ชนหมู่มาก)'
+        ],
+        people: [
+          { name: 'พระยสเถระ', charQuery: 'พระยส' },
+          { name: 'พระวิมลเถระ', charQuery: 'พระวิมล' },
+          { name: 'พระควัมปติเถระ', charQuery: 'พระควัมปติ' },
+          { name: 'นางสุชาดา อุบาสิกา', charQuery: 'นางสุชาดา' }
+        ]
+      },
+      {
+        id: 'ev18', order: 18, era: 'era4', eraName: 'ยุคที่ ๔ : ปฐมโพธิกาล (พรรษา ๑-๕)',
+        timeLabel: 'พรรษาที่ ๑ • อุรุเวลา - คยาสีสะ - กรุงราชคฤห์',
+        title: '๑๘. โปรดชฎิล ๓ พี่น้อง (๑,๐๐๐ รูป) และรับถวายวัดเวฬุวันมหาวิหาร',
+        location: 'ตำบลคยาสีสะ และ สวนตาลหนุ่ม กรุงราชคฤห์ แคว้นมคธ',
+        mapId: 'magadha',
+        icon: '🔥', dioramaType: 'royalPitcher',
+        dioramaDesc: 'เพลิงกิเลสดับลงด้วยอาทิตตปริยายสูตร และพระสุวรรณภิงคารถวายวัดเวฬุวัน',
+        dhamma: 'อาทิตตปริยายสูตร (สิ่งทั้งปวงเป็นของร้อนด้วยไฟคือ ราคะ โทสะ โมหะ)',
+        story: 'พระพุทธองค์เสด็จไปโปรดชฎิล ๓ พี่น้อง (อุรุเวลกัสสปะ นทีกัสสปะ คยากัสสปะ) พร้อมบริวารรวม ๑,๐๐๐ รูป และทรงแสดง "อาทิตตปริยายสูตร" ณ ตำบลคยาสีสะ จนบรรลุพระอรหันต์ทั้งหมด จากนั้นเสด็จเข้ากรุงราชคฤห์ตามปฏิญญาที่ให้ไว้กับพระเจ้าพิมพิสาร ทรงแสดงอนุปุพพิกถาและอริยสัจ ๔ จนพระเจ้าพิมพิสารบรรลุโสดาบัน และทรงหลั่งน้ำทักษิโณทกถวาย "วัดเวฬุวันมหาวิหาร" วัดแห่งแรกในพระพุทธศาสนา',
+        points: [
+          'วัดเวฬุวันมหาวิหาร (ป่าไผ่) กลายเป็นศูนย์กลางสำคัญในการเผยแผ่พระพุทธศาสนาในแคว้นมคธ'
+        ],
+        people: [
+          { name: 'พระอุรุเวลกัสสปเถระ', charQuery: 'พระอุรุเวลกัสสป' },
+          { name: 'พระนทีกัสสปเถระ', charQuery: 'พระนทีกัสสป' },
+          { name: 'พระคยากัสสปเถระ', charQuery: 'พระคยากัสสป' },
+          { name: 'พระเจ้าพิมพิสาร', charQuery: 'พระเจ้าพิมพิสาร' }
+        ]
+      },
+      {
+        id: 'ev19', order: 19, era: 'era4', eraName: 'ยุคที่ ๔ : ปฐมโพธิกาล (พรรษา ๑-๕)',
+        timeLabel: 'พรรษาที่ ๑ • วันเพ็ญเดือน ๓ (วันมาฆบูชา)',
+        title: '๑๙. พระอัครสาวกอุปสมบท และเหตุการณ์จาตุรงคสันนิบาต (โอวาทปาติโมกข์)',
+        location: 'วัดเวฬุวันมหาวิหาร และถ้ำสุกรขาตา กรุงราชคฤห์ แคว้นมคธ',
+        mapId: 'magadha',
+        icon: '🌕', dioramaType: 'maghaAssembly',
+        dioramaDesc: 'ลานจาตุรงคสันนิบาตพระอรหันต์ ๑,๒๕๐ องค์ ใต้แสงจันทร์เพ็ญเดือน ๓',
+        dhamma: 'โอวาทปาติโมกข์ (ไม่ทำบาปทั้งปวง • ทำกุศลให้ถึงพร้อม • ทำจิตของตนให้ผ่องแผ้ว)',
+        story: 'อุปติสสะ (พระสารีบุตร) ได้ฟังคาถา "เย ธัมมา เหตุปปภวา..." จากพระอัสสชิเถระจนบรรลุโสดาบัน แล้วชวนโกลิตะ (พระโมคคัลลานะ) มาอุปสมบท พระโมคคัลลานะบรรลุอรหันต์ในวันที่ ๗ ส่วนพระสารีบุตรบรรลุอรหันต์ในวันที่ ๑๕ (วันเพ็ญเดือน ๓) ณ ถ้ำสุกรขาตา ในบ่ายวันนั้นได้เกิด "จาตุรงคสันนิบาต" พระอรหันต์ ๑,๒๕๐ รูปมาประชุมกันโดยมิได้นัดหมาย พระพุทธองค์จึงทรงแสดง "โอวาทปาติโมกข์" อันเป็นหัวใจพระพุทธศาสนา',
+        points: [
+          'ทรงสถาปนาพระสารีบุตรเป็นพระอัครสาวกเบื้องขวา และพระมหาโมคคัลลานะเป็นพระอัครสาวกเบื้องซ้าย'
+        ],
+        people: [
+          { name: 'พระสารีบุตรเถระ', charQuery: 'พระสารีบุตร' },
+          { name: 'พระมหาโมคคัลลานเถระ', charQuery: 'พระมหาโมคคัลลาน' },
+          { name: 'พระอัสสชิเถระ', charQuery: 'พระอัสสชิ' },
+          { name: 'พระมหากัสสปเถระ', charQuery: 'พระมหากัสสป' }
+        ]
+      },
+      {
+        id: 'ev20', order: 20, era: 'era4', eraName: 'ยุคที่ ๔ : ปฐมโพธิกาล (พรรษา ๑-๕)',
+        timeLabel: 'พรรษาที่ ๒ - ๓ • กรุงกบิลพัสดุ์ แคว้นสักกะ',
+        title: '๒๐. เสด็จนิวัติกรุงกบิลพัสดุ์ โปรดพระประยูรญาติ และบวชสามเณรราหุล',
+        location: 'วัดนิโครธาราม กรุงกบิลพัสดุ์ แคว้นสักกะ',
+        mapId: 'sakya',
+        icon: '🌧️', dioramaType: 'sevenLotuses',
+        dioramaDesc: 'ฝนโบกขรพรรษสีแดงและบาตรอริยทรัพย์แห่งสามเณรรูปแรก',
+        dhamma: 'เวสสันดรชาดก • จันทกินนรชาดก • การมอบอริยทรัพย์ ๗ ประการ',
+        story: 'พระกาฬุทายีเถระกราบทูลเชิญพระพุทธองค์พร้อมภิกษุ ๒๐,๐๐๐ รูปเสด็จนิวัติกรุงกบิลพัสดุ์ ทรงแสดงยมกปาฏิหาริย์ลดทิฏฐิมานะพระญาติจนเกิดฝนโบกขรพรรษ และทรงแสดงเวสสันดรชาดก วันรุ่งขึ้นเสด็จบิณฑบาตในเมือง พระเจ้าสุทโธทนะฟังธรรมจนบรรลุสกทาคามีและอนาคามี เสด็จไปโปรดพระนางพิมพาถึงปราสาท และทรงให้พระสารีบุตรบรรพชาเจ้าชายราหุลวัย ๗ ขวบเป็นสามเณรรูปแรก รวมถึงทรงบวชเจ้าชายนันทะและเจ้าชายศากยะอีก ๖ พระองค์ (อนุรุทธะ ภัททิยะ อานนท์ ภัคคุ กิมพิละ เทวทัต) พร้อมนายอุบาลี',
+        points: [
+          'พระเจ้าสุทโธทนะทรงก้มกราบพระพุทธองค์เป็นครั้งที่ ๓ ขณะทรงแสดงยมกปาฏิหาริย์',
+          'ทรงบัญญัติสิกขาบทห้ามบวชกุลบุตรโดยที่บิดามารดายังไม่อนุญาต ตามคำทูลขอของพระเจ้าสุทโธทนะ'
+        ],
+        people: [
+          { name: 'พระกาฬุทายีเถระ', charQuery: 'พระกาฬุทายี' },
+          { name: 'พระเจ้าสุทโธทนะ', charQuery: 'พระเจ้าสุทโธทนะ' },
+          { name: 'พระนางยโสธราพิมพา', charQuery: 'พระภัททากัจจานา' },
+          { name: 'พระราหุลเถระ', charQuery: 'พระราหุล' },
+          { name: 'พระนันทเถระ', charQuery: 'พระนันทเถระ' },
+          { name: 'พระอุบาลีเถระ', charQuery: 'พระอุบาลี' }
+        ]
+      },
+      {
+        id: 'ev21', order: 21, era: 'era4', eraName: 'ยุคที่ ๔ : ปฐมโพธิกาล (พรรษา ๑-๕)',
+        timeLabel: 'พรรษาที่ ๓ - ๔ • กรุงสาวัตถี แคว้นโกศล',
+        title: '๒๑. อนาถบิณฑิกเศรษฐีปูเหรียญทองคำสร้าง "วัดเชตวันมหาวิหาร"',
+        location: 'วัดเชตวันมหาวิหาร กรุงสาวัตถี แคว้นโกศล',
+        mapId: 'kosala',
+        icon: '🪙', dioramaType: 'jetavanaCoins',
+        dioramaDesc: 'เหรียญทองคำกหาปณะปูลาดเต็มพื้นที่สวนเจ้าเชตและซุ้มประตูเชตวัน',
+        dhamma: 'ทานบารมีอันเลิศ และ เวลามสูตร (อานิสงส์ของการสร้างวิหารถวายสงฆ์ผู้มาจากทิศทั้ง ๔)',
+        story: 'สุทัตตคหบดี (อนาถบิณฑิกเศรษฐี) แห่งเมืองสาวัตถี ได้เข้าเฝ้าพระพุทธองค์ที่เมืองราชคฤห์จนบรรลุโสดาบัน แล้วทูลอาราธนาเสด็จกรุงสาวัตถี ท่านได้นำเกวียนขนเหรียญทองคำ ૧๘ โกฏิมาปูลาดพื้นซื้อสวนของเจ้าชายเชตเพื่อสร้าง "วัดเชตวันมหาวิหาร" ถวายแด่พระพุทธองค์และพระสงฆ์ ซึ่งต่อมากลายเป็นวัดที่พระพุทธองค์ประทับจำพรรษามากที่สุดถึง ๑๙ พรรษา',
+        points: [
+          'เจ้าชายเชตเกิดความเลื่อมใส จึงร่วมถวายที่ดินส่วนซุ้มประตูและสร้างซุ้มประตูใหญ่ถวาย จึงได้ชื่อว่า "เชตวันอนาถบิณฑิการาม"'
+        ],
+        people: [
+          { name: 'อนาถบิณฑิกเศรษฐี', charQuery: 'อนาถบิณฑิกเศรษฐี' },
+          { name: 'พระเจ้าปเสนทิโกศล', charQuery: 'พระเจ้าปเสนทิโกศล' }
+        ]
+      },
+      {
+        id: 'ev22', order: 22, era: 'era4', eraName: 'ยุคที่ ๔ : ปฐมโพธิกาล (พรรษา ๑-๕)',
+        timeLabel: 'พรรษาที่ ๕ • กบิลพัสดุ์ และ กูฏาคารศาลา เมืองเวสาลี',
+        title: '๒๒. ห้ามศึกแม่น้ำโรหิณี, พุทธบิดาปรินิพพาน และกำเนิดภิกษุณีสงฆ์',
+        location: 'กรุงกบิลพัสดุ์ แคว้นสักกะ → กูฏาคารศาลา ป่ามหาวัน เมืองเวสาลี แคว้นวัชชี',
+        mapId: 'vajji',
+        icon: '🌸', dioramaType: 'eightLotuses',
+        dioramaDesc: 'ดอกบัวทอง ๘ กลีบแห่งครุธรรม ๘ ประการ ณ กูฏาคารศาลา เมืองเวสาลี',
+        dhamma: 'อัตตทัณฑสูตร (โทษของการถืออาญาห้ำหั่นกัน) และ ครุธรรม ๘ ประการ',
+        story: 'ในพรรษาที่ ๕ พระพุทธองค์เสด็จห้ามศึกแย่งน้ำในแม่น้ำโรหิณีระหว่างศากยวงศ์และโกลิยวงศ์ด้วยคำถามว่า "น้ำกับโลหิตของกษัตริย์ สิ่งใดมีค่ามากกว่ากัน" ต่อมาเสด็จไปโปรดพระเจ้าสุทโธทนะที่ประชวรหนักจนบรรลุพระอรหันต์และปรินิพพาน หลังจากนั้นพระนางมหาปชาบดีโคตมีพร้อมเจ้าหญิงศากยะ ๕๐๐ พระองค์ได้ปลงพระเกศาเดินเท้าเปล่ามายังเมืองเวสาลี พระอานนท์ช่วยทูลขอจนพระพุทธองค์ทรงอนุญาตให้สตรีบวชเป็นภิกษุณีได้ด้วยการรับ "ครุธรรม ๘ ประการ"',
+        points: [
+          'พระมหาปชาบดีโคตมีเถรีเป็นภิกษุณีรูปแรก ทำให้พุทธบริษัท ๔ (ภิกษุ ภิกษุณี อุบาสก อุบาสิกา) ครบถ้วนบริบูรณ์'
+        ],
+        people: [
+          { name: 'พระเจ้าสุทโธทนะ', charQuery: 'พระเจ้าสุทโธทนะ' },
+          { name: 'พระมหาปชาบดีโคตมีเถรี', charQuery: 'พระมหาปชาบดีโคตมี' },
+          { name: 'พระอานนท์เถระ', charQuery: 'พระอานนท์' },
+          { name: 'พระนางยโสธราพิมพา', charQuery: 'พระภัททากัจจานา' }
+        ]
+      },
+
+      // ==================== ยุคที่ ๕ : มัชฌิมโพธิกาล (พรรษาที่ ๖ – ๒๐) ====================
+      {
+        id: 'ev23', order: 23, era: 'era5', eraName: 'ยุคที่ ๕ : มัชฌิมโพธิกาล (พรรษา ๖-๒๐)',
+        timeLabel: 'พรรษาที่ ๖ - ๗ • สาวัตถี → ดาวดึงส์ → เมืองสังกัสสะ',
+        title: '๒๓. ยมกปาฏิหาริย์, โปรดพุทธมารดาบนดาวดึงส์ และวันเทโวโรหณะ',
+        location: 'กรุงสาวัตถี → สวรรค์ชั้นดาวดึงส์ → เมืองสังกัสสะ แคว้นปัญจาละ/โกศล',
+        mapId: 'kosala',
+        icon: '🪜', dioramaType: 'celestialStairs',
+        dioramaDesc: 'บันไดทิพย์ ๓ สาย (ทอง เงิน แก้วมณี) จากดาวดึงส์สู่เมืองสังกัสสะ',
+        dhamma: 'พระอภิธรรม ๗ คัมภีร์ และ การเปิดโลกทั้ง ๓ (เทวโลก มนุษยโลก นรกภูมิ)',
+        story: 'หลังพระปิณโฑลภารทวาชเถระเหาะขึ้นรับบาตรไม้จันทน์แดงและทรงบัญญัติห้ามภิกษุแสดงฤทธิ์ พวกเดียรถีย์คิดว่าพระองค์ก็จะไม่แสดงฤทธิ์ด้วย ในวันเพ็ญเดือน ๘ พระพุทธองค์จึงทรงแสดง "ยมกปาฏิหาริย์" ที่ต้นมะม่วงคัณฑามพพฤกษ์ เมืองสาวัตถี แล้วเสด็จขึ้นไปจำพรรษาที่ ๗ บนสวรรค์ชั้นดาวดึงส์เพื่อแสดงพระอภิธรรม ๗ คัมภีร์โปรดพุทธมารดา (สันดุสิตเทพบุตร) จนบรรลุโสดาบัน ครั้นออกพรรษาวันแรม ๑ ค่ำ เดือน ๑๑ จึงเสด็จลงทางบันไดทิพย์ ๓ สาย ณ เมืองสังกัสสะ และทรงเปิดโลกทั้ง ๓ ให้มองเห็นกันได้ (วันเทโวโรหณะ)',
+        points: [
+          'พระสารีบุตรได้เรียนพระอภิธรรมจากพระพุทธองค์ที่ริมสระอโนดาตแล้วนำมาสอนภิกษุ ๕๐๐ รูปจนจบพร้อมกัน'
+        ],
+        people: [
+          { name: 'พระนางสิริมหามายา (สันดุสิตเทพบุตร)', charQuery: 'พระนางสิริมหามายา' },
+          { name: 'พระปิณโฑลภารทวาชเถระ', charQuery: 'พระปิณโฑลภารทวาช' },
+          { name: 'พระสารีบุตรเถระ', charQuery: 'พระสารีบุตร' },
+          { name: 'พระอุบลวรรณาเถรี', charQuery: 'พระอุบลวรรณา' }
+        ]
+      },
+      {
+        id: 'ev24', order: 24, era: 'era5', eraName: 'ยุคที่ ๕ : มัชฌิมโพธิกาล (พรรษา ๖-๒๐)',
+        timeLabel: 'พรรษาที่ ๙ - ๑๐ • กรุงโกสัมพี และ ป่าปาลิไลยกะ',
+        title: '๒๔. ภิกษุเมืองโกสัมพีวิวาทกัน และเสด็จจำพรรษา ณ ป่าปาลิไลยกะ',
+        location: 'วัดโฆสิตาราม กรุงโกสัมพี → ป่าปาลิไลยกะ แคว้นวังสะ',
+        mapId: 'vamsa',
+        icon: '🐘', dioramaType: 'palileyyakaElephant',
+        dioramaDesc: 'พญาช้างปาลิไลยกะและลิงถวายรวงผึ้งในป่ารักขิตวัน',
+        dhamma: 'โกสัมพิยสูตร • สาราณียธรรม ๖ (ธรรมเป็นที่ตั้งแห่งความระลึกถึงกันและสามัคคี)',
+        story: 'ภิกษุผู้ทรงพระวินัยและภิกษุผู้ทรงพระสูตรในเมืองโกสัมพีเกิดทะเลาะวิวาทกันเรื่องน้ำชำระในเวจกุฎี แม้พระพุทธองค์จะทรงตักเตือนถึง ๓ ครั้งก็ไม่เชื่อฟัง พระองค์จึงเสด็จปลีกวิเวกไปจำพรรษาที่ ๑๐ เพียงลำพัง ณ ป่ารักขิตวัน ตำบลปาลิไลยกะ โดยมีพญาช้างปาลิไลยกะคอยต้มน้ำและหาผลไม้มาถวาย และมีลิงนำรวงผึ้งมาถวาย ชาวเมืองโกสัมพีทราบเรื่องจึงคว่ำบาตรไม่ใส่บาตรภิกษุเหล่านั้น จนภิกษุทั้งสองฝ่ายสำนึกผิดและเดินทางไปทูลขอขมาที่เมืองสาวัตถี',
+        points: [
+          'ที่มาของพระพุทธรูปปางป่าเลไลยก์ และหลัก "สาราณียธรรม ๖" เพื่อความปรองดองในหมู่คณะ'
+        ],
+        people: [
+          { name: 'โฆสกเศรษฐี', charQuery: 'โฆสกเศรษฐี' },
+          { name: 'พระอานนท์เถระ', charQuery: 'พระอานนท์' }
+        ]
+      },
+      {
+        id: 'ev25', order: 25, era: 'era5', eraName: 'ยุคที่ ๕ : มัชฌิมโพธิกาล (พรรษา ๖-๒๐)',
+        timeLabel: 'พรรษาที่ ๑๑ - ๑๒ • นาสีพราหมณคาม และ เมืองเวรัญชา',
+        title: '๒๕. โปรดกสิภารทวาชพราหมณ์ และทรงเริ่มบัญญัติพระวินัย ณ เมืองเวรัญชา',
+        location: 'บ้านเอกนาฬา แคว้นมคธ และ เมืองเวรัญชา',
+        mapId: 'magadha',
+        icon: '⚖️', dioramaType: 'prophecyScroll',
+        dioramaDesc: 'คัมภีร์พระวินัยปิฎกและรวงข้าวทองคำแห่งการทำนาด้วยธรรมะ',
+        dhamma: 'กสิภารทวาชสูตร (เรามีศรัทธาเป็นพืช มีความเพียรเป็นฝน มีปัญญาเป็นแอกและไถ) • เหตุแห่งการบัญญัติสิกขาบท ๑๐ ประการ',
+        story: 'ในพรรษาที่ ๑๑ ทรงแสดงธรรมเปรียบการปฏิบัติธรรมกับการทำนาแก่กสิภารทวาชพราหมณ์ว่า การทำนาด้วยศรัทธาและปัญญาย่อมมีผลเป็นอมตธรรม (นิพพาน) ต่อมาในพรรษาที่ ๑๒ เสด็จจำพรรษา ณ เมืองเวรัญชา ซึ่งเกิดทุพภิกขภัยข้าวยากหมากแพง พ่อค้าม้าได้แบ่งข้าวสุกม้าถวายพระสงฆ์ พระสารีบุตรได้ทูลถามว่าทำไมศาสนาของพระพุทธเจ้าบางพระองค์จึงตั้งอยู่ได้นาน พระพุทธองค์ตรัสว่าเพราะมีการบัญญัติพระวินัยและแสดงปาติโมกข์ และทรงเริ่มบัญญัติสิกขาบทเมื่อเกิดต้นบัญญัติขึ้น',
+        points: [
+          'พระโมคคัลลานะทูลขอใช้ฤทธิ์พลิกแผ่นดินเอา้วนดินมาถวายสงฆ์ แต่พระพุทธองค์ทรงห้ามไว้เพื่อให้เป็นไปตามธรรมดาของโลก'
+        ],
+        people: [
+          { name: 'พระสารีบุตรเถระ', charQuery: 'พระสารีบุตร' },
+          { name: 'พระมหาโมคคัลลานเถระ', charQuery: 'พระมหาโมคคัลลาน' }
+        ]
+      },
+      {
+        id: 'ev26', order: 26, era: 'era5', eraName: 'ยุคที่ ๕ : มัชฌิมโพธิกาล (พรรษา ๖-๒๐)',
+        timeLabel: 'พรรษาที่ ๑๖ • เมืองอาฬวี แคว้นโกศล',
+        title: '๒๖. เสด็จทรมานอาฬวกยักษ์ และทรงช่วยชีวิตหัตถกอาฬวกกุมาร',
+        location: 'วิมานอาฬวกยักษ์ เมืองอาฬวี แคว้นโกศล',
+        mapId: 'kosala',
+        icon: '👹', dioramaType: 'alavakaSword',
+        dioramaDesc: 'ผ้าทุสสาวุธของอาฬวกยักษ์ที่ตกลงกลายเป็นผ้าเช็ดพระบาทและดอกบัวธรรม',
+        dhamma: 'อาฬวกสูตร (ศรัทธาเป็นทรัพย์อันประเสริฐสุด • คนล่วงทุกข์ได้เพราะความเพียร • ขันติและเมตตา)',
+        story: 'พระพุทธองค์ทรงเห็นด้วยพุทธจักษุว่าวันรุ่งขึ้นหัตถกอาฬวกกุมารจะต้องถูกส่งตัวไปให้อาฬวกยักษ์กิน จึงเสด็จไปประทับบนอาสนะในวิมานของอาฬวกยักษ์ แม้อาฬวกยักษ์จะโกรธและขว้าง "ผ้าทุสสาวุธ" อันร้ายแรงที่สุดในโลกใส่ ผ้านั้นก็ตกลงเป็นผ้าเช็ดพระบาท และเมื่ออาฬวกยักษ์สั่งให้พระพุทธองค์เสด็จออกและเสด็จเข้าถึง ๓ ครั้ง พระองค์ก็ทรงทำตามด้วยความอ่อนโยนเพื่อคลายความดุร้าย จากนั้นอาฬวกยักษ์ได้ทูลถามปัญหาธรรม ๘ ข้อ ครั้นฟังคำตอบจบจึงบรรลุโสดาบัน',
+        points: [
+          'หัตถกอาฬวกกุมารรอดชีวิตและเมื่อเติบโตขึ้นได้รับยกย่องเป็นเอตทัคคะผู้สงเคราะห์บริษัทด้วยสังคหวัตถุ ๔'
+        ],
+        people: [
+          { name: 'อาฬวกยักษ์', charQuery: 'อาฬวกยักษ์' },
+          { name: 'หัตถกอาฬวกอุบาสก', charQuery: 'หัตถกอาฬวก' }
+        ]
+      },
+      {
+        id: 'ev27', order: 27, era: 'era5', eraName: 'ยุคที่ ๕ : มัชฌิมโพธิกาล (พรรษา ๖-๒๐)',
+        timeLabel: 'พรรษาที่ ๒๐ • กรุงสาวัตถี แคว้นโกศล',
+        title: '๒๗. แต่งตั้งพระอานนท์เป็นพุทธอุปัฏฐาก และเสด็จโปรดองคุลิมาล',
+        location: 'วัดเชตวันมหาวิหาร และ ป่าชาลินี แคว้นโกศล',
+        mapId: 'kosala',
+        icon: '🗡️', dioramaType: 'angulimalaSword',
+        dioramaDesc: 'ดาบที่ถูกทิ้งลงเบื้องหน้าดอกบัวขาว และคนโทน้ำพุทธอุปัฏฐาก',
+        dhamma: 'อหิงสาธรรม ("เราหยุดแล้วจากบาปอกุศลทั้งปวง แต่ท่านยังไม่หยุด") • องคุลิมาลปริตร',
+        story: 'เมื่อพระพุทธองค์มีพระชนมายุ ๕๕ พรรษา (พรรษาที่ ๒๐) ทรงให้สงฆ์เลือกพุทธอุปัฏฐากประจำพระองค์ พระอานนท์ได้ทูลขอพร ๘ ประการ (ไม่รับลาภพิเศษ ٤ ข้อ และขอโอกาสเข้าเฝ้า ๔ ข้อ) เพื่อป้องกันคำครหา และถวายงานอุปัฏฐากตลอด ๒๕ ปีสุดท้าย ในพรรษาเดียวกันนี้ พระพุทธองค์เสด็จออกโปรด "องคุลิมาล (อหิงสกะ)" ที่กำลังจะฆ่ามารดาของตนเพื่อเอานิ้วที่ ๑,๐๐๐ ทรงตรัสว่า "เราหยุดแล้ว แต่ท่านยังไม่หยุด" จนองคุลิมาลได้สติ ทิ้งดาบขอบวชและบรรลุเป็นพระอรหันต์',
+        points: [
+          'พระองคุลิมาลเถระได้กล่าวสัจจกิริยา "องคุลิมาลปริตร" ช่วยหญิงมีครรภ์ให้คลอดบุตรได้โดยง่ายและปลอดภัย'
+        ],
+        people: [
+          { name: 'พระอานนท์เถระ', charQuery: 'พระอานนท์' },
+          { name: 'พระองคุลิมาลเถระ', charQuery: 'พระองคุลิมาล' },
+          { name: 'พระเจ้าปเสนทิโกศล', charQuery: 'พระเจ้าปเสนทิโกศล' }
+        ]
+      },
+
+      // ==================== ยุคที่ ๖ : ปัจฉิมโพธิกาล (พรรษาที่ ๒๑ – ๔๔) ====================
+      {
+        id: 'ev28', order: 28, era: 'era6', eraName: 'ยุคที่ ๖ : ปัจฉิมโพธิกาล (พรรษา ๒๑-๔๔)',
+        timeLabel: 'พรรษาที่ ๒๑ - ๔๔ • กรุงสาวัตถี แคว้นโกศล',
+        title: '๒๘. นางวิสาขาสร้างวัดบุพพาราม และประทับจำพรรษา ณ เมืองสาวัตถี ๒๕ พรรษา',
+        location: 'วัดเชตวันมหาวิหาร (๑๙ พรรษา) และ วัดบุพพาราม (๖ พรรษา) เมืองสาวัตถี',
+        mapId: 'kosala',
+        icon: '🏛️', dioramaType: 'royalPalace',
+        dioramaDesc: 'ปราสาทมิคารมาตา ๒ ชั้น ณ วัดบุพพาราม และพระคันธกุฎีวัดเชตวัน',
+        dhamma: 'วิสาขาสูตร (อุโบสถศีล) • มงคลสูตร ٣٨ ประการ • เมตตสูตร',
+        story: 'ตลอดช่วงปัจฉิมโพธิกาล (พรรษาที่ ๒๑ ถึง ๔๔) พระพุทธองค์ทรงเลือกประทับจำพรรษา ณ เมืองสาวัตถีเป็นหลัก โดยประทับที่วัดเชตวันของอนาถบิณฑิกเศรษฐี ๑๙ พรรษา และประทับที่ "วัดบุพพาราม" ซึ่งนางวิสาขาสละเครื่องประดับมหาลดาปสาธน์สร้างปราสาท ๒ ชั้นถวายอีก ๖ พรรษา ทำให้พระสูตรและพระวินัยส่วนใหญ่ได้รับการแสดงและบัญญัติขึ้น ณ เมืองสาวัตถีแห่งนี้',
+        points: [
+          'ทรงแสดงพระสูตรสำคัญยิ่ง ณ เมืองสาวัตถี เช่น มงคลสูตร ๓๘ ประการ, รัตนสูตร, กรณียเมตตสูตร และอานาปานสติสูตร'
+        ],
+        people: [
+          { name: 'นางวิสาขามหาอุบาสิกา', charQuery: 'นางวิสาขา' },
+          { name: 'อนาถบิณฑิกเศรษฐี', charQuery: 'อนาถบิณฑิกเศรษฐี' },
+          { name: 'พระเจ้าปเสนทิโกศล', charQuery: 'พระเจ้าปเสนทิโกศล' },
+          { name: 'พระนางมัลลิกาเทวี', charQuery: 'พระนางมัลลิกา' }
+        ]
+      },
+      {
+        id: 'ev29', order: 29, era: 'era6', eraName: 'ยุคที่ ๖ : ปัจฉิมโพธิกาล (พรรษา ๒๑-๔๔)',
+        timeLabel: 'ปัจฉิมโพธิกาล • แคว้นกุรุ และ เกสปุตตนิคม แคว้นโกศล',
+        title: '๒๙. ทรงแสดง "มหาสติปัฏฐานสูตร" ณ แคว้นกุรุ และ "กาลามสูตร"',
+        location: 'กัมมาสทัมมนิคม แคว้นกุรุ และ เกสปุตตนิคม แคว้นโกศล',
+        mapId: 'kuru',
+        icon: '📜', dioramaType: 'prophecyScroll',
+        dioramaDesc: 'เสาหลักสติปัฏฐาน ๔ (กาย เวทนา จิต ธรรม) เปล่งรัศมีทองคำ',
+        dhamma: 'มหาสติปัฏฐานสูตร (ทางสายเอกเพื่อความบริสุทธิ์หลุดพ้น: กาย เวทนา จิต ธรรม) • กาลามสูตร ๑๐',
+        story: 'เมื่อเสด็จจาริกไปยังกัมมาสทัมมนิคม แคว้นกุรุ ซึ่งชาวเมืองมีสุขภาพดีและมีปัญญาลึกซึ้ง พระพุทธองค์ได้ทรงแสดงพระสูตรสำคัญยิ่งคือ "มหาสติปัฏฐานสูตร" และ "มหานิทานสูตร" ชี้ทางสายเอกในการเจริญสติพิจารณา กาย เวทนา จิต ธรรม เพื่อความดับทุกข์ และเมื่อเสด็จเกสปุตตนิคม ได้ทรงแสดง "กาลามสูตร" สอนหลักกาลามชนไม่ให้เชื่อง่าย ૧० ประการ แต่ให้พิจารณาด้วยปัญญาให้รู้แจ้งว่าสิ่งใดเป็นกุศลหรืออกุศล',
+        points: [
+          'มหาสติปัฏฐานสูตรเป็นหัวใจของการปฏิบัติวิปัสสนากรรมฐานในพระพุทธศาสนา'
+        ],
+        people: [
+          { name: 'พระรัฐปาลเถระ', charQuery: 'พระรัฐปาล' },
+          { name: 'พระเจ้าโกรัพยะ', charQuery: 'พระเจ้าโกรัพยะ' }
+        ]
+      },
+      {
+        id: 'ev30', order: 30, era: 'era6', eraName: 'ยุคที่ ๖ : ปัจฉิมโพธิกาล (พรรษา ๒๑-๔๔)',
+        timeLabel: 'พรรษาที่ ๓๗ • กรุงราชคฤห์ แคว้นมคธ',
+        title: '๓๐. พระเทวทัตทำอนันตริยกรรม, ช้างนาฬาคิรี และพระเจ้าอชาตศัตรูกลับใจ',
+        location: 'เขาคิชฌกูฏ, ถนนกรุงราชคฤห์ และ วัดชีวกัมพวัน แคว้นมคธ',
+        mapId: 'magadha',
+        icon: '🐘', dioramaType: 'palileyyakaElephant',
+        dioramaDesc: 'พญาช้างนาฬาคิรีหมอบกราบแทบพระยุคลบาทด้วยพุทธานุภาพแห่งเมตตา',
+        dhamma: 'สามัญญผลสูตร (ผลของการบำเพ็ญสมณธรรมที่เห็นได้ในปัจจุบัน) • โทษของอนันตริยกรรม ๕',
+        story: 'พระเทวทัตเกิดความมักใหญ่ใฝ่สูงยุยงพระเจ้าอชาตศัตรูให้ทำปิตุฆาต และตัวพระเทวทัตเองพยายามปลงพระชนม์พระพุทธองค์ด้วยการส่งนายขมังธนู, กลิ้งหินจากเขาคิชฌกูฏจนสะเก็ดหินทำให้พระบาทห้อพระโลหิต, ปล่อยช้างนาฬาคิรีที่มอมสุรา ૧૬ หม้อ (ซึ่งพระพุทธองค์ทรงปราบด้วยเมตตา) และทำสังฆเภท ในบั้นปลายพระเทวทัตสำนึกผิดถวายกระดูกคางเป็นพุทธบูชาก่อนถูกธรณีสูบ ส่วนพระเจ้าอชาตศัตรูทรงสำนึกผิด เสด็จไปเข้าเฝ้าพระพุทธองค์ตามคำแนะนำของหมอชีวกและฟัง "สามัญญผลสูตร" จนเกิดศรัทธาตั้งมั่นเป็นพุทธมามกะ',
+        points: [
+          'หมอชีวกโกมารภัจจ์เป็นผู้ถวายการผ่าตัดรักษาพระบาทที่ห้อพระโลหิตของพระพุทธองค์'
+        ],
+        people: [
+          { name: 'ช้างนาฬาคิรี (ธนปาลกะ)', charQuery: 'ช้างนาฬาคิรี' },
+          { name: 'พระเทวทัต', charQuery: 'พระเทวทัต' },
+          { name: 'พระเจ้าอชาตศัตรู', charQuery: 'พระเจ้าอชาตศัตรู' },
+          { name: 'หมอชีวกโกมารภัจจ์', charQuery: 'หมอชีวก' }
+        ]
+      },
+      {
+        id: 'ev31', order: 31, era: 'era6', eraName: 'ยุคที่ ๖ : ปัจฉิมโพธิกาล (พรรษา ๒๑-๔๔)',
+        timeLabel: 'ปลายปัจฉิมโพธิกาล • แคว้นอัสสกะ → ปาสาณเจดีย์ แคว้นมคธ',
+        title: '๓๑. ศิษย์พราหมณ์พาวรี ๑๖ ท่านทูลถาม "โสฬสปัญหา" (ปรายนวรรค)',
+        location: 'ริมฝั่งแม่น้ำโคทาวรี แคว้นอัสสกะ → ปาสาณเจดีย์ แคว้นมคธ',
+        mapId: 'assaka',
+        icon: '🏔️', dioramaType: 'maghaAssembly',
+        dioramaDesc: 'ปาสาณเจดีย์และรัศมีปัญญาแห่งโสฬสปัญหา ๑๖ ประการ',
+        dhamma: 'ปรายนวรรค สุตตนิบาต (ธรรมเครื่องนำไปสู่ฝั่งคือพระนิพพาน ๑๖ บท เช่น การมองโลกโดยความเป็นสุญญตา)',
+        story: 'พราหมณ์พาวรีผู้ตั้งอาศรมอยู่ริมแม่น้ำโคทาวรี แคว้นอัสสกะ ได้ส่งศิษย์เอก ๑๖ ท่าน (นำโดยอชิตมาณพ โมฆราช และปิงคิยะ) เดินทางขึ้นเหนือไปเฝ้าพระพุทธองค์ ณ ปาสาณเจดีย์ แคว้นมคธ เพื่อทูลถามปัญหาธรรมลึกซึ้ง ๑๖ ข้อ (โสฬสปัญหา) พระพุทธองค์ทรงวิสัชนาจนมาณพทั้ง ๑๖ พร้อมบริวารบรรลุเป็นพระอรหันต์ และกลายเป็นส่วนสำคัญในอสีติมหาสาวก',
+        points: [
+          'พระปิงคิยเถระได้นำธรรมะกลับไปแสดงแก่พราหมณ์พาวรีจนบรรลุเป็นพระอนาคามี'
+        ],
+        people: [
+          { name: 'พราหมณ์พาวรี', charQuery: 'พราหมณ์พาวรี' },
+          { name: 'พระอชิตเถระ', charQuery: 'พระอชิต' },
+          { name: 'พระโมฆราชเถระ', charQuery: 'พระโมฆราช' },
+          { name: 'พระปิงคิยเถระ', charQuery: 'พระปิงคิย' }
+        ]
+      },
+
+      // ==================== ยุคที่ ๗ : พรรษาที่ ๔๕ มหาปรินิพพาน และปฐมสังคายนา ====================
+      {
+        id: 'ev32', order: 32, era: 'era7', eraName: 'ยุคที่ ๗ : มหาปรินิพพานและสังคายนา',
+        timeLabel: 'พรรษาที่ ๔๕ (เดือน ๑๒ - เดือน ๓) • นาลันทา - เวสาลี',
+        title: '๓๒. พระอัครสาวกนิพพาน และทรงปลงอายุสังขาร ณ ปาวาลเจดีย์',
+        location: 'บ้านนาลันทา แคว้นมคธ และ ปาวาลเจดีย์ เมืองเวสาลี แคว้นวัชชี',
+        mapId: 'vajji',
+        icon: '🕯️', dioramaType: 'stupaMonument',
+        dioramaDesc: 'ปาวาลเจดีย์ เมืองเวสาลี และรัศมีพระบรมธาตุพระอัครสาวก',
+        dhamma: 'อิทธิบาท ๔ • อัตตทีปสูตร (จงมีตนเป็นเกาะ มีตนเป็นที่พึ่ง มีธรรมเป็นเกาะ มีธรรมเป็นที่พึ่ง)',
+        story: 'ในพรรษาที่ ๔๕ พระพุทธองค์จำพรรษาสุดท้าย ณ บ้านเวฬุวคาม ใกล้เมืองเวสาลี ทรงประชวรหนักแต่ทรงระงับอาพาธด้วยสมาบัติ ในวันเพ็ญเดือน ๑๒ พระสารีบุตรเถระทูลลาไปโปรดมารดาและปรินิพพาน ณ บ้านนาลันทา ต่อมาวันแรม ๑๕ ค่ำ เดือน ๑๒ พระมหาโมคคัลลานะปรินิพพาน ครั้นถึงวันเพ็ญเดือน ๓ (วันมาฆบูชา) ณ ปาวาลเจดีย์ เมืองเวสาลี พระพุทธองค์ทรงปลงอายุสังขารว่า "อีก ๓ เดือนนับแต่นี้ ตถาคตจักปรินิพพาน" จนเกิดแผ่นดินไหวใหญ่',
+        points: [
+          'หลังปลงอายุสังขาร ทรงประชุมภิกษุสงฆ์ ณ กูฏาคารศาลา ตรัสสอนให้เจริญโพธิปักขิยธรรม ๓๗ ประการอย่างไม่ประมาท'
+        ],
+        people: [
+          { name: 'พระสารีบุตรเถระ', charQuery: 'พระสารีบุตร' },
+          { name: 'พระมหาโมคคัลลานเถระ', charQuery: 'พระมหาโมคคัลลาน' },
+          { name: 'พระอานนท์เถระ', charQuery: 'พระอานนท์' }
+        ]
+      },
+      {
+        id: 'ev33', order: 33, era: 'era7', eraName: 'ยุคที่ ๗ : มหาปรินิพพานและสังคายนา',
+        timeLabel: 'วันขึ้น ๑๔ - ๑๕ ค่ำ เดือน ๖ • เมืองปาวา → เมืองกุสินารา',
+        title: '๓๓. นายจุนทะถวายปัจฉิมบิณฑบาต และโปรดพระสุภัททะเป็นปัจฉิมสาวก',
+        location: 'เมืองปาวา → สาลวโนทยาน เมืองกุสินารา แคว้นมัลละ',
+        mapId: 'malla',
+        icon: '🥣', dioramaType: 'goldenTray',
+        dioramaDesc: 'ภาชนะทองคำปัจฉิมบิณฑบาตและรัศมีอริยมรรคมีองค์ ๘',
+        dhamma: 'อานิสงส์สูงสุดของบิณฑบาต ๒ มื้อ • อริยมรรคมีองค์ ๘ ในพระธรรมวินัยนี้เท่านั้นที่มีสมณะที่แท้จริง',
+        story: 'พระพุทธองค์เสด็จถึงเมืองปาวา ทรงรับภัตตาหารมื้อสุดท้าย (สูกรมัททวะ) จากนายจุนทะกัมมารบุตร แล้วเกิดพระอาพาธลงพระโลหิตอย่างหนัก แต่ทรงอดกลั้นเสด็จดำเนินต่อไปจนถึงสาลวโนทยาน เมืองกุสินารา ทรงรับสั่งให้พระอานนท์ไปแจ้งแก่นายจุนทะว่าบิณฑบาตมื้อสุดท้ายนี้มีอานิสงส์ใหญ่เทียบเท่าข้าวมธุปายาสของนางสุชาดา ในคืนนั้นเอง "สุภัททปริพาชก" เข้าเฝ้าทูลถามปัญหา ทรงแสดงอริยมรรคมีองค์ ๘ จนสุภัททะขอบวชและบรรลุเป็นพระอรหันต์องค์สุดท้ายทันเห็นพระพุทธองค์',
+        points: [
+          'ดอกสาละผลิดอกบานสะพรั่งนอกฤดูกาลโปรยปรายลงบูชาพระพุทธองค์ ซึ่งพระองค์ตรัสว่า "การปฏิบัติบูชา" จึงชื่อว่าเป็นการบูชาตถาคตอย่างสูงสุด'
+        ],
+        people: [
+          { name: 'นายจุนทะกัมมารบุตร', charQuery: 'นายจุนทะ' },
+          { name: 'พระสุภัททเถระ', charQuery: 'พระสุภัทท' },
+          { name: 'พระอุปวาณเถระ', charQuery: 'พระอุปวาณ' }
+        ]
+      },
+      {
+        id: 'ev34', order: 34, era: 'era7', eraName: 'ยุคที่ ๗ : มหาปรินิพพานและสังคายนา',
+        timeLabel: 'วันเพ็ญเดือน ๖ (ก่อน พ.ศ. ๑ วัน) • พระชนมายุ ๘๐ พรรษา',
+        title: '๓๔. ปัจฉิมโอวาท และเสด็จดับขันธปรินิพพาน ณ กุสินารา (สังเวชนียสถานแห่งที่ ๔)',
+        location: 'สาลวโนทยาน ของมัลลกษัตริย์ เมืองกุสินารา แคว้นมัลละ',
+        mapId: 'malla',
+        icon: '🪷', dioramaType: 'parinibbanaSala',
+        dioramaDesc: 'พระแท่นบรรทมระหว่างต้นสาละคู่และดอกไม้ทิพย์โปรยปราย',
+        dhamma: 'พระธรรมวินัยเป็นศาสดาแทนพระองค์ • ปัจฉิมโอวาท ("อัปปมาเทนะ สัมปาเทถะ — จงยังความไม่ประมาทให้ถึงพร้อม")',
+        story: 'ก่อนเสด็จดับขันธปรินิพพาน พระพุทธองค์ตรัสแก่พระอานนท์ว่า "ดูก่อนอานนท์ ธรรมและวินัยใดที่เราแสดงแล้ว บัญญัติแล้วแก่พวกเธอ ธรรมและวินัยนั้นจักเป็นศาสดาของพวกเธอเมื่อเราล่วงลับไป" และทรงเปล่งปัจฉิมโอวาทว่า "หันทะทานิ ภิกขะเว อามันตะยามิ โว วยธัมมา สังขารา อัปปมาเทนะ สัมปาเทถะ (สังขารทั้งหลายมีความเสื่อมไปเป็นธรรมดา พวกเธอจงยังความไม่ประมาทให้ถึงพร้อมเถิด)" แล้วเสด็จเข้าอนุปุพพวิหารสมาบัติ ๙ และเสด็จดับขันธปรินิพพานในปัจฉิมยามแห่งราตรีวันเพ็ญเดือน ๖',
+        points: [
+          'เป็นหนึ่งใน ๔ สังเวชนียสถาน (สถานที่เสด็จดับขันธปรินิพพาน)',
+          'พระอนุรุทธเถระเป็นผู้เข้าสมาบัติตามกำหนดรู้วาระจิตของพระพุทธองค์และแจ้งแก่ที่ประชุมสงฆ์'
+        ],
+        people: [
+          { name: 'พระอนุรุทธเถระ', charQuery: 'พระอนุรุทธ' },
+          { name: 'พระอานนท์เถระ', charQuery: 'พระอานนท์' }
+        ]
+      },
+      {
+        id: 'ev35', order: 35, era: 'era7', eraName: 'ยุคที่ ๗ : มหาปรินิพพานและสังคายนา',
+        timeLabel: 'วันแรม ๘ ค่ำ เดือน ๖ (วันอัฏฐมีบูชา) • เมืองกุสินารา',
+        title: '๓๕. ถวายพระเพลิงพระพุทธสรีระ และโทณพราหมณ์ตวงแบ่งพระบรมสารีริกธาตุ',
+        location: 'มกุฏพันธนเจดีย์ เมืองกุสินารา แคว้นมัลละ',
+        mapId: 'malla',
+        icon: '⚱️', dioramaType: 'stupaMonument',
+        dioramaDesc: 'มกุฏพันธนเจดีย์และผอบทองคำบรรจุพระบรมสารีริกธาตุ ๘ นคร',
+        dhamma: 'ขันติธรรมและสามัคคีธรรมในการระงับสงครามแย่งชิงพระบรมสารีริกธาตุ',
+        story: 'มัลลกษัตริย์จัดงานบูชาพระพุทธสรีระ ๗ วัน ครั้นวันที่ ๘ (วันแรม ๘ ค่ำ เดือน ๖ — วันอัฏฐมีบูชา) เมื่อพระมหากัสสปเถระพร้อมภิกษุ ๕๐๐ รูปเดินทางมาถวายบังคมพระยุคลบาท เตโชธาตุจึงลุกโพลงขึ้นเอง หลังถวายพระเพลิงเสร็จ กษัตริย์จากแคว้นต่างๆ ยกทัพมาขอส่วนแบ่งพระบรมสารีริกธาตุ "โทณพราหมณ์" ได้แสดงธรรมเตือนสติให้รำลึกถึงขันติธรรมของพระพุทธองค์ แล้วตวงแบ่งพระบรมสารีริกธาตุออกเป็น ๘ ส่วนเท่าๆ กันแก่ ๘ นคร เพื่อนำไปสร้างพระสถูปเจดีย์บูชา',
+        points: [
+          '๘ นครผู้ได้รับส่วนแบ่งพระบรมสารีริกธาตุ ได้แก่ ๑. ราชคฤห์ (มคธ) ๒. เวสาลี (วัชชี) ๓. กบิลพัสดุ์ (สักกะ) ๔. อัลลกัปปะ ๕. รามคาม (โกลิยะ) ๖. เวฏฐทีปกะ ๗. ปาวา และ ๘. กุสินารา'
+        ],
+        people: [
+          { name: 'พระมหากัสสปเถระ', charQuery: 'พระมหากัสสป' },
+          { name: 'โทณพราหมณ์', charQuery: 'โทณพราหมณ์' },
+          { name: 'พระเจ้าอชาตศัตรู', charQuery: 'พระเจ้าอชาตศัตรู' }
+        ]
+      },
+      {
+        id: 'ev36', order: 36, era: 'era7', eraName: 'ยุคที่ ๗ : มหาปรินิพพานและสังคายนา',
+        timeLabel: 'พ.ศ. ๑ (หลังปรินิพพาน ๓ เดือน) • กรุงราชคฤห์',
+        title: '๓๖. การทำปฐมสังคายนาพระธรรมวินัย ณ ถ้ำสัตตบรรณคูหา',
+        location: 'หน้าถ้ำสัตตบรรณคูหา เขตเวภารบรรพต กรุงราชคฤห์ แคว้นมคธ',
+        mapId: 'magadha',
+        icon: '🏛️', dioramaType: 'firstCouncil',
+        dioramaDesc: 'มณฑปหน้าถ้ำสัตตบรรณคูหาและพระอรหันตขีณาสพ ๕๐๐ องค์',
+        dhamma: 'การจัดหมวดหมู่พระธรรมวินัย (พระวินัยปิฎก • พระสุตตันตปิฎก • พระอภิธรรมปิฎก) ให้ตั้งมั่นยั่งยืน',
+        story: 'หลังพุทธปรินิพพาน ๓ เดือน พระมหากัสสปเถระได้นัดประชุมพระอรหันต์ผู้ทรงปฏิสัมภิทาญาณ ๕๐๐ รูป ทำ "ปฐมสังคายนา" ณ ถ้ำสัตตบรรณคูหา กรุงราชคฤห์ โดยมีพระเจ้าอชาตศัตรูทรงเป็นองค์เอกอัครศาสนูปถัมภก พระมหากัสสปเถระทำหน้าที่เป็นประธานซักถาม พระอุบาลีเถระเป็นผู้วิสัชนาพระวินัย และพระอานนท์เถระ (ซึ่งบรรลุพระอรหันต์ในคืนก่อนวันสังคายนา) เป็นผู้วิสัชนาพระธรรม ใช้เวลาสอบทานและร้อยกรองนาน ๗ เดือนจึงสำเร็จบริบูรณ์',
+        points: [
+          'เป็นรากฐานที่ทำให้พระไตรปิฎก ๘๔,๐๐๐ พระธรรมขันธ์ได้รับการสืบทอดอย่างถูกต้องแม่นยำมาจนถึงปัจจุบัน'
+        ],
+        people: [
+          { name: 'พระมหากัสสปเถระ', charQuery: 'พระมหากัสสป' },
+          { name: 'พระอุบาลีเถระ', charQuery: 'พระอุบาลี' },
+          { name: 'พระอานนท์เถระ', charQuery: 'พระอานนท์' },
+          { name: 'พระเจ้าอชาตศัตรู', charQuery: 'พระเจ้าอชาตศัตรู' }
+        ]
+      }
+    ];
+
+    /***************************************************************************
+     * 2. STATE MANAGEMENT
+     ***************************************************************************/
+    let activeEra = 'all';
+    let searchQuery = '';
+    let filteredEvents = [...TIMELINE_EVENTS];
+    let selectedEvent = TIMELINE_EVENTS[1]; // Default: ประสูติ ณ สวนลุมพินีวัน
+    let viewMode = 'diorama'; // 'diorama' | 'path'
+    let autoRotate = true;
+    let isPlayingTour = false;
+    let tourInterval = null;
+
+    /***************************************************************************
+     * 3. THREE.JS 3D DIORAMA & CHRONO-PATH ENGINE
+     ***************************************************************************/
+    let scene, camera, renderer, controls, raycaster, mouse;
+    let clock = new THREE.Clock();
+
+    let dioramaStageGroup, dioramaContentGroup;
+    let pathStageGroup;
+    let pathNodeMeshes = [];
+    let pathNodePositions = {};
+    let pathLabels = [];
+    let starParticles;
+
+    const DIORAMA_CAM_POS = new THREE.Vector3(0, 3.2, 7.6);
+    const DIORAMA_CAM_TARGET = new THREE.Vector3(0, 1.35, 0);
+
+    let desiredCamPos = DIORAMA_CAM_POS.clone();
+    let desiredCamTarget = DIORAMA_CAM_TARGET.clone();
+    let isCameraTransitioning = false;
+
+    function initThree() {
+      const container = document.getElementById('canvas-container');
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || window.innerHeight;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x050b14);
+      scene.fog = new THREE.FogExp2(0x050b14, 0.02);
+
+      camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 180);
+      camera.position.copy(DIORAMA_CAM_POS);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.target.copy(DIORAMA_CAM_TARGET);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.maxPolarAngle = Math.PI / 2 + 0.05;
+      controls.minDistance = 2.6;
+      controls.maxDistance = 48;
+
+      controls.addEventListener('start', () => {
+        isCameraTransitioning = false;
+      });
+
+      // Lighting
+      const ambient = new THREE.AmbientLight(0xfff1d6, 0.65);
+      scene.add(ambient);
+
+      const dirLight = new THREE.DirectionalLight(0xfff3d1, 1.35);
+      dirLight.position.set(7, 14, 9);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 1024;
+      dirLight.shadow.mapSize.height = 1024;
+      scene.add(dirLight);
+
+      const rimLight = new THREE.PointLight(0x38bdf8, 0.9, 30);
+      rimLight.position.set(-8, 7, -7);
+      scene.add(rimLight);
+
+      const warmLight = new THREE.PointLight(0xf59e0b, 1.15, 22);
+      warmLight.position.set(0, 2.5, 3.5);
+      scene.add(warmLight);
+
+      // 1. Build Diorama Stage
+      dioramaStageGroup = new THREE.Group();
+      scene.add(dioramaStageGroup);
+      buildDioramaPedestal();
+
+      dioramaContentGroup = new THREE.Group();
+      dioramaStageGroup.add(dioramaContentGroup);
+
+      // 2. Build 3D Chrono-Path Stage (Spiral Timeline across 36 events)
+      pathStageGroup = new THREE.Group();
+      pathStageGroup.visible = false;
+      scene.add(pathStageGroup);
+      buildChronoPath3D();
+
+      // 3. Ambient Starfield & Golden Dust
+      buildParticles();
+
+      raycaster = new THREE.Raycaster();
+      mouse = new THREE.Vector2();
+      setupCanvasPicking(renderer.domElement);
+      window.addEventListener('resize', onResize);
+    }
+
+    function buildDioramaPedestal() {
+      const darkStoneMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.35 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.25, metalness: 0.85 });
+      const lotusMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.32, metalness: 0.65 });
+
+      const base1 = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 3.05, 0.24, 40), darkStoneMat);
+      base1.position.y = -0.36;
+      base1.receiveShadow = true;
+      dioramaStageGroup.add(base1);
+
+      const ring1 = new THREE.Mesh(new THREE.TorusGeometry(2.82, 0.04, 16, 64), goldMat);
+      ring1.rotation.x = Math.PI / 2;
+      ring1.position.y = -0.24;
+      dioramaStageGroup.add(ring1);
+
+      const base2 = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.4, 0.26, 40), darkStoneMat);
+      base2.position.y = -0.11;
+      base2.receiveShadow = true;
+      dioramaStageGroup.add(base2);
+
+      const platform = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 1.7, 0.28, 36), goldMat);
+      platform.position.y = 0.16;
+      platform.receiveShadow = true;
+      dioramaStageGroup.add(platform);
+
+      // 20 Lotus Petals around the diorama stage
+      const petalGeo = new THREE.ConeGeometry(0.26, 0.5, 5);
+      for (let i = 0; i < 20; i++) {
+        const angle = (i / 20) * Math.PI * 2;
+        const petal = new THREE.Mesh(petalGeo, lotusMat);
+        petal.position.set(Math.cos(angle) * 1.82, 0.2, Math.sin(angle) * 1.82);
+        petal.rotation.y = -angle;
+        petal.rotation.z = -0.38;
+        dioramaStageGroup.add(petal);
+      }
+
+      const outerGlowRing = new THREE.Mesh(
+        new THREE.RingGeometry(3.25, 3.38, 64),
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
+      );
+      outerGlowRing.rotation.x = -Math.PI / 2;
+      outerGlowRing.position.y = -0.46;
+      dioramaStageGroup.add(outerGlowRing);
+    }
+
+    // Build custom 3D Diorama Scene based on event's `dioramaType`
+    function renderEventDiorama3D(ev) {
+      while (dioramaContentGroup.children.length) {
+        dioramaContentGroup.remove(dioramaContentGroup.children[0]);
+      }
+
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.22, metalness: 0.85 });
+      const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35, metalness: 0.65 });
+      const foliageMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.5, metalness: 0.15 });
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.7 });
+      const pinkLotusMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.3, metalness: 0.3 });
+      const waterMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.2, metalness: 0.5, transparent: true, opacity: 0.8 });
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.3, metalness: 0.3 });
+
+      const type = ev.dioramaType || 'dharmaWheel';
+      const baseY = 0.3;
+
+      if (type === 'sevenLotuses') {
+        // Sala tree + 7 Golden Lotuses in a path
+        addStylizedTree(dioramaContentGroup, -0.75, baseY, 0x34d399, woodMat);
+        for (let i = 0; i < 7; i++) {
+          const zPos = -0.95 + i * 0.34;
+          const lotus = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.1, 0.08, 12), i === 6 ? goldMat : pinkLotusMat);
+          lotus.position.set(0.35, baseY + 0.05 + i * 0.03, zPos);
+          dioramaContentGroup.add(lotus);
+        }
+        // Radiant infant Bodhisattva figure on the 7th lotus
+        const fig = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.48, 16), goldMat);
+        fig.position.set(0.35, baseY + 0.48, 1.09);
+        dioramaContentGroup.add(fig);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 16), goldMat);
+        head.position.set(0.35, baseY + 0.82, 1.09);
+        dioramaContentGroup.add(head);
+
+      } else if (type === 'bodhiTree') {
+        // Sacred Bodhi Tree + Diamond Throne + Radiant Buddha Silhouette
+        addStylizedTree(dioramaContentGroup, 0, baseY, 0xfbbf24, woodMat, 1.35, -0.35);
+        const throne = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.24, 0.75), bronzeMat);
+        throne.position.set(0, baseY + 0.12, 0.18);
+        dioramaContentGroup.add(throne);
+        addMeditatingBuddha(dioramaContentGroup, 0, baseY + 0.24, 0.18, goldMat);
+
+      } else if (type === 'dharmaWheel') {
+        // Giant Radiant Dharmachakra + 2 Kneeling Deer + 5 Panchavaggiya Pillars
+        const wheelGroup = new THREE.Group();
+        wheelGroup.position.set(0, baseY + 1.25, 0);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.07, 16, 48), goldMat);
+        wheelGroup.add(rim);
+        const hub = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), bronzeMat);
+        wheelGroup.add(hub);
+        for (let i = 0; i < 12; i++) {
+          const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.46, 8), goldMat);
+          spoke.rotation.z = (i / 12) * Math.PI;
+          wheelGroup.add(spoke);
+        }
+        wheelGroup.userData.spin = true;
+        dioramaContentGroup.add(wheelGroup);
+
+        // 5 Panchavaggiya seated silhouettes in front
+        for (let i = 0; i < 5; i++) {
+          const angle = -0.9 + (i / 4) * 1.8;
+          const m = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 12), bronzeMat);
+          m.position.set(Math.sin(angle) * 1.15, baseY + 0.21, Math.cos(angle) * 1.05);
+          dioramaContentGroup.add(m);
+        }
+
+      } else if (type === 'celestialStairs') {
+        // Three Celestial Stairs (Gold, Silver, Crystal) descending from Tavatimsa
+        const silverMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.2, metalness: 0.9 });
+        const crystalMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.15, metalness: 0.5, transparent: true, opacity: 0.85 });
+        const mats = [silverMat, goldMat, crystalMat];
+        const xOffsets = [-0.52, 0, 0.52];
+
+        xOffsets.forEach((xOff, idx) => {
+          const ramp = new THREE.Mesh(new THREE.BoxGeometry(0.32, 2.2, 0.1), mats[idx]);
+          ramp.position.set(xOff, baseY + 0.95, 0);
+          ramp.rotation.x = 0.55;
+          dioramaContentGroup.add(ramp);
+        });
+
+        // Cloud canopy at top
+        const cloud = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 16), whiteMat);
+        cloud.scale.set(1.8, 0.5, 0.9);
+        cloud.position.set(0, baseY + 1.95, -0.65);
+        dioramaContentGroup.add(cloud);
+
+      } else if (type === 'parinibbanaSala') {
+        // Twin Sala Trees + Golden Couch + Reclining Parinibbana Silhouette
+        addStylizedTree(dioramaContentGroup, -1.05, baseY, 0xfde047, woodMat, 1.1, -0.2);
+        addStylizedTree(dioramaContentGroup, 1.05, baseY, 0xfde047, woodMat, 1.1, -0.2);
+
+        const couch = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.28, 0.72), bronzeMat);
+        couch.position.set(0, baseY + 0.14, 0.15);
+        dioramaContentGroup.add(couch);
+
+        const recliningBody = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 1.25, 16), goldMat);
+        recliningBody.rotation.z = Math.PI / 2;
+        recliningBody.position.set(0.05, baseY + 0.42, 0.15);
+        dioramaContentGroup.add(recliningBody);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 16), goldMat);
+        head.position.set(-0.62, baseY + 0.48, 0.15);
+        dioramaContentGroup.add(head);
+
+      } else if (type === 'stupaMonument' || type === 'firstCouncil') {
+        // Great Golden Stupa / Sattapanni Assembly Pavilion
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(0.78, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.65), goldMat);
+        dome.position.y = baseY + 0.25;
+        dioramaContentGroup.add(dome);
+
+        const harmika = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.42), bronzeMat);
+        harmika.position.y = baseY + 1.02;
+        dioramaContentGroup.add(harmika);
+
+        const spire = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.95, 20), goldMat);
+        spire.position.y = baseY + 1.58;
+        dioramaContentGroup.add(spire);
+
+        if (type === 'firstCouncil') {
+          for (let i = 0; i < 12; i++) {
+            const ang = (i / 12) * Math.PI * 2;
+            const monk = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.36, 10), bronzeMat);
+            monk.position.set(Math.cos(ang) * 1.32, baseY + 0.18, Math.sin(ang) * 1.32);
+            dioramaContentGroup.add(monk);
+          }
+        }
+
+      } else if (type === 'mucalindaNaga') {
+        // Mucalinda Naga 7-Headed Hood + Meditating Buddha over Water
+        const pond = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.08, 32), waterMat);
+        pond.position.y = baseY + 0.04;
+        dioramaContentGroup.add(pond);
+
+        for (let c = 0; c < 3; c++) {
+          const coil = new THREE.Mesh(new THREE.TorusGeometry(0.55 - c * 0.06, 0.11, 12, 28), bronzeMat);
+          coil.rotation.x = Math.PI / 2;
+          coil.position.y = baseY + 0.14 + c * 0.16;
+          dioramaContentGroup.add(coil);
+        }
+
+        addMeditatingBuddha(dioramaContentGroup, 0, baseY + 0.55, 0.08, goldMat);
+
+        const hood = new THREE.Mesh(new THREE.SphereGeometry(0.72, 20, 16, 0, Math.PI, 0, Math.PI * 0.6), goldMat);
+        hood.position.set(0, baseY + 1.15, -0.15);
+        dioramaContentGroup.add(hood);
+
+      } else if (type === 'threeStringLute') {
+        // Golden 3-String Lute (พิณ ๓ สาย)
+        const gourd = new THREE.Mesh(new THREE.SphereGeometry(0.48, 24, 24), goldMat);
+        gourd.scale.set(1.1, 0.85, 0.75);
+        gourd.position.set(-0.35, baseY + 0.65, 0);
+        dioramaContentGroup.add(gourd);
+
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 1.85, 16), bronzeMat);
+        neck.position.set(0.35, baseY + 1.15, 0);
+        neck.rotation.z = -0.65;
+        dioramaContentGroup.add(neck);
+
+      } else if (type === 'palileyyakaElephant') {
+        // Sacred Elephant kneeling / offering
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.52, 20, 20), whiteMat);
+        body.scale.set(1.35, 0.95, 0.85);
+        body.position.set(0, baseY + 0.65, 0);
+        dioramaContentGroup.add(body);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 18, 18), whiteMat);
+        head.position.set(0.62, baseY + 0.88, 0);
+        dioramaContentGroup.add(head);
+
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.05, 0.65, 12), whiteMat);
+        trunk.position.set(0.92, baseY + 0.65, 0);
+        trunk.rotation.z = 0.45;
+        dioramaContentGroup.add(trunk);
+
+        const lotusOffer = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 1), goldMat);
+        lotusOffer.position.set(1.12, baseY + 0.92, 0);
+        dioramaContentGroup.add(lotusOffer);
+
+      } else {
+        // Universal Radiant Meditating Buddha / Lotus Shrine with Symbolic Halo
+        addMeditatingBuddha(dioramaContentGroup, 0, baseY + 0.12, 0, goldMat);
+        const halo = new THREE.Mesh(
+          new THREE.RingGeometry(0.65, 0.88, 48),
+          new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.7 })
+        );
+        halo.position.set(0, baseY + 1.15, -0.25);
+        dioramaContentGroup.add(halo);
+      }
+    }
+
+    function addStylizedTree(parent, x, y, canopyColor, trunkMat, scale = 1.0, z = 0) {
+      const tree = new THREE.Group();
+      tree.position.set(x, y, z);
+      tree.scale.setScalar(scale);
+
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.18, 1.35, 12), trunkMat);
+      trunk.position.y = 0.67;
+      tree.add(trunk);
+
+      const leafMat = new THREE.MeshStandardMaterial({ color: canopyColor, roughness: 0.4, metalness: 0.3 });
+      const c1 = new THREE.Mesh(new THREE.SphereGeometry(0.62, 18, 16), leafMat);
+      c1.scale.set(1.25, 0.75, 1.1);
+      c1.position.y = 1.48;
+      tree.add(c1);
+
+      const c2 = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 14), leafMat);
+      c2.position.set(0, 1.88, 0);
+      tree.add(c2);
+
+      parent.add(tree);
+    }
+
+    function addMeditatingBuddha(parent, x, y, z, mat) {
+      const g = new THREE.Group();
+      g.position.set(x, y, z);
+
+      const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.58, 0.26, 20), mat);
+      legs.position.y = 0.13;
+      g.add(legs);
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 0.68, 20), mat);
+      torso.position.y = 0.58;
+      g.add(torso);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 20), mat);
+      head.position.y = 1.1;
+      g.add(head);
+
+      const ushnisha = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.22, 14), mat);
+      ushnisha.position.y = 1.34;
+      g.add(ushnisha);
+
+      parent.add(g);
+    }
+
+    // Build Mode 2: 3D Cosmic Golden Spiral Path of 36 Events
+    function buildChronoPath3D() {
+      while (pathStageGroup.children.length) pathStageGroup.remove(pathStageGroup.children[0]);
+      pathNodeMeshes = [];
+      pathNodePositions = {};
+      const labelsContainer = document.getElementById('labels-3d-container');
+      labelsContainer.innerHTML = '';
+      pathLabels = [];
+
+      const curvePoints = [];
+      const total = TIMELINE_EVENTS.length;
+
+      TIMELINE_EVENTS.forEach((ev, idx) => {
+        const t = idx / (total - 1);
+        const angle = t * Math.PI * 4.5; // 2.25 spiral turns
+        const radius = 3.8 + t * 12.5;
+        const x = Math.cos(angle) * radius;
+        const z = Math.sin(angle) * radius;
+        const y = -2.2 + t * 6.5;
+
+        const pos = new THREE.Vector3(x, y, z);
+        curvePoints.push(pos);
+        pathNodePositions[ev.id] = pos;
+      });
+
+      // Glowing Golden Path Tube
+      const pathCurve = new THREE.CatmullRomCurve3(curvePoints);
+      const tubeGeo = new THREE.TubeGeometry(pathCurve, 240, 0.08, 8, false);
+      const tubeMat = new THREE.MeshStandardMaterial({
+        color: 0xfacc15,
+        emissive: 0xd97706,
+        emissiveIntensity: 0.55,
+        roughness: 0.25,
+        metalness: 0.8
+      });
+      const tubeMesh = new THREE.Mesh(tubeGeo, tubeMat);
+      pathStageGroup.add(tubeMesh);
+
+      // Node Pillars along the 3D Spiral Path
+      TIMELINE_EVENTS.forEach((ev) => {
+        const pos = pathNodePositions[ev.id];
+        const isCurrent = ev.id === selectedEvent.id;
+
+        const nodeGroup = new THREE.Group();
+        nodeGroup.position.copy(pos);
+
+        const ped = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.38, 0.48, 0.22, 16),
+          new THREE.MeshStandardMaterial({
+            color: isCurrent ? 0xfef08a : 0x1e293b,
+            emissive: isCurrent ? 0xeab308 : 0x000000,
+            emissiveIntensity: isCurrent ? 0.6 : 0,
+            roughness: 0.3,
+            metalness: 0.7
+          })
+        );
+        nodeGroup.add(ped);
+
+        const crystal = new THREE.Mesh(
+          new THREE.OctahedronGeometry(isCurrent ? 0.34 : 0.24, 1),
+          new THREE.MeshStandardMaterial({
+            color: isCurrent ? 0xfef08a : 0xf59e0b,
+            emissive: isCurrent ? 0xfacc15 : 0xb45309,
+            emissiveIntensity: isCurrent ? 0.85 : 0.4,
+            roughness: 0.2,
+            metalness: 0.8
+          })
+        );
+        crystal.position.y = 0.42;
+        nodeGroup.add(crystal);
+
+        const hitMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.6, 0.6, 1.3, 10),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        hitMesh.position.y = 0.4;
+        hitMesh.userData = { eventId: ev.id };
+        nodeGroup.add(hitMesh);
+        pathNodeMeshes.push(hitMesh);
+
+        pathStageGroup.add(nodeGroup);
+
+        // Floating HTML Label for Path Mode
+        const lbl = document.createElement('div');
+        lbl.className = `chrono-node-label ${isCurrent ? 'active-label' : ''}`;
+        lbl.textContent = `${ev.order}. ${ev.title.replace(/^[๐-๙]+\.\s*/, '').slice(0, 22)}`;
+        lbl.onclick = () => selectEventById(ev.id, true);
+        labelsContainer.appendChild(lbl);
+        pathLabels.push({ el: lbl, pos: pos.clone().add(new THREE.Vector3(0, 0.88, 0)), id: ev.id });
+      });
+    }
+
+    function buildParticles() {
+      const count = 200;
+      const geo = new THREE.BufferGeometry();
+      const pos = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        pos[i * 3] = (Math.random() - 0.5) * 36;
+        pos[i * 3 + 1] = (Math.random() - 0.3) * 18;
+        pos[i * 3 + 2] = (Math.random() - 0.5) * 36;
+      }
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const mat = new THREE.PointsMaterial({ color: 0xfde047, size: 0.09, transparent: true, opacity: 0.55 });
+      starParticles = new THREE.Points(geo, mat);
+      scene.add(starParticles);
+    }
+
+    function setupCanvasPicking(domElement) {
+      let downPos = { x: 0, y: 0 };
+      domElement.addEventListener('pointerdown', (e) => {
+        downPos.x = e.clientX;
+        downPos.y = e.clientY;
+      });
+      domElement.addEventListener('pointerup', (e) => {
+        if (viewMode !== 'path') return;
+        if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+
+        const rect = domElement.getBoundingClientRect();
+        mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+        raycaster.setFromCamera(mouse, camera);
+        const hits = raycaster.intersectObjects(pathNodeMeshes, false);
+        if (hits.length > 0 && hits[0].object.userData.eventId) {
+          selectEventById(hits[0].object.userData.eventId, true);
+        }
+      });
+    }
+
+    function updatePathLabels() {
+      if (viewMode !== 'path') return;
+      const halfW = window.innerWidth / 2;
+      const halfH = window.innerHeight / 2;
+      const v = new THREE.Vector3();
+
+      pathLabels.forEach(item => {
+        v.copy(item.pos);
+        v.applyMatrix4(pathStageGroup.matrixWorld);
+        v.project(camera);
+        if (v.z > 1) {
+          item.el.style.display = 'none';
+          return;
+        }
+        item.el.style.display = 'block';
+        item.el.style.left = `${v.x * halfW + halfW}px`;
+        item.el.style.top = `${-v.y * halfH + halfH}px`;
+        item.el.classList.toggle('active-label', item.id === selectedEvent.id);
+      });
+    }
+
+    function onResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsed = clock.getElapsedTime();
+
+      if (autoRotate && viewMode === 'diorama' && dioramaStageGroup) {
+        dioramaStageGroup.rotation.y += 0.004;
+      }
+
+      if (dioramaContentGroup) {
+        dioramaContentGroup.children.forEach(ch => {
+          if (ch.userData && ch.userData.spin) {
+            ch.rotation.z = elapsed * 0.5;
+          }
+        });
+      }
+
+      if (starParticles) {
+        starParticles.rotation.y = elapsed * 0.015;
+      }
+
+      if (isCameraTransitioning) {
+        camera.position.lerp(desiredCamPos, 0.07);
+        controls.target.lerp(desiredCamTarget, 0.08);
+        if (camera.position.distanceTo(desiredCamPos) < 0.05) {
+          isCameraTransitioning = false;
+        }
+      }
+
+      controls.update();
+      updatePathLabels();
+      renderer.render(scene, camera);
+    }
+
+    /***************************************************************************
+     * 4. UI RENDERING & INTERACTION
+     ***************************************************************************/
+    function updateEraCounts() {
+      const eras = ['all', 'era1', 'era2', 'era3', 'era4', 'era5', 'era6', 'era7'];
+      eras.forEach(era => {
+        const el = document.getElementById(`cnt-${era}`);
+        if (!el) return;
+        el.textContent = era === 'all'
+          ? TIMELINE_EVENTS.length
+          : TIMELINE_EVENTS.filter(ev => ev.era === era).length;
+      });
+    }
+
+    function applyFilterAndRenderList() {
+      const q = searchQuery.trim().toLowerCase();
+      filteredEvents = TIMELINE_EVENTS.filter(ev => {
+        const matchEra = activeEra === 'all' || ev.era === activeEra;
+        if (!matchEra) return false;
+        if (!q) return true;
+        return (
+          ev.title.toLowerCase().includes(q) ||
+          ev.timeLabel.toLowerCase().includes(q) ||
+          ev.location.toLowerCase().includes(q) ||
+          ev.dhamma.toLowerCase().includes(q) ||
+          ev.story.toLowerCase().includes(q) ||
+          ev.people.some(p => p.name.toLowerCase().includes(q))
+        );
+      });
+
+      document.getElementById('event-count-badge').textContent = `${filteredEvents.length} เหตุการณ์สำคัญ`;
+      const listEl = document.getElementById('event-list');
+
+      if (filteredEvents.length === 0) {
+        listEl.innerHTML = `
+          <div class="p-6 text-center text-xs text-amber-200/60">
+            ไม่พบเหตุการณ์ที่ตรงกับ "${searchQuery}"
+          </div>
+        `;
+        return;
+      }
+
+      if (!filteredEvents.some(ev => ev.id === selectedEvent.id)) {
+        selectedEvent = filteredEvents[0];
+        updateSelectedEventView(false);
+      }
+
+      listEl.innerHTML = filteredEvents.map(ev => {
+        const isSelected = ev.id === selectedEvent.id;
+        return `
+          <div
+            data-event-id="${ev.id}"
+            class="event-card cursor-pointer p-3 rounded-xl border border-amber-500/20 bg-navy-900/65 hover:bg-navy-800/80 transition-all flex items-start gap-2.5 ${
+              isSelected ? 'active' : ''
+            }"
+          >
+            <div class="w-9 h-9 rounded-lg bg-navy-950/90 border border-amber-400/35 flex items-center justify-center text-base shrink-0 mt-0.5">
+              ${ev.icon}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-1 mb-0.5">
+                <span class="text-[10px] font-display text-amber-300/90">${ev.timeLabel}</span>
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-display bg-amber-500/15 text-amber-200 border border-amber-400/25 shrink-0">
+                  #${ev.order}
+                </span>
+              </div>
+              <div class="font-display font-semibold text-xs sm:text-sm text-amber-50 leading-snug">${ev.title}</div>
+              <div class="text-[11px] text-amber-200/70 truncate mt-0.5">📍 ${ev.location}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.event-card').forEach(card => {
+        card.addEventListener('click', () => {
+          stopAutoTour();
+          selectEventById(card.getAttribute('data-event-id'), true);
+        });
+      });
+    }
+
+    function selectEventById(id, flyCamera = true) {
+      const found = TIMELINE_EVENTS.find(ev => ev.id === id);
+      if (!found) return;
+      selectedEvent = found;
+      updateSelectedEventView(flyCamera);
+
+      document.querySelectorAll('.event-card').forEach(card => {
+        const active = card.getAttribute('data-event-id') === id;
+        card.classList.toggle('active', active);
+        if (active) {
+          card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      });
+
+      if (window.innerWidth < 768) {
+        document.getElementById('right-panel').classList.remove('translate-x-[115%]');
+      }
+    }
+
+    function updateSelectedEventView(flyCamera = true) {
+      const ev = selectedEvent;
+      renderEventDiorama3D(ev);
+
+      document.getElementById('detail-time-badge').textContent = ev.timeLabel;
+      document.getElementById('detail-era-badge').textContent = ev.eraName;
+      document.getElementById('detail-title').textContent = ev.title;
+      document.getElementById('detail-location-text').textContent = ev.location;
+      document.getElementById('detail-dhamma').textContent = ev.dhamma;
+      document.getElementById('detail-icon').textContent = ev.icon;
+      document.getElementById('detail-diorama-desc').textContent = ev.dioramaDesc;
+      document.getElementById('detail-story').textContent = ev.story;
+
+      document.getElementById('detail-points').innerHTML = ev.points.map(pt => `
+        <li class="flex items-start gap-2 p-2 rounded-lg bg-navy-950/60 border border-amber-500/15">
+          <span class="text-amber-400 mt-0.5">✦</span>
+          <span>${pt}</span>
+        </li>
+      `).join('');
+
+      document.getElementById('detail-people-chips').innerHTML = (ev.people || []).map(p => `
+        <a
+          href="Characters.html?search=${encodeURIComponent(p.charQuery)}"
+          class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 border border-amber-400/40 text-xs font-display text-amber-200 flex items-center gap-1 transition-all"
+        >
+          <span>🧘</span><span>${p.name}</span>
+        </a>
+      `).join('');
+
+      // Update Cross-Module Footer Links (Aligned with Map.html and Characters.html)
+      document.getElementById('btn-link-map').href = `Map.html?kingdom=${encodeURIComponent(ev.mapId || 'magadha')}`;
+      const firstPerson = (ev.people && ev.people[0]) ? ev.people[0].charQuery : '';
+      document.getElementById('btn-link-char').href = firstPerson
+        ? `Characters.html?search=${encodeURIComponent(firstPerson)}`
+        : 'Characters.html';
+
+      // Update Bottom Scrubber Slider
+      const overallIdx = TIMELINE_EVENTS.findIndex(item => item.id === ev.id);
+      const slider = document.getElementById('timeline-slider');
+      const sliderLabel = document.getElementById('slider-label');
+      if (slider && overallIdx !== -1) {
+        slider.value = overallIdx;
+        sliderLabel.textContent = `${overallIdx + 1} / ${TIMELINE_EVENTS.length}`;
+      }
+
+      if (viewMode === 'path') {
+        buildChronoPath3D();
+        if (flyCamera && pathNodePositions[ev.id]) {
+          const nodePos = pathNodePositions[ev.id];
+          desiredCamTarget.copy(nodePos);
+          desiredCamPos.set(nodePos.x + 2.8, nodePos.y + 3.2, nodePos.z + 5.8);
+          isCameraTransitioning = true;
+        }
+      }
+    }
+
+    function switch3DMode(mode) {
+      viewMode = mode;
+      const btnDiorama = document.getElementById('btn-mode-diorama');
+      const btnPath = document.getElementById('btn-mode-path');
+      const labelsContainer = document.getElementById('labels-3d-container');
+
+      if (mode === 'diorama') {
+        dioramaStageGroup.visible = true;
+        pathStageGroup.visible = false;
+        labelsContainer.innerHTML = '';
+        desiredCamPos.copy(DIORAMA_CAM_POS);
+        desiredCamTarget.copy(DIORAMA_CAM_TARGET);
+        isCameraTransitioning = true;
+
+        btnDiorama.className = 'px-2.5 py-1.5 rounded-lg text-xs font-display font-medium bg-amber-500/30 border border-amber-400 text-amber-100 transition-all';
+        btnPath.className = 'px-2.5 py-1.5 rounded-lg text-xs font-display font-medium text-amber-200/70 hover:text-amber-100 transition-all';
+      } else {
+        dioramaStageGroup.visible = false;
+        pathStageGroup.visible = true;
+        buildChronoPath3D();
+        const nodePos = pathNodePositions[selectedEvent.id] || new THREE.Vector3(0, 0, 0);
+        desiredCamTarget.copy(nodePos);
+        desiredCamPos.set(nodePos.x + 3.2, nodePos.y + 4.5, nodePos.z + 7.2);
+        isCameraTransitioning = true;
+
+        btnPath.className = 'px-2.5 py-1.5 rounded-lg text-xs font-display font-medium bg-amber-500/30 border border-amber-400 text-amber-100 transition-all';
+        btnDiorama.className = 'px-2.5 py-1.5 rounded-lg text-xs font-display font-medium text-amber-200/70 hover:text-amber-100 transition-all';
+      }
+    }
+
+    function startAutoTour() {
+      isPlayingTour = true;
+      document.getElementById('play-icon').textContent = '⏸';
+      document.getElementById('play-text').textContent = 'หยุดบรรยาย';
+
+      tourInterval = setInterval(() => {
+        if (!filteredEvents.length) return;
+        const idx = filteredEvents.findIndex(ev => ev.id === selectedEvent.id);
+        const nextIdx = (idx + 1) % filteredEvents.length;
+        selectEventById(filteredEvents[nextIdx].id, true);
+      }, 4800);
+    }
+
+    function stopAutoTour() {
+      if (!isPlayingTour) return;
+      isPlayingTour = false;
+      clearInterval(tourInterval);
+      tourInterval = null;
+      document.getElementById('play-icon').textContent = '▶';
+      document.getElementById('play-text').textContent = 'บรรยายอัตโนมัติ';
+    }
+
+    function bindEvents() {
+      document.getElementById('btn-toggle-left').addEventListener('click', () => {
+        document.getElementById('left-sidebar').classList.toggle('-translate-x-[115%]');
+      });
+
+      document.getElementById('btn-close-right').addEventListener('click', () => {
+        document.getElementById('right-panel').classList.add('translate-x-[115%]');
+      });
+
+      document.querySelectorAll('.era-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopAutoTour();
+          activeEra = btn.getAttribute('data-era');
+          document.querySelectorAll('.era-pill').forEach(b => {
+            b.classList.toggle('active', b.getAttribute('data-era') === activeEra);
+          });
+          applyFilterAndRenderList();
+        });
+      });
+
+      const searchInput = document.getElementById('search-input');
+      const btnClear = document.getElementById('btn-clear-search');
+      searchInput.addEventListener('input', (e) => {
+        stopAutoTour();
+        searchQuery = e.target.value;
+        btnClear.classList.toggle('hidden', !searchQuery);
+        applyFilterAndRenderList();
+      });
+      btnClear.addEventListener('click', () => {
+        searchQuery = '';
+        searchInput.value = '';
+        btnClear.classList.add('hidden');
+        applyFilterAndRenderList();
+      });
+
+      document.getElementById('btn-prev-event').addEventListener('click', () => {
+        stopAutoTour();
+        if (!filteredEvents.length) return;
+        const idx = filteredEvents.findIndex(ev => ev.id === selectedEvent.id);
+        const prevIdx = (idx - 1 + filteredEvents.length) % filteredEvents.length;
+        selectEventById(filteredEvents[prevIdx].id, true);
+      });
+
+      document.getElementById('btn-next-event').addEventListener('click', () => {
+        stopAutoTour();
+        if (!filteredEvents.length) return;
+        const idx = filteredEvents.findIndex(ev => ev.id === selectedEvent.id);
+        const nextIdx = (idx + 1) % filteredEvents.length;
+        selectEventById(filteredEvents[nextIdx].id, true);
+      });
+
+      document.getElementById('btn-mode-diorama').addEventListener('click', () => switch3DMode('diorama'));
+      document.getElementById('btn-mode-path').addEventListener('click', () => switch3DMode('path'));
+
+      document.getElementById('btn-play-tour').addEventListener('click', () => {
+        if (isPlayingTour) stopAutoTour();
+        else startAutoTour();
+      });
+
+      document.getElementById('timeline-slider').addEventListener('input', (e) => {
+        stopAutoTour();
+        const idx = parseInt(e.target.value, 10);
+        if (TIMELINE_EVENTS[idx]) {
+          selectEventById(TIMELINE_EVENTS[idx].id, true);
+        }
+      });
+
+      document.getElementById('btn-reset-cam').addEventListener('click', () => {
+        if (viewMode === 'diorama') {
+          desiredCamPos.copy(DIORAMA_CAM_POS);
+          desiredCamTarget.copy(DIORAMA_CAM_TARGET);
+        } else {
+          desiredCamPos.set(0, 18, 28);
+          desiredCamTarget.set(0, 1, 0);
+        }
+        isCameraTransitioning = true;
+      });
+
+      const btnRotate = document.getElementById('btn-toggle-rotate');
+      btnRotate.addEventListener('click', () => {
+        autoRotate = !autoRotate;
+        btnRotate.classList.toggle('bg-amber-500/25', autoRotate);
+        btnRotate.classList.toggle('opacity-50', !autoRotate);
+      });
+    }
+
+    function loadSyncedWhenData() {
+      try {
+        const raw = localStorage.getItem('BUDDHIST_SUITE_WHEN_V2');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            TIMELINE_EVENTS = parsed.map((item, idx) => {
+              const fallback = TIMELINE_EVENTS.find(e => e.id === item.id) || TIMELINE_EVENTS[idx] || {};
+              return {
+                ...fallback,
+                ...item,
+                points: Array.isArray(item.points) && item.points.length ? item.points : (fallback.points || [item.dhamma || '']),
+                people: Array.isArray(item.people) && item.people.length ? item.people : (fallback.people || [])
+              };
+            });
+            filteredEvents = [...TIMELINE_EVENTS];
+            selectedEvent = TIMELINE_EVENTS[1] || TIMELINE_EVENTS[0];
+          }
+        }
+      } catch (e) {
+        console.warn('Storage sync skipped:', e);
+      }
+    }
+
+    window.onload = function () {
+      loadSyncedWhenData();
+      initThree();
+      updateEraCounts();
+      bindEvents();
+
+      // Support URL query parameter deep linking (?event=ev13 or ?search=...)
+      const params = new URLSearchParams(window.location.search);
+      const qParam = params.get('search') || params.get('character');
+      const evParam = params.get('event');
+
+      if (qParam) {
+        searchQuery = qParam;
+        document.getElementById('search-input').value = qParam;
+        document.getElementById('btn-clear-search').classList.remove('hidden');
+      }
+
+      applyFilterAndRenderList();
+
+      if (evParam) {
+        selectEventById(evParam, false);
+      } else {
+        updateSelectedEventView(false);
+      }
+
+      animate();
+    };
+  </script>
+</body>
+</html>

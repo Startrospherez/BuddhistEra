@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Admin Controller — ระบบจัดการตารางข้อมูลสื่อพุทธประวัติ 3D (Where • Who • When)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Charm:wght@400;700&family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Sarabun', 'Prompt', 'sans-serif'],
+            display: ['Prompt', 'sans-serif'],
+            serifThai: ['Charm', 'serif'],
+          },
+          colors: {
+            navy: {
+              950: '#050b14',
+              900: '#0a1424',
+              800: '#102038',
+              700: '#182f50',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background-color: #050b14;
+      color: #f5ebd6;
+      font-family: 'Sarabun', sans-serif;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(10, 20, 36, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(217, 158, 56, 0.45);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(235, 185, 92, 0.85);
+    }
+
+    .ancient-panel {
+      background: linear-gradient(160deg, rgba(12, 22, 38, 0.94) 0%, rgba(7, 13, 24, 0.98) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(228, 175, 82, 0.28);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 223, 148, 0.16);
+    }
+
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #fff3d1 0%, #f3c668 48%, #d4902a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.35), rgba(180, 83, 9, 0.55));
+      border-color: #fbbf24;
+      color: #fef3c7;
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.25);
+    }
+
+    .admin-table th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #0a1424;
+      border-bottom: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .admin-row {
+      transition: background-color 0.15s ease;
+    }
+    .admin-row:hover {
+      background-color: rgba(245, 158, 11, 0.1);
+    }
+
+    .inline-edit-cell:focus {
+      outline: 2px solid #fbbf24;
+      background-color: rgba(15, 23, 42, 0.95);
+      border-radius: 6px;
+      padding: 2px 6px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP HEADER BAR -->
+  <header class="w-full px-3 pt-3 pb-2.5 md:px-5 border-b border-amber-500/20 bg-navy-950/90 sticky top-0 z-30 flex flex-wrap items-start justify-between gap-2">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400/30 to-amber-700/40 border border-amber-400/60 flex items-center justify-center text-xl shadow-lg">
+        🛠️
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-display font-semibold bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
+            ADMIN CONTROLLER • ระบบหลังบ้าน
+          </span>
+          <span id="sync-status-badge" class="text-[11px] text-amber-200/75 hidden sm:inline">
+            พร้อมแก้ไขข้อมูลทั้ง ๓ โมดูล (Where • Who • When)
+          </span>
+        </div>
+        <h1 class="font-display font-bold text-base sm:text-lg md:text-xl gold-gradient-text leading-tight">
+          ตารางจัดการฐานข้อมูลสื่อพุทธประวัติ 3D (Data Table Studio)
+        </h1>
+      </div>
+    </div>
+
+    <!-- Unified Main Suite Navigation (Pixel-locked top-right across all 5 pages) -->
+    <nav id="suite-main-nav" class="ancient-panel px-1.5 py-1.5 rounded-xl flex items-center gap-1 text-xs font-display shrink-0 ml-auto">
+      <a href="Hub.html" title="หน้าสารบัญกลาง (Hub)" class="px-2.5 py-1.5 rounded-lg border border-transparent text-amber-200/80 hover:text-white hover:bg-amber-500/20 transition-all flex items-center gap-1.5 whitespace-nowrap">
+        <span>🏠</span><span class="hidden lg:inline">สารบัญ</span>
+      </a>
+      <a href="Map.html" title="Where: แผนที่ 16 แคว้น" class="px-2.5 py-1.5 rounded-lg border border-transparent text-amber-200/80 hover:text-white hover:bg-amber-500/20 transition-all flex items-center gap-1.5 whitespace-nowrap">
+        <span>🗺️</span><span class="hidden lg:inline">Where</span>
+      </a>
+      <a href="Characters.html" title="Who: บุคคลสำคัญ" class="px-2.5 py-1.5 rounded-lg border border-transparent text-amber-200/80 hover:text-white hover:bg-amber-500/20 transition-all flex items-center gap-1.5 whitespace-nowrap">
+        <span>🧘</span><span class="hidden lg:inline">Who</span>
+      </a>
+      <a href="Timeline.html" title="When: พุทธประวัติ" class="px-2.5 py-1.5 rounded-lg border border-transparent text-amber-200/80 hover:text-white hover:bg-amber-500/20 transition-all flex items-center gap-1.5 whitespace-nowrap">
+        <span>⏳</span><span class="hidden lg:inline">When</span>
+      </a>
+      <div class="w-px h-4 bg-amber-500/25 mx-0.5 shrink-0"></div>
+      <span title="ระบบจัดการข้อมูล (Admin)" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/25 border border-emerald-400/50 text-emerald-100 font-semibold flex items-center gap-1.5 whitespace-nowrap">
+        <span>🛠️</span><span class="hidden lg:inline">Admin</span>
+      </span>
+    </nav>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 w-full max-w-[1440px] mx-auto px-3 sm:px-6 py-4 flex flex-col gap-4">
+
+    <!-- TOP ACTION BAR: Module Tabs + Import/Export Buttons -->
+    <section class="ancient-panel rounded-2xl p-3 sm:p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+      <!-- 4 Tabs: Where / Who / When / Architecture Guide -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button data-tab="where" class="tab-btn active px-3.5 py-2 rounded-xl border border-amber-500/30 bg-navy-900/80 text-xs sm:text-sm font-display font-medium text-amber-100 flex items-center gap-2 transition">
+          <span>🗺️</span>
+          <span>๑. ตารางแคว้น (Where)</span>
+          <span id="badge-cnt-where" class="px-2 py-0.5 rounded-full text-[10px] bg-amber-500/25 border border-amber-400/40">17</span>
+        </button>
+
+        <button data-tab="who" class="tab-btn px-3.5 py-2 rounded-xl border border-amber-500/30 bg-navy-900/80 text-xs sm:text-sm font-display font-medium text-amber-100 flex items-center gap-2 transition">
+          <span>🧘</span>
+          <span>๒. ตารางบุคคล (Who)</span>
+          <span id="badge-cnt-who" class="px-2 py-0.5 rounded-full text-[10px] bg-amber-500/25 border border-amber-400/40">20</span>
+        </button>
+
+        <button data-tab="when" class="tab-btn px-3.5 py-2 rounded-xl border border-amber-500/30 bg-navy-900/80 text-xs sm:text-sm font-display font-medium text-amber-100 flex items-center gap-2 transition">
+          <span>⏳</span>
+          <span>๓. ตารางเหตุการณ์ (When)</span>
+          <span id="badge-cnt-when" class="px-2 py-0.5 rounded-full text-[10px] bg-amber-500/25 border border-amber-400/40">16</span>
+        </button>
+
+        <button data-tab="guide" class="tab-btn px-3.5 py-2 rounded-xl border border-emerald-500/35 bg-emerald-950/40 text-xs sm:text-sm font-display font-medium text-emerald-200 flex items-center gap-2 transition">
+          <span>💡</span>
+          <span>แนวทางวางระบบหลังบ้าน & วิธีใช้งาน</span>
+        </button>
+      </div>
+
+      <!-- Right Tools: Load HTML/JSON, Export JS/CSV/Copy -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Direct HTML / JSON Loader -->
+        <label class="px-3 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 border border-amber-400/40 text-xs font-display text-amber-200 cursor-pointer transition flex items-center gap-1.5" title="เลือกไฟล์ HTML ของแต่ละบทเรียน (เช่น Characters.html) เพื่อดึงข้อมูลทั้งหมดมาแก้ไขในตาราง">
+          <span>📂 ดึงข้อมูลจากไฟล์ .HTML / .JSON</span>
+          <input type="file" id="file-import-input" accept=".html,.json,.js" class="hidden" />
+        </label>
+
+        <button id="btn-export-csv" class="px-3 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 border border-amber-500/30 text-xs font-display text-amber-200 transition flex items-center gap-1.5" title="ส่งออกตารางปัจจุบันเป็นไฟล์ CSV สำหรับเปิดใน Excel หรือนำเข้า Google Sheets">
+          <span>📊 ส่งออก Excel (.CSV)</span>
+        </button>
+
+        <button id="btn-copy-code" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-xs font-display text-amber-100 transition flex items-center gap-1.5">
+          <span>📋 คัดลอกโค้ดข้อมูล</span>
+        </button>
+
+        <button id="btn-download-patched" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-navy-950 font-display font-semibold text-xs transition flex items-center gap-1.5 shadow-lg">
+          <span>💾 บันทึกไฟล์ข้อมูล (.JS / .HTML)</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- TABLE CONTROLS & SEARCH BAR (Shown on Where / Who / When tabs) -->
+    <section id="table-toolbar" class="ancient-panel rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+        <div class="relative flex-1 max-w-md">
+          <svg class="w-4 h-4 text-amber-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+          <input
+            id="admin-search"
+            type="text"
+            placeholder="ค้นหาในตาราง (เช่น ชื่อแคว้น, ชื่อพระเถระ, เอตทัคคะ, พรรษา, สถานที่)..."
+            class="w-full pl-9 pr-8 py-2 rounded-xl bg-navy-900/90 border border-amber-500/30 focus:border-amber-400 text-xs sm:text-sm text-amber-50 placeholder-amber-200/40 focus:outline-none"
+          />
+        </div>
+
+        <!-- Dynamic Sub-Category Filter -->
+        <select id="admin-subfilter" class="px-3 py-2 rounded-xl bg-navy-900/90 border border-amber-500/30 text-xs sm:text-sm font-display text-amber-100 focus:outline-none focus:border-amber-400">
+          <option value="all">ทุกหมวดหมู่ย่อย</option>
+        </select>
+
+        <span class="text-[11px] text-amber-200/70 hidden xl:inline">
+          💡 <strong>คลิกที่ช่องข้อความในตาราง</strong> เพื่อพิมพ์แก้ได้ทันทีเหมือน Excel หรือกดปุ่ม <strong>“✏️ แก้ไขละเอียด”</strong>
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-reset-master" class="px-3 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-400/30 text-rose-200 font-display text-xs transition" title="ล้างข้อมูลที่แก้ไขในเบราว์เซอร์กลับสู่ค่าเริ่มต้น">
+          ↺ คืนค่าเริ่มต้น
+        </button>
+        <button id="btn-add-row" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-navy-950 font-display font-semibold text-xs sm:text-sm transition flex items-center gap-1.5 shadow-md">
+          <span>＋</span><span id="add-btn-label">เพิ่มรายการใหม่</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- DATA TABLE SECTION -->
+    <section id="table-container-section" class="ancient-panel rounded-2xl overflow-hidden flex-1 flex flex-col min-h-[460px]">
+      <div class="overflow-x-auto flex-1">
+        <table class="admin-table w-full text-left border-collapse">
+          <thead id="table-head" class="text-xs font-display text-amber-300 uppercase tracking-wider">
+            <!-- Injected by JS -->
+          </thead>
+          <tbody id="table-body" class="divide-y divide-amber-500/15 text-xs sm:text-sm">
+            <!-- Injected by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Table Footer Summary -->
+      <div class="px-4 py-2.5 bg-navy-950/80 border-t border-amber-500/20 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200/75">
+        <div id="table-footer-status">กำลังแสดงข้อมูลในตาราง</div>
+        <div id="loaded-file-indicator" class="text-emerald-300 font-display">
+          โหมดข้อมูลตั้งต้น (สามารถกด "📂 ดึงข้อมูลจากไฟล์ .HTML" เพื่อโหลดข้อมูลทั้งหมดจากไฟล์จริงได้)
+        </div>
+      </div>
+    </section>
+
+    <!-- ARCHITECTURE & WORKFLOW GUIDE SECTION (Hidden unless 'guide' tab is active) -->
+    <section id="guide-section" class="hidden space-y-4">
+      <div class="ancient-panel rounded-2xl p-6 space-y-5">
+        <div class="border-b border-amber-500/20 pb-4">
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-display bg-amber-500/20 border border-amber-400/40 text-amber-300">
+            คำแนะนำเชิงสถาปัตยกรรมสำหรับงานสื่อธรรมะ
+          </span>
+          <h2 class="font-display font-bold text-xl sm:text-2xl gold-gradient-text mt-1">
+            ทำระบบหลังบ้านเป็น “ตารางข้อมูล” เวิร์คไหม? และมีกี่แนวทางให้เลือก?
+          </h2>
+          <p class="text-xs sm:text-sm text-amber-100/85 mt-1 leading-relaxed">
+            คำตอบคือ <strong>“เวิร์คมากที่สุดครับ”</strong> เพราะข้อมูลทั้ง 16 แคว้น, 156 บุคคลสำคัญ และ 36 เหตุการณ์ ล้วนเป็นข้อมูลเชิงโครงสร้าง (Structured Data) การจัดการผ่านตารางจะช่วยให้เห็นภาพรวมทั้งหมด ตรวจทานคำศัพท์บาลีได้ง่าย และค้นหาจุดที่ต้องการแก้ได้ภายในไม่กี่วินาที โดยสามารถเลือกวางระบบได้ <strong>3 แนวทาง</strong> ตามลักษณะการใช้งานของหลวงพี่ดังนี้ครับ:
+          </p>
+        </div>
+
+        <!-- 3 Architectural Approaches Comparison -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <!-- Approach 1 -->
+          <div class="p-5 rounded-2xl bg-navy-900/85 border-2 border-amber-400/60 flex flex-col justify-between space-y-4">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-display font-semibold bg-amber-400 text-navy-950">
+                  แนวทางที่ ๑ • แนะนำสำหรับออฟไลน์
+                </span>
+                <span class="text-lg">💻</span>
+              </div>
+              <h3 class="font-display font-bold text-base sm:text-lg text-amber-200">
+                แก้ไขผ่านหน้า `admin.html` นี้ แล้วกดบันทึกไฟล์ทับทันที
+              </h3>
+              <p class="text-xs text-amber-100/85 leading-relaxed">
+                ไม่ต้องพึ่งอินเทอร์เน็ตหรือเซิร์ฟเวอร์ใดๆ เวลาหลวงพี่ต้องการแก้คำผิดหรือเพิ่มข้อมูล:
+              </p>
+              <ol class="text-xs text-amber-200/90 space-y-1.5 list-decimal pl-4">
+                <li>เปิดหน้า <code>Admin.html</code> นี้ขึ้นมา</li>
+                <li>กดปุ่ม <strong>“📂 ดึงข้อมูลจากไฟล์ .HTML”</strong> แล้วเลือกไฟล์ที่ต้องการแก้ (เช่น <code>Characters.html</code>)</li>
+                <li>คลิกพิมพ์แก้ไขในตาราง หรือกดเพิ่มแถวใหม่</li>
+                <li>กดปุ่ม <strong>“💾 บันทึกไฟล์ข้อมูล”</strong> ระบบจะสร้างไฟล์ <code>Characters.html</code> ฉบับอัปเดตใหม่ให้ดาวน์โหลดไปวางทับไฟล์เดิมทันที!</li>
+              </ol>
+            </div>
+            <div class="p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/30 text-[11px] text-amber-200">
+              ✅ <strong>ข้อดี:</strong> ทำงานในเครื่องได้ 100% ไฟล์ยังเป็นไฟล์เดี่ยวเหมือนสไลด์ พกใส่แฟลชไดรฟ์ไปสอนที่ไหนก็ได้
+            </div>
+          </div>
+
+          <!-- Approach 2 -->
+          <div class="p-5 rounded-2xl bg-navy-900/75 border border-amber-500/30 flex flex-col justify-between space-y-4">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-display font-semibold bg-emerald-500/25 border border-emerald-400/40 text-emerald-300">
+                  แนวทางที่ ๒ • แยกไฟล์ถังข้อมูลกลาง
+                </span>
+                <span class="text-lg">🗂️</span>
+              </div>
+              <h3 class="font-display font-bold text-base sm:text-lg text-amber-200">
+                แยกไฟล์ข้อมูลกลาง 1 ไฟล์ (`buddhist_data.js`)
+              </h3>
+              <p class="text-xs text-amber-100/85 leading-relaxed">
+                แยกเฉพาะก้อนข้อมูลของทั้ง 3 บทเรียนออกมาเป็นไฟล์ชื่อ <code>buddhist_data.js</code> วางไว้ในโฟลเดอร์เดียวกัน:
+              </p>
+              <ul class="text-xs text-amber-200/90 space-y-1.5 list-disc pl-4">
+                <li>หน้า 3D ทั้ง 4 หน้า (สารบัญ, แผนที่, บุคคล, เส้นเวลา) จะดึงข้อมูลจากไฟล์ <code>buddhist_data.js</code> ที่เดียว</li>
+                <li>เมื่อแก้ข้อมูลในหน้า <code>admin.html</code> แล้วกดดาวน์โหลด <code>buddhist_data.js</code> ไปวางทับ ข้อมูลในทุกหน้า (รวมถึงระบบค้นหากลางในหน้าสารบัญ) จะอัปเดตตรงกันทั้งหมด</li>
+              </ul>
+            </div>
+            <div class="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-[11px] text-emerald-200">
+              ✅ <strong>ข้อดี:</strong> แก้จุดเดียว อัปเดตครบทุกหน้า ไม่ต้องตามแก้ทีละไฟล์
+            </div>
+          </div>
+
+          <!-- Approach 3 -->
+          <div class="p-5 rounded-2xl bg-navy-900/75 border border-amber-500/30 flex flex-col justify-between space-y-4">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-display font-semibold bg-sky-500/25 border border-sky-400/40 text-sky-300">
+                  แนวทางที่ ๓ • ออนไลน์ / ทำเป็นทีม
+                </span>
+                <span class="text-lg">☁️</span>
+              </div>
+              <h3 class="font-display font-bold text-base sm:text-lg text-amber-200">
+                เชื่อม Google Sheets หรือ ระบบบันทึกข้อมูลออนไลน์
+              </h3>
+              <p class="text-xs text-amber-100/85 leading-relaxed">
+                เหมาะสำหรับกรณีที่หลวงพี่มีทีมงานช่วยกันคีย์ข้อมูล หรือนำเว็บขึ้นออนไลน์ให้ผู้เรียนเข้าชม:
+              </p>
+              <ul class="text-xs text-amber-200/90 space-y-1.5 list-disc pl-4">
+                <li><strong>แบบ Google Sheets:</strong> กดปุ่ม <em>“📊 ส่งออก Excel (.CSV)”</em> จากหน้านี้ไปเปิดใน Google Sheets พอพิมพ์แก้ใน Sheets เสร็จ หน้าเว็บ 3D จะดึงข้อมูลล่าสุดมาแสดงอัตโนมัติ</li>
+                <li><strong>แบบบันทึกข้อมูลออนไลน์ (Cloud Storage):</strong> แก้ไขในหน้า Admin ปุ๊บ ข้อมูลจะซิงก์ไปยังทุกอุปกรณ์ทันทีโดยไม่ต้องส่งไฟล์ใหม่</li>
+              </ul>
+            </div>
+            <div class="p-2.5 rounded-xl bg-sky-500/15 border border-sky-400/30 text-[11px] text-sky-200">
+              ✅ <strong>ข้อดี:</strong> ทำงานร่วมกันหลายรูป/หลายคนได้สะดวก แก้ปุ๊บเห็นผลทันทีบนทุกเครื่อง
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- DETAILED EDIT / ADD MODAL -->
+  <div id="edit-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-5">
+    <div class="ancient-panel max-w-2xl w-full rounded-2xl border border-amber-400/50 overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="px-5 py-4 border-b border-amber-500/25 bg-navy-950/90 flex items-center justify-between">
+        <div>
+          <span id="modal-module-tag" class="px-2.5 py-0.5 rounded-full text-[10px] font-display bg-amber-500/20 border border-amber-400/40 text-amber-300">
+            แก้ไขข้อมูล
+          </span>
+          <h3 id="modal-title" class="font-display font-bold text-lg gold-gradient-text mt-0.5">
+            แก้ไขรายละเอียดรายการ
+          </h3>
+        </div>
+        <button id="btn-close-modal" class="p-1.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-300 hover:text-white">
+          ✕
+        </button>
+      </div>
+
+      <!-- Dynamic Form Fields Container -->
+      <form id="modal-form" class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm flex-1"></form>
+
+      <div class="px-5 py-3.5 border-t border-amber-500/25 bg-navy-950/90 flex items-center justify-between gap-3">
+        <button type="button" id="btn-delete-item" class="px-3.5 py-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-rose-200 font-display text-xs transition">
+          🗑️ ลบรายการนี้
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-cancel-modal" class="px-4 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 border border-amber-500/30 text-amber-200 font-display text-xs transition">
+            ยกเลิก
+          </button>
+          <button type="submit" form="modal-form" class="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-navy-950 font-display font-semibold text-xs sm:text-sm transition shadow-lg">
+            ✔️ บันทึกการแก้ไขลงตาราง
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SAVE / EXPORT MODAL -->
+  <div id="export-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="ancient-panel max-w-xl w-full rounded-2xl p-6 space-y-4 border border-amber-400/50">
+      <div class="flex items-center justify-between border-b border-amber-500/20 pb-3">
+        <h3 class="font-display font-bold text-lg gold-gradient-text flex items-center gap-2">
+          <span>💾</span> เลือกรูปแบบการบันทึกและนำไปใช้
+        </h3>
+        <button id="btn-close-export" class="p-1.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-300 hover:text-white">
+          ✕
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm text-amber-100/90">
+        <!-- Option 1: Direct Patched HTML (if user loaded an HTML file) -->
+        <div class="p-4 rounded-xl bg-navy-900/90 border border-amber-400/40 space-y-2">
+          <div class="font-display font-semibold text-amber-300 flex items-center justify-between">
+            <span>๑. บันทึกทับเป็นไฟล์ .HTML ฉบับพร้อมใช้งานทันที</span>
+            <span id="patched-html-status" class="text-[11px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-200">แนะนำ</span>
+          </div>
+          <p class="text-xs text-amber-200/75 leading-relaxed">
+            หากหลวงพี่กดปุ่ม <strong>“📂 ดึงข้อมูลจากไฟล์ .HTML”</strong> เข้ามาก่อน ระบบจะนำข้อมูลที่แก้ไขแล้วใส่กลับเข้าไปในไฟล์ <code>.html</code> เดิมให้ทันทีโดยไม่ต้องแก้โค้ดเอง
+          </p>
+          <button id="btn-do-download-html" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-navy-950 font-display font-semibold text-xs sm:text-sm transition shadow">
+            📥 ดาวน์โหลดไฟล์ .HTML ที่อัปเดตข้อมูลแล้ว
+          </button>
+        </div>
+
+        <!-- Option 2: Master JS Data File -->
+        <div class="p-4 rounded-xl bg-navy-900/80 border border-amber-500/25 space-y-2">
+          <div class="font-display font-semibold text-emerald-300">
+            ๒. ดาวน์โหลดไฟล์ฐานข้อมูลกลาง (<code>buddhist_data.js</code> / <code>.json</code>)
+          </div>
+          <p class="text-xs text-amber-200/75 leading-relaxed">
+            บันทึกข้อมูลทั้ง 3 โมดูล (Where • Who • When) เก็บไว้เป็นไฟล์ฐานข้อมูลกลาง สำหรับสำรองข้อมูลหรือเชื่อมเข้ากับทุกหน้า
+          </p>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-do-download-js" class="py-2 px-3 rounded-xl bg-emerald-600/30 hover:bg-emerald-600/45 border border-emerald-400/50 text-emerald-100 font-display text-xs transition">
+              📦 ดาวน์โหลด buddhist_data.js
+            </button>
+            <button id="btn-do-download-json" class="py-2 px-3 rounded-xl bg-navy-800 hover:bg-navy-700 border border-amber-500/30 text-amber-200 font-display text-xs transition">
+              📄 ดาวน์โหลด .JSON (สำรองข้อมูล)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden ancient-panel px-4 py-3 rounded-2xl border border-amber-400 text-xs sm:text-sm font-display text-amber-100 shadow-2xl items-center gap-2.5">
+    <span id="toast-icon">✅</span>
+    <span id="toast-msg">บันทึกข้อมูลเรียบร้อยแล้ว</span>
+  </div>
+
+  <script>
+    const MASTER_STORAGE_KEYS = {
+      where: 'BUDDHIST_SUITE_WHERE_V2',
+      who: 'BUDDHIST_SUITE_WHO_V2',
+      when: 'BUDDHIST_SUITE_WHEN_V2',
+      legacyWho: 'buddhist_3d_characters_custom_v1'
+    };
+
+    /***************************************************************************
+     * 1. INITIAL MASTER DATASETS (WHERE • WHO • WHEN)
+     *    + Supports loading full 156 Characters / 36 Events / 17 Kingdoms directly
+     *      from the user's HTML files & syncing via localStorage!
+     ***************************************************************************/
+    let DB = {
+      where: [
+        { id: 'anga', order: 1, nameThai: 'อังคะ', namePali: 'Aṅga (Anga)', capital: 'จัมปา (Campā)', region: 'มัชฌิมชนบท', government: 'ราชาธิปไตย', modernLocation: 'เมืองภคัลปุระ รัฐพิหาร', coords: { x: 12.6, z: -2.4 }, summary: 'ตั้งอยู่ทางทิศตะวันออกของแคว้นมคธ มีสระโบกขรณีคัคคราอันเลื่องชื่อที่พระพุทธองค์เสด็จมาประทับและแสดงธรรมหลายครั้ง', figuresCount: 3 },
+        { id: 'magadha', order: 2, nameThai: 'มคธ', namePali: 'Magadha', capital: 'ราชคฤห์ (Rājagaha)', region: 'มัชฌิมชนบท', government: 'ราชาธิปไตย', modernLocation: 'เมืองราชคีร์ และปัตนะ รัฐพิหาร', coords: { x: 9.0, z: -2.0 }, summary: 'มหาอำนาจทางการเมืองและศูนย์กลางการเผยแผ่พระพุทธศาสนา มีวัดเวฬุวันเป็นวัดแห่งแรก พุทธคยา และเขาคิชฌกูฏ', figuresCount: 6 },
+        { id: 'kasi', order: 3, nameThai: 'กาสี', namePali: 'Kāsī (Kasi)', capital: 'พาราณสี (Bārāṇasī)', region: 'มัชฌิมชนบท', government: 'ราชาธิปไตย', modernLocation: 'เมืองพาราณสี รัฐอุตตรประเทศ', coords: { x: 4.8, z: -2.9 }, summary: 'เป็นที่ตั้งของป่าอิสิปตนมฤคทายวัน สถานที่แสดงปฐมเทศนา ธัมมจักกัปปวัตตนสูตร โปรดปัญจวัคคีย์', figuresCount: 2 },
+        { id: 'kosala', order: 4, nameThai: 'โกศล', namePali: 'Kosala', capital: 'สาวัตถี (Sāvatthī)', region: 'มัชฌิมชนบท', government: 'ราชาธิปไตย', modernLocation: 'เมืองศราวัสตี รัฐอุตตรประเทศ', coords: { x: 2.8, z: -6.8 }, summary: 'เมืองที่พระพุทธองค์ประทับจำพรรษานานที่สุดถึง ๒๕ พรรษา (ณ วัดเชตวัน ๑๙ พรรษา และวัดบุพพาราม ๖ พรรษา)', figuresCount: 6 },
+        { id: 'vajji', order: 5, nameThai: 'วัชชี', namePali: 'Vajjī (Vajji)', capital: 'เวสาลี (Vesālī)', region: 'มัชฌิมชนบท', government: 'สามัคคีธรรม (ลิจฉวี)', modernLocation: 'เมืองไวศาลี รัฐพิหาร', coords: { x: 9.2, z: -5.2 }, summary: 'ปกครองด้วยอปริหานิยธรรม ๗ เป็นที่ตั้งกูฏาคารศาลา ป่ามหาวัน จุดกำเนิดภิกษุณีสงฆ์ และปาวาลเจดีย์', figuresCount: 4 },
+        { id: 'malla', order: 6, nameThai: 'มัลละ', namePali: 'Malla', capital: 'กุสินารา และ ปาวา', region: 'มัชฌิมชนบท', government: 'สามัคคีธรรม', modernLocation: 'เมืองกุศีนคร รัฐอุตตรประเทศ', coords: { x: 6.8, z: -6.4 }, summary: 'ที่ตั้งสาลวโนทยาน เมืองกุสินารา สถานที่เสด็จดับขันธปรินิพพาน และมกุฏพันธนเจดีย์', figuresCount: 5 },
+        { id: 'ceti', order: 7, nameThai: 'เจตี', namePali: 'Ceti (Chedi)', capital: 'โสตถิวดีนคร', region: 'มัชฌิมชนบท', government: 'ราชาธิปไตย', modernLocation: 'แถบพุฒฑลขัณฑ์ รัฐมัธยประเทศ', coords: { x: 0.4, z: 0.3 }, summary: 'ตั้งอยู่ทางใต้ของแม่น้ำยมุนา มีปาจีนวังสมฤคทายวันที่พระอนุรุทธะตรึกมหาปุริสวิตก', figuresCount: 2 },
+        { id: 'vamsa', order: 8, nameThai: 'วังสะ', namePali: 'Vaṃsa (Vatsa)', capital: 'โกสัมพี (Kosambī)', region: 'มัชฌิมชนบท', government: 'ราชาธิปไตย', modernLocation: 'ใกล้เมืองประยาคราช รัฐอุตตรประเทศ', coords: { x: 1.5, z: -2.8 }, summary: 'มีวัดสำคัญ ๓ วัดคือ โฆสิตาราม กุกกุฏาราม ปาวาริการาม และป่าปาลิไลยกะ', figuresCount: 4 },
+        { id: 'kuru', order: 9, nameThai: 'กุรุ', namePali: 'Kuru', capital: 'อินทปัตถ์ (Indapatta)', region: 'อุตตรปถะ', government: 'ราชาธิปไตย', modernLocation: 'กรุงนิวเดลี และรัฐหรยาณา', coords: { x: -4.2, z: -6.8 }, summary: 'ชาวเมืองมีปัญญาลึกซึ้ง เป็นสถานที่ทรงแสดงมหาสติปัฏฐานสูตร และมหานิทานสูตร', figuresCount: 2 },
+        { id: 'pancala', order: 10, nameThai: 'ปัญจาละ', namePali: 'Pañcāla', capital: 'อหิจฉัตระ / กัมปิลละ', region: 'อุตตรปถะ', government: 'ราชาธิปไตย', modernLocation: 'แถบโรหิลขัณฑ์ รัฐอุตตรประเทศ', coords: { x: -1.1, z: -6.2 }, summary: 'แบ่งเป็นปัญจาละเหนือและปัญจาละใต้ เชื่อมต่อระหว่างแคว้นโกศลและกุรุ', figuresCount: 2 },
+        { id: 'maccha', order: 11, nameThai: 'มัจฉะ', namePali: 'Maccha (Matsya)', capital: 'วิราฏนคร', region: 'ทักษิณาปถะและตะวันตก', government: 'ราชาธิปไตย', modernLocation: 'เมืองไชปุระ รัฐราชสถาน', coords: { x: -6.4, z: -3.2 }, summary: 'ตั้งอยู่ทางใต้ของแคว้นกุรุ ปรากฏในชนบทปริยายสูตรคู่กับแคว้นสุรเสนะ', figuresCount: 1 },
+        { id: 'surasena', order: 12, nameThai: 'สุรเสนะ', namePali: 'Surasena', capital: 'มถุรา (Madhurā)', region: 'อุตตรปถะ', government: 'ราชาธิปไตย', modernLocation: 'เมืองมถุรา รัฐอุตตรประเทศ', coords: { x: -3.6, z: -3.5 }, summary: 'ตั้งอยู่ริมแม่น้ำยมุนา พระมหากัจจายนเถระได้แสดงมธุรสูตรโปรดพระเจ้าอวันตีบุตร', figuresCount: 2 },
+        { id: 'assaka', order: 13, nameThai: 'อัสสกะ', namePali: 'Assaka', capital: 'โปตละ (Potali)', region: 'ทักษิณาปถะและตะวันตก', government: 'ราชาธิปไตย', modernLocation: 'ลุ่มแม่น้ำโคทาวรี รัฐมหาราษฏระ', coords: { x: -1.5, z: 8.2 }, summary: 'ตั้งอยู่ริมฝั่งแม่น้ำโคทาวรี จุดกำเนิดคณะศิษย์พราหมณ์พาวรี ๑๖ ท่านผู้ทูลถามโสฬสปัญหา', figuresCount: 2 },
+        { id: 'avanti', order: 14, nameThai: 'อวันตี', namePali: 'Avantī', capital: 'อุชเชนี (Ujjenī)', region: 'ทักษิณาปถะและตะวันตก', government: 'ราชาธิปไตย', modernLocation: 'เมืองอุจเจน รัฐมัธยประเทศ', coords: { x: -5.5, z: 2.5 }, summary: 'ศูนย์กลางสำคัญทางตะวันตกเฉียงใต้ มีพระมหากัจจายนเถระและพระโสณกุฏิกัณณะเป็นกำลังหลัก', figuresCount: 3 },
+        { id: 'gandhara', order: 15, nameThai: 'คันธาระ', namePali: 'Gandhāra', capital: 'ตักกสิลา (Takkasilā)', region: 'อุตตรปถะ', government: 'ราชาธิปไตย', modernLocation: 'เมืองตักศิลา ประเทศปากีสถาน', coords: { x: -12.0, z: -11.0 }, summary: 'ศูนย์กลางการศึกษาศิลปวิทยา ๑๘ ประการ ณ เมืองตักกสิลา ปกครองโดยพระเจ้าปุกกุสาติ', figuresCount: 2 },
+        { id: 'kamboja', order: 16, nameThai: 'กัมโพชะ', namePali: 'Kamboja', capital: 'ทวารกะ / ราชปุระ', region: 'อุตตรปถะ', government: 'ราชาธิปไตย', modernLocation: 'แคชเมียร์และอัฟกานิสถาน', coords: { x: -13.6, z: -14.4 }, summary: 'แคว้นทางเหนือสุดของชมพูทวีป มีชื่อเสียงเรื่องม้าอาชาไนย ปรากฏในอัสสลายนสูตร', figuresCount: 2 },
+        { id: 'sakya', order: 0, isSpecial: true, nameThai: 'กบิลพัสดุ์ (แคว้นสักกะ)', namePali: 'Kapilavatthu (Sakya)', capital: 'กบิลพัสดุ์', region: 'มัชฌิมชนบท', government: 'ศากยวงศ์', modernLocation: 'ติเลาราโกฏ เนปาล และปิปราหวะ', coords: { x: 5.4, z: -8.8 }, summary: 'ปิตุภูมิของเจ้าชายสิทธัตถะ มีสวนลุมพินีวันเป็นสถานที่ประสูติ และวัดนิโครธาราม', figuresCount: 5 }
+      ],
+
+      who: [
+        { id: 'b01', name: '๑. พระอัญญาโกณฑัญญเถระ', pali: 'Aññāsi Koṇḍañña', badge: 'ภิกษุเอตทัคคะ (๑ ใน ๔๑)', kingdom: 'แคว้นสักกะ / แคว้นกาสี', etadagga: 'เอตทัคคะผู้เลิศทางรัตตัญญู (ผู้รู้ราตรีนาน / บวชก่อนใคร)', icon: '☸️', prop: 'wheel', posture: 'meditate', bio: 'หัวหน้าคณะปัญจวัคคีย์ ได้ฟังปฐมเทศนา ธัมมจักกัปปวัตตนสูตร จนดวงตาเห็นธรรมเป็นพระอริยบุคคลองค์แรกในพระพุทธศาสนา' },
+        { id: 'b02', name: '๒. พระสารีบุตรเถระ (อุปติสสะ)', pali: 'Sāriputta Thera', badge: 'ภิกษุเอตทัคคะ (๑ ใน ๔๑)', kingdom: 'แคว้นมคธ (บ้านนาลันทา)', etadagga: 'อัครสาวกเบื้องขวา • เอตทัคคะผู้เลิศทางมีปัญญามาก', icon: '📜', prop: 'scroll', posture: 'meditate', bio: 'บุตรนางสารีพราหมณี ได้ดวงตาเห็นธรรมเมื่อฟังคาถา "เย ธัมมา เหตุปปภวา..." จากพระอัสสชิเถระ ได้รับยกย่องเป็นธรรมเสนาบดี' },
+        { id: 'b03', name: '๓. พระมหาโมคคัลลานเถระ (โกลิตะ)', pali: 'Mahāmoggallāna Thera', badge: 'ภิกษุเอตทัคคะ (๑ ใน ๔๑)', kingdom: 'แคว้นมคธ (โกลิตคาม)', etadagga: 'อัครสาวกเบื้องซ้าย • เอตทัคคะผู้เลิศทางมีฤทธิ์มาก', icon: '⚡', prop: 'orb', posture: 'levitate', bio: 'สหายสนิทของพระสารีบุตร เชี่ยวชาญในอภิญญาและอิทธิปาฏิหาริย์อย่างยิ่ง' },
+        { id: 'b04', name: '๔. พระมหากัสสปเถระ (ปิปผลิ)', pali: 'Mahākassapa Thera', badge: 'ภิกษุเอตทัคคะ (๑ ใน ๔๑)', kingdom: 'แคว้นมคธ (มหาติฏฐคาม)', etadagga: 'เอตทัคคะผู้เลิศทางทรงธุดงควัตร ๑๓ ประการ', icon: '🏔️', prop: 'staff', posture: 'standing', bio: 'ทรงธุดงควัตรอย่างเคร่งครัดและเป็นองค์ประธานทำปฐมสังคายนา ณ ถ้ำสัตตบรรณคูหา' },
+        { id: 'b05', name: '๕. พระอนุรุทธเถระ', pali: 'Anuruddha Thera', badge: 'ภิกษุเอตทัคคะ (๑ ใน ๔๑)', kingdom: 'แคว้นสักกะ (กบิลพัสดุ์)', etadagga: 'เอตทัคคะผู้เลิศทางมีทิพยจักษุญาณ', icon: '👁️', prop: 'orb', posture: 'meditate', bio: 'เจ้าชายศากยวงศ์ผู้เจริญอาโลกกสิณจนได้ทิพยจักษุญาณส่องเห็นพันจักรวาล' },
+        { id: 'b18', name: '๑๘. พระสีวลีเถระ', pali: 'Sīvali Thera', badge: 'ภิกษุเอตทัคคะ (๑ ใน ๔๑)', kingdom: 'แคว้นโกลิยะ / แคว้นโกศล', etadagga: 'เอตทัคคะผู้เลิศทางมีลาภมาก', icon: '☂️', prop: 'umbrella', posture: 'standing', bio: 'โอรสพระนางสุปปวาสาแห่งโกลิยวงศ์ ผู้เลิศด้วยลาภสักการะสูงสุดในพระพุทธศาสนา' },
+        { id: 'b20', name: '๒๐. พระราหุลเถระ', pali: 'Rāhula Thera', badge: 'ภิกษุเอตทัคคะ (๑ ใน ๔๑)', kingdom: 'แคว้นสักกะ (กบิลพัสดุ์)', etadagga: 'เอตทัคคะผู้เลิศทางใคร่ในการศึกษา (สิกขากามะ)', icon: '🌱', prop: 'bowl', posture: 'standing', bio: 'พุทธชิโนรส สามเณรรูปแรกในพระพุทธศาสนา ผู้กอบทรายอธิษฐานรับคำสั่งสอนทุกเช้า' },
+        { id: 'b30', name: '๓๐. พระอานนท์เถระ', pali: 'Ānanda Thera', badge: 'ภิกษุเอตทัคคะ (๑ ใน ๔๑)', kingdom: 'แคว้นสักกะ / แคว้นโกศล', etadagga: 'เอตทัคคะ ๕ ประการ: พหูสูต, มีสติ, มีคติ, มีธิติ และเป็นพุทธอุปัฏฐาก', icon: '🏺', prop: 'pitcher', posture: 'standing', bio: 'พุทธอุปัฏฐากผู้ทรงจำพระสูตร ๘๔,๐๐๐ พระธรรมขันธ์ และวิสัชนาพระธรรมในปฐมสังคายนา' },
+        { id: 'b35', name: '๓๕. พระอุบาลีเถระ', pali: 'Upāli Thera', badge: 'ภิกษุเอตทัคคะ (๑ ใน ๔๑)', kingdom: 'แคว้นสักกะ (กบิลพัสดุ์)', etadagga: 'เอตทัคคะผู้เลิศทางทรงพระวินัย', icon: '⚖️', prop: 'scroll', posture: 'meditate', bio: 'ผู้เชี่ยวชาญพุทธบัญญัติและเป็นผู้วิสัชนาพระวินัยปิฎกในปฐมสังคายนา' },
+        { id: 'a57', name: '๕๗. พระองคุลิมาลเถระ (อหิงสกะ)', pali: 'Aṅgulimāla Thera', badge: 'อสีติมหาสาวก (๘๐ องค์)', kingdom: 'แคว้นโกศล (สาวัตถี)', etadagga: 'อสีติมหาสาวก • ผู้กลับใจทิ้งดาบสู่ร่มกาสาวพัสตร์', icon: '🌕', prop: 'lotus', posture: 'meditate', bio: 'ได้สติจากพุทธดำรัส "เราหยุดแล้ว แต่ท่านยังไม่หยุด" จนทิ้งดาบขอบวชและบรรลุอรหัตผล' },
+        { id: 'n01', name: '๑. พระมหาปชาบดีโคตมีเถรี', pali: 'Mahāpajāpatī Gotamī', badge: 'ภิกษุณีเอตทัคคะ (๑ ใน ๑๓)', kingdom: 'แคว้นสักกะ / แคว้นวัชชี', etadagga: 'เอตทัคคะภิกษุณีผู้เลิศทางรัตตัญญู (ปฐมภิกษุณี)', icon: '🌸', prop: 'lotus', posture: 'meditate', bio: 'พระน้านางผู้ก่อตั้งภิกษุณีสงฆ์ด้วยการรับครุธรรม ๘ ประการ ณ เมืองเวสาลี' },
+        { id: 'n02', name: '๒. พระเขมาเถรี', pali: 'Khemā Therī', badge: 'ภิกษุณีเอตทัคคะ (๑ ใน ๑๓)', kingdom: 'แคว้นมคธ (ราชคฤห์)', etadagga: 'อัครสาวิกาเบื้องขวา • เอตทัคคะภิกษุณีผู้เลิศทางมีปัญญามาก', icon: '🪞', prop: 'scroll', posture: 'meditate', bio: 'อดีตพระอัครมเหสีของพระเจ้าพิมพิสาร เห็นไตรลักษณ์จนบรรลุอรหัตผลเป็นอัครสาวิกาเบื้องขวา' },
+        { id: 'n03', name: '๓. พระอุบลวรรณาเถรี', pali: 'Uppalavaṇṇā Therī', badge: 'ภิกษุณีเอตทัคคะ (๑ ใน ๑๓)', kingdom: 'แคว้นโกศล (สาวัตถี)', etadagga: 'อัครสาวิกาเบื้องซ้าย • เอตทัคคะภิกษุณีผู้เลิศทางมีฤทธิ์มาก', icon: '💠', prop: 'orb', posture: 'levitate', bio: 'เจริญเตโชกสิณจากเปลวประทีปจนบรรลุอรหัตผลพร้อมอภิญญา ๖' },
+        { id: 'u02', name: '๒. อนาถบิณฑิกเศรษฐี (สุทัตตะ)', pali: 'Anāthapiṇḍika', badge: 'อุบาสกเอตทัคคะ (๑ ใน ๑๐)', kingdom: 'แคว้นโกศล (สาวัตถี)', etadagga: 'เอตทัคคะอุบาสกผู้เลิศทางเป็นผู้ถวายทาน (ทายก)', icon: '🪙', prop: 'coins', posture: 'standing', bio: 'มหาเศรษฐีผู้ปูเหรียญทองคำซื้อสวนเจ้าเชตสร้างวัดเชตวันมหาวิหาร' },
+        { id: 'u09', name: '๙. หมอชีวกโกมารภัจจ์', pali: 'Jīvaka Komārabhacca', badge: 'อุบาสกเอตทัคคะ (๑ ใน ๑๐)', kingdom: 'แคว้นมคธ (ราชคฤห์)', etadagga: 'เอตทัคคะอุบาสกผู้เลิศทางเลื่อมใสในบุคคล', icon: '🌿', prop: 'bowl', posture: 'standing', bio: 'แพทย์ประจำพระองค์พระพุทธเจ้า ผู้ถวายวัดชีวกัมพวัน' },
+        { id: 'w01', name: '๑. นางสุชาดา อุบาสิกา', pali: 'Sujātā Upāsikā', badge: 'อุบาสิกาเอตทัคคะ (๑ ใน ๑๐)', kingdom: 'แคว้นมคธ (อุรุเวลา)', etadagga: 'เอตทัคคะอุบาสิกาผู้เลิศทางถึงพระรัตนตรัยก่อนใคร (ปฐมอุบาสิกา)', icon: '🥣', prop: 'bowl', posture: 'standing', bio: 'ผู้ถวายข้าวมธุปายาสในถาดทองคำก่อนการตรัสรู้ และเป็นมารดาพระยสเถระ' },
+        { id: 'w02', name: '๒. นางวิสาขามหาอุบาสิกา', pali: 'Visākhā Migāramātā', badge: 'อุบาสิกาเอตทัคคะ (๑ ใน ๑๐)', kingdom: 'แคว้นโกศล (สาวัตถี)', etadagga: 'เอตทัคคะอุบาสิกาผู้เลิศทางเป็นผู้ถวายทาน (ทายิกา)', icon: '💎', prop: 'lotus', posture: 'standing', bio: 'ผู้สละเครื่องประดับมหาลดาปสาธน์สร้างวัดบุพพาราม ณ เมืองสาวัตถี' },
+        { id: 'k03', name: '๓. พระเจ้าพิมพิสาร', pali: 'King Bimbisāra', badge: 'พระมหากษัตริย์และเชื้อพระวงศ์', kingdom: 'แคว้นมคธ (ราชคฤห์)', etadagga: 'พระมหากษัตริย์แคว้นมคธ • ผู้ถวายวัดเวฬุวันมหาวิหาร', icon: '👑', prop: 'pitcher', posture: 'standing', bio: 'ปฐมกษัตริย์ผู้อุปถัมภ์พระพุทธศาสนา ทรงบรรลุโสดาบันและถวายวัดเวฬุวัน' },
+        { id: 'k04', name: '๔. พระเจ้าปเสนทิโกศล', pali: 'King Pasenadi Kosala', badge: 'พระมหากษัตริย์และเชื้อพระวงศ์', kingdom: 'แคว้นโกศล (สาวัตถี)', etadagga: 'พระมหากษัตริย์แคว้นโกศล • พุทธมามกะผู้ทูลถามโกสลสังยุต', icon: '👑', prop: 'scroll', posture: 'standing', bio: 'กษัตริย์สหชาติผู้ทำนุบำรุงพระพุทธศาสนา ณ เมืองสาวัตถีตลอดรัชกาล' },
+        { id: 'o02', name: '๒. โทณพราหมณ์', pali: 'Doṇa Brāhmaṇa', badge: 'บุคคลและอมนุษย์ที่โดดเด่น', kingdom: 'แคว้นมัลละ (กุสินารา)', etadagga: 'มหาพราหมณ์ผู้ระงับสงครามและตวงแบ่งพระบรมสารีริกธาตุ ๘ นคร', icon: '⚱️', prop: 'pitcher', posture: 'standing', bio: 'ผู้แสดงธรรมเตือนสติกษัตริย์ทั้ง ๘ นครและตวงแบ่งพระบรมสารีริกธาตุอย่างยุติธรรม' }
+      ],
+
+      when: [
+        { id: 'ev01', order: 1, eraName: 'ยุคที่ ๑ : ประสูติและวัยเยาว์', timeLabel: 'ก่อนประสูติ • สวรรค์ชั้นดุสิต', title: '๑. ท้าวสันดุสิตทรงตรวจปัญจมหาวิโลกนะ ๕ ประการ', location: 'สวรรค์ชั้นดุสิต → กรุงกบิลพัสดุ์', mapId: 'sakya', icon: '👑', dhamma: 'ปัญจมหาวิโลกนะ ๕ (กาล, ทวีป, ประเทศ, ตระกูล, มารดา)', story: 'พระโพธิสัตว์ทรงตรวจดูปัญจมหาวิโลกนะ ๕ ประการก่อนรับอาราธนาจุติลงมาตรัสรู้' },
+        { id: 'ev02', order: 2, eraName: 'ยุคที่ ๑ : ประสูติและวัยเยาว์', timeLabel: 'ก่อน พ.ศ. ๘๐ ปี • วันเพ็ญเดือน ๖', title: '๒. ประสูติ ณ สวนลุมพินีวัน (สังเวชนียสถานแห่งที่ ๑)', location: 'สวนลุมพินีวัน แคว้นสักกะ', mapId: 'sakya', icon: '🪷', dhamma: 'อาสภิวาจา (การประกาศความประเสริฐสูงสุดด้วยธรรมะ)', story: 'ประสูติใต้ร่มสาละ ณ สวนลุมพินีวัน ทรงดำเนิน ๗ ก้าวและเปล่งอาสภิวาจา' },
+        { id: 'ev04', order: 4, eraName: 'ยุคที่ ๑ : ประสูติและวัยเยาว์', timeLabel: 'พระชนมายุ ๗ พรรษา • พิธีวัปปมงคล', title: '๔. ทรงเจริญอานาปานสติบรรลุปฐมฌานใต้ร่มไม้หว้า', location: 'กรุงกบิลพัสดุ์ แคว้นสักกะ', mapId: 'sakya', icon: '🌳', dhamma: 'อานาปานสติ และ ปฐมฌาน', story: 'ประทับนั่งขัดสมาธิใต้ร่มไม้หว้าในพิธีแรกนาขวัญ กำหนดอานาปานสติจนบรรลุปฐมฌาน เงาไม้ไม่คล้อยตามตะวัน' },
+        { id: 'ev06', order: 6, eraName: 'ยุคที่ ๒ : ออกผนวชและบำเพ็ญเพียร', timeLabel: 'พระชนมายุ ๒๙ พรรษา', title: '๖. ทอดพระเนตรเทวทูต ๔ และพระราหุลประสูติ', location: 'กรุงกบิลพัสดุ์ แคว้นสักกะ', mapId: 'sakya', icon: '🛞', dhamma: 'เทวทูต ๔ (คนแก่ คนเจ็บ คนตาย สมณะ)', story: 'ทอดพระเนตรเทวทูตทั้ง ๔ จนทรงเห็นภัยในวัฏสงสารและตัดสินพระทัยเสด็จออกผนวช' },
+        { id: 'ev07', order: 7, eraName: 'ยุคที่ ๒ : ออกผนวชและบำเพ็ญเพียร', timeLabel: 'พระชนมายุ ๒๙ พรรษา • วันเพ็ญเดือน ๘', title: '๗. เสด็จออกมหาภิเนษกรมณ์ ณ ริมฝั่งแม่น้ำอโนมา', location: 'ริมฝั่งแม่น้ำอโนมา', mapId: 'malla', icon: '🐎', dhamma: 'เนกขัมมบารมี', story: 'เสด็จทรงม้ากัณฐกะพร้อมนายฉันนะข้ามแม่น้ำอโนมา ทรงตัดพระเมาลีอธิษฐานเพศบรรพชิต' },
+        { id: 'ev10', order: 10, eraName: 'ยุคที่ ๒ : ออกผนวชและบำเพ็ญเพียร', timeLabel: 'บำเพ็ญเพียร ๖ ปี', title: '๑๐. ทรงบำเพ็ญทุกรกิริยา ๖ ปี และทรงพบทางสายกลาง (พิณ ๓ สาย)', location: 'อุรุเวลาเสนานิคม แคว้นมคธ', mapId: 'magadha', icon: '🎻', dhamma: 'มัชฌิมาปฏิปทา (ทางสายกลาง)', story: 'ทรงบำเพ็ญทุกรกิริยาขั้นอุกฤษฏ์แล้วทรงเปลี่ยนมาดำเนินทางสายกลางบำเพ็ญเพียรทางจิต' },
+        { id: 'ev13', order: 13, eraName: 'ยุคที่ ๓ : ตรัสรู้และ ๗ สัปดาห์', timeLabel: 'คืนวันเพ็ญเดือน ๖ • พระชนมายุ ๓๕ พรรษา', title: '๑๓. ตรัสรู้อนุตตรสัมมาสัมโพธิญาณ ณ พุทธคยา (สังเวชนียสถานแห่งที่ ๒)', location: 'ใต้ต้นพระศรีมหาโพธิ์ พุทธคยา แคว้นมคธ', mapId: 'magadha', icon: '☸️', dhamma: 'วิชชา ๓ • ปฏิจจสมุปบาท • อริยสัจ ๔', story: 'ทรงบรรลุวิชชา ๓ และตรัสรู้อริยสัจ ๔ เป็นพระสัมมาสัมพุทธเจ้า ณ โพธิบัลลังก์' },
+        { id: 'ev16', order: 16, eraName: 'ยุคที่ ๔ : ปฐมโพธิกาล (พรรษา ๑-๕)', timeLabel: 'พรรษาที่ ๑ • วันเพ็ญเดือน ๘ (อาสาฬหบูชา)', title: '๑๖. ทรงแสดงปฐมเทศนา "ธัมมจักกัปปวัตตนสูตร" (สังเวชนียสถานแห่งที่ ๓)', location: 'ป่าอิสิปตนมฤคทายวัน เมืองพาราณสี แคว้นกาสี', mapId: 'kasi', icon: '🦌', dhamma: 'ธัมมจักกัปปวัตตนสูตร และ อนัตตลักขณสูตร', story: 'ทรงแสดงปฐมเทศนาโปรดปัญจวัคคีย์ พระอัญญาโกณฑัญญะได้ดวงตาเห็นธรรม พระรัตนตรัยครบองค์ ๓' },
+        { id: 'ev18', order: 18, eraName: 'ยุคที่ ๔ : ปฐมโพธิกาล (พรรษา ๑-๕)', timeLabel: 'พรรษาที่ ๑ • กรุงราชคฤห์', title: '๑๘. โปรดชฎิล ๓ พี่น้อง (๑,๐๐๐ รูป) และรับถวายวัดเวฬุวันมหาวิหาร', location: 'คยาสีสะ และ กรุงราชคฤห์ แคว้นมคธ', mapId: 'magadha', icon: '🔥', dhamma: 'อาทิตตปริยายสูตร • อนุปุพพิกถา', story: 'แสดงอาทิตตปริยายสูตรโปรดชฎิล ๑,๐๐๐ รูป และรับถวายวัดเวฬุวันจากพระเจ้าพิมพิสาร' },
+        { id: 'ev19', order: 19, eraName: 'ยุคที่ ๔ : ปฐมโพธิกาล (พรรษา ๑-๕)', timeLabel: 'พรรษาที่ ๑ • วันเพ็ญเดือน ๓ (มาฆบูชา)', title: '๑๙. พระอัครสาวกอุปสมบท และเหตุการณ์จาตุรงคสันนิบาต (โอวาทปาติโมกข์)', location: 'วัดเวฬุวันมหาวิหาร กรุงราชคฤห์ แคว้นมคธ', mapId: 'magadha', icon: '🌕', dhamma: 'โอวาทปาติโมกข์ ๓ ประการ', story: 'พระอรหันต์ ๑,๒๕๐ องค์มาประชุมพร้อมกันโดยมิได้นัดหมาย ทรงแสดงโอวาทปาติโมกข์' },
+        { id: 'ev21', order: 21, eraName: 'ยุคที่ ๔ : ปฐมโพธิกาล (พรรษา ๑-๕)', timeLabel: 'พรรษาที่ ๓ - ๔ • กรุงสาวัตถี', title: '๒๑. อนาถบิณฑิกเศรษฐีปูเหรียญทองคำสร้าง "วัดเชตวันมหาวิหาร"', location: 'วัดเชตวันมหาวิหาร กรุงสาวัตถี แคว้นโกศล', mapId: 'kosala', icon: '🪙', dhamma: 'ทานบารมีอันเลิศ และ วิหารทาน', story: 'อนาถบิณฑิกเศรษฐีนำเหรียญทองคำปูลาดซื้อสวนเจ้าเชตสร้างวัดเชตวันถวาย' },
+        { id: 'ev22', order: 22, eraName: 'ยุคที่ ๔ : ปฐมโพธิกาล (พรรษา ๑-๕)', timeLabel: 'พรรษาที่ ๕ • กบิลพัสดุ์ และ เวสาลี', title: '๒๒. ห้ามศึกแม่น้ำโรหิณี, พุทธบิดาปรินิพพาน และกำเนิดภิกษุณีสงฆ์', location: 'กบิลพัสดุ์ → กูฏาคารศาลา เมืองเวสาลี', mapId: 'vajji', icon: '🌸', dhamma: 'ครุธรรม ๘ ประการ • พุทธบริษัท ๔ ครบบริบูรณ์', story: 'พระนางมหาปชาบดีโคตมีรับครุธรรม ๘ ประการเป็นภิกษุณีรูปแรกในพระพุทธศาสนา' },
+        { id: 'ev23', order: 23, eraName: 'ยุคที่ ๕ : มัชฌิมโพธิกาล (พรรษา ๖-๒๐)', timeLabel: 'พรรษาที่ ๗ • ดาวดึงส์ → เมืองสังกัสสะ', title: '๒๓. โปรดพุทธมารดาบนสวรรค์ชั้นดาวดึงส์ และวันเทโวโรหณะ', location: 'สวรรค์ชั้นดาวดึงส์ → เมืองสังกัสสะ', mapId: 'kosala', icon: '🪜', dhamma: 'พระอภิธรรม ๗ คัมภีร์ • เปิดโลกทั้ง ๓', story: 'เสด็จจำพรรษาที่ ๗ บนดาวดึงส์เพื่อแสดงพระอภิธรรมโปรดพุทธมารดา และเสด็จลง ณ เมืองสังกัสสะ' },
+        { id: 'ev27', order: 27, eraName: 'ยุคที่ ๕ : มัชฌิมโพธิกาล (พรรษา ๖-๒๐)', timeLabel: 'พรรษาที่ ๒๐ • กรุงสาวัตถี', title: '๒๗. แต่งตั้งพระอานนท์เป็นพุทธอุปัฏฐาก และเสด็จโปรดองคุลิมาล', location: 'กรุงสาวัตถี แคว้นโกศล', mapId: 'kosala', icon: '🗡️', dhamma: 'อหิงสาธรรม • องคุลิมาลปริตร', story: 'ทรงแต่งตั้งพระอานนท์เป็นพุทธอุปัฏฐากประจำพระองค์ และเสด็จโปรดองคุลิมาลจนกลับใจ' },
+        { id: 'ev34', order: 34, eraName: 'ยุคที่ ๗ : มหาปรินิพพานและสังคายนา', timeLabel: 'วันเพ็ญเดือน ๖ • พระชนมายุ ๘๐ พรรษา', title: '๓๔. ปัจฉิมโอวาท และเสด็จดับขันธปรินิพพาน ณ กุสินารา (สังเวชนียสถานแห่งที่ ๔)', location: 'สาลวโนทยาน เมืองกุสินารา แคว้นมัลละ', mapId: 'malla', icon: '🕯️', dhamma: 'อัปปมาเทนะ สัมปาเทถะ (ความไม่ประมาท)', story: 'ทรงประทานปัจฉิมโอวาทให้ตั้งอยู่ในความไม่ประมาท และเสด็จดับขันธปรินิพพาน' },
+        { id: 'ev36', order: 36, eraName: 'ยุคที่ ๗ : มหาปรินิพพานและสังคายนา', timeLabel: 'พ.ศ. ๑ (หลังปรินิพพาน ๓ เดือน)', title: '๓๖. การทำปฐมสังคายนาพระธรรมวินัย ณ ถ้ำสัตตบรรณคูหา', location: 'ถ้ำสัตตบรรณคูหา กรุงราชคฤห์ แคว้นมคธ', mapId: 'magadha', icon: '🏛️', dhamma: 'การร้อยกรองพระไตรปิฎก ๓ ปิฎก', story: 'พระมหากัสสปะเป็นประธานพร้อมพระอรหันต์ ๕๐๐ รูปทำปฐมสังคายนา โดยมีพระอุบาลีและพระอานนท์เป็นผู้วิสัชนา' }
+      ]
+    };
+
+    // Store raw HTML text if the user loads one of their .html files for direct patching
+    let loadedHtmlCache = {
+      filename: null,
+      rawText: null,
+      targetTab: null,
+      varName: null
+    };
+
+    let activeTab = 'where'; // 'where' | 'who' | 'when' | 'guide'
+    let searchQuery = '';
+    let subFilter = 'all';
+    let editingIndex = -1; // -1 means adding a new row
+
+    function loadSyncedBrowserData() {
+      try {
+        const savedWhere = localStorage.getItem(MASTER_STORAGE_KEYS.where);
+        if (savedWhere) {
+          const parsed = JSON.parse(savedWhere);
+          if (Array.isArray(parsed) && parsed.length) DB.where = parsed;
+        }
+        const savedWho = localStorage.getItem(MASTER_STORAGE_KEYS.who) || localStorage.getItem(MASTER_STORAGE_KEYS.legacyWho);
+        if (savedWho) {
+          const parsed = JSON.parse(savedWho);
+          if (Array.isArray(parsed) && parsed.length) DB.who = parsed;
+        }
+        const savedWhen = localStorage.getItem(MASTER_STORAGE_KEYS.when);
+        if (savedWhen) {
+          const parsed = JSON.parse(savedWhen);
+          if (Array.isArray(parsed) && parsed.length) DB.when = parsed;
+        }
+      } catch (e) {
+        console.warn('Browser storage read skipped:', e);
+      }
+    }
+
+    function persistTabToBrowserStorage(tab) {
+      try {
+        if (tab === 'where') {
+          localStorage.setItem(MASTER_STORAGE_KEYS.where, JSON.stringify(DB.where));
+        } else if (tab === 'who') {
+          localStorage.setItem(MASTER_STORAGE_KEYS.who, JSON.stringify(DB.who));
+          localStorage.setItem(MASTER_STORAGE_KEYS.legacyWho, JSON.stringify(DB.who));
+        } else if (tab === 'when') {
+          localStorage.setItem(MASTER_STORAGE_KEYS.when, JSON.stringify(DB.when));
+        }
+        const badge = document.getElementById('sync-status-badge');
+        if (badge) {
+          badge.textContent = '🟢 ซิงก์ข้อมูลล่าสุดกับหน้า Map • Characters • Timeline แล้ว';
+        }
+      } catch (e) {
+        console.warn('Browser storage write skipped:', e);
+      }
+    }
+
+    /***************************************************************************
+     * 2. TABLE RENDERING & INLINE EDITING
+     ***************************************************************************/
+    function updateTabBadges() {
+      document.getElementById('badge-cnt-where').textContent = DB.where.length;
+      document.getElementById('badge-cnt-who').textContent = DB.who.length;
+      document.getElementById('badge-cnt-when').textContent = DB.when.length;
+    }
+
+    function populateSubFilterOptions() {
+      const sel = document.getElementById('admin-subfilter');
+      subFilter = 'all';
+      if (activeTab === 'where') {
+        sel.innerHTML = `
+          <option value="all">ทุกภูมิภาค (${DB.where.length})</option>
+          <option value="มัชฌิมชนบท">มัชฌิมชนบท</option>
+          <option value="อุตตรปถะ">อุตตรปถะ</option>
+          <option value="ทักษิณาปถะและตะวันตก">ทักษิณาปถะและตะวันตก</option>
+        `;
+      } else if (activeTab === 'who') {
+        const badges = [...new Set(DB.who.map(item => item.badge || 'อื่นๆ'))];
+        sel.innerHTML = `<option value="all">ทุกหมวดหมู่บุคคล (${DB.who.length})</option>` +
+          badges.map(b => `<option value="${b}">${b}</option>`).join('');
+      } else if (activeTab === 'when') {
+        const eras = [...new Set(DB.when.map(item => item.eraName || 'อื่นๆ'))];
+        sel.innerHTML = `<option value="all">ทุกยุคสมัย (${DB.when.length})</option>` +
+          eras.map(e => `<option value="${e}">${e}</option>`).join('');
+      }
+    }
+
+    function renderActiveTable() {
+      updateTabBadges();
+
+      const toolbar = document.getElementById('table-toolbar');
+      const tableSec = document.getElementById('table-container-section');
+      const guideSec = document.getElementById('guide-section');
+
+      if (activeTab === 'guide') {
+        toolbar.classList.add('hidden');
+        tableSec.classList.add('hidden');
+        guideSec.classList.remove('hidden');
+        return;
+      }
+
+      toolbar.classList.remove('hidden');
+      tableSec.classList.remove('hidden');
+      guideSec.classList.add('hidden');
+
+      const thead = document.getElementById('table-head');
+      const tbody = document.getElementById('table-body');
+      const addLabel = document.getElementById('add-btn-label');
+      const q = searchQuery.trim().toLowerCase();
+
+      if (activeTab === 'where') {
+        addLabel.textContent = 'เพิ่มแคว้น/สถานที่ใหม่';
+        thead.innerHTML = `
+          <tr>
+            <th class="py-3 px-3 w-14 text-center">ลำดับ</th>
+            <th class="py-3 px-3 w-44">ชื่อแคว้น (ไทย / บาลี)</th>
+            <th class="py-3 px-3 w-44">เมืองหลวง</th>
+            <th class="py-3 px-3 w-36">ภูมิภาค</th>
+            <th class="py-3 px-3">ข้อมูลสังเขปและความสำคัญ (คลิกแก้ได้ทันที)</th>
+            <th class="py-3 px-3 w-28 text-center">พิกัด 3D (X, Z)</th>
+            <th class="py-3 px-3 w-28 text-center">จัดการ</th>
+          </tr>
+        `;
+
+        const rows = DB.where
+          .map((item, idx) => ({ item, idx }))
+          .filter(({ item }) => {
+            if (subFilter !== 'all' && item.region !== subFilter) return false;
+            if (!q) return true;
+            return (
+              (item.nameThai || '').toLowerCase().includes(q) ||
+              (item.namePali || '').toLowerCase().includes(q) ||
+              (item.capital || '').toLowerCase().includes(q) ||
+              (item.summary || '').toLowerCase().includes(q)
+            );
+          });
+
+        document.getElementById('table-footer-status').textContent = `แสดง ${rows.length} จากทั้งหมด ${DB.where.length} แคว้น`;
+
+        tbody.innerHTML = rows.map(({ item, idx }) => `
+          <tr class="admin-row">
+            <td class="py-2.5 px-3 text-center font-display font-bold text-amber-300">
+              ${item.isSpecial ? '☸️' : item.order}
+            </td>
+            <td class="py-2.5 px-3">
+              <div
+                contenteditable="true"
+                onblur="inlineUpdate('where', ${idx}, 'nameThai', this.innerText)"
+                class="inline-edit-cell font-display font-semibold text-amber-50"
+              >${item.nameThai || ''}</div>
+              <div
+                contenteditable="true"
+                onblur="inlineUpdate('where', ${idx}, 'namePali', this.innerText)"
+                class="inline-edit-cell text-[11px] text-amber-300/75"
+              >${item.namePali || ''}</div>
+            </td>
+            <td class="py-2.5 px-3">
+              <div
+                contenteditable="true"
+                onblur="inlineUpdate('where', ${idx}, 'capital', this.innerText)"
+                class="inline-edit-cell text-amber-100 font-medium"
+              >${item.capital || ''}</div>
+              <div class="text-[10px] text-amber-200/50 truncate max-w-[160px]">${item.modernLocation || ''}</div>
+            </td>
+            <td class="py-2.5 px-3">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-display bg-amber-500/15 border border-amber-400/30 text-amber-200">
+                ${item.region || 'มัชฌิมชนบท'}
+              </span>
+            </td>
+            <td class="py-2.5 px-3">
+              <div
+                contenteditable="true"
+                onblur="inlineUpdate('where', ${idx}, 'summary', this.innerText)"
+                class="inline-edit-cell text-amber-100/90 leading-relaxed"
+              >${item.summary || ''}</div>
+            </td>
+            <td class="py-2.5 px-3 text-center font-mono text-xs text-amber-300">
+              (${item.coords ? item.coords.x : 0}, ${item.coords ? item.coords.z : 0})
+            </td>
+            <td class="py-2.5 px-3 text-center">
+              <button onclick="openEditModal('where', ${idx})" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-xs font-display text-amber-200 transition">
+                ✏️ แก้ไข
+              </button>
+            </td>
+          </tr>
+        `).join('');
+
+      } else if (activeTab === 'who') {
+        addLabel.textContent = 'เพิ่มบุคคลสำคัญใหม่';
+        thead.innerHTML = `
+          <tr>
+            <th class="py-3 px-3 w-14 text-center">สัญลักษณ์</th>
+            <th class="py-3 px-3 w-52">ชื่อ-ฉายา / ภาษาบาลี</th>
+            <th class="py-3 px-3 w-40">หมวดหมู่ / แคว้น</th>
+            <th class="py-3 px-3 w-64">ตำแหน่งเอตทัคคะ / ความเป็นเลิศ</th>
+            <th class="py-3 px-3">ชีวประวัติย่อ (คลิกแก้ได้ทันที)</th>
+            <th class="py-3 px-3 w-28 text-center">จัดการ</th>
+          </tr>
+        `;
+
+        const rows = DB.who
+          .map((item, idx) => ({ item, idx }))
+          .filter(({ item }) => {
+            if (subFilter !== 'all' && item.badge !== subFilter) return false;
+            if (!q) return true;
+            return (
+              (item.name || '').toLowerCase().includes(q) ||
+              (item.pali || '').toLowerCase().includes(q) ||
+              (item.kingdom || '').toLowerCase().includes(q) ||
+              (item.etadagga || '').toLowerCase().includes(q) ||
+              (item.bio || '').toLowerCase().includes(q)
+            );
+          });
+
+        document.getElementById('table-footer-status').textContent = `แสดง ${rows.length} จากทั้งหมด ${DB.who.length} ท่าน`;
+
+        tbody.innerHTML = rows.map(({ item, idx }) => `
+          <tr class="admin-row">
+            <td class="py-2.5 px-3 text-center text-lg">
+              ${item.icon || '🪷'}
+            </td>
+            <td class="py-2.5 px-3">
+              <div
+                contenteditable="true"
+                onblur="inlineUpdate('who', ${idx}, 'name', this.innerText)"
+                class="inline-edit-cell font-display font-semibold text-amber-50"
+              >${item.name || ''}</div>
+              <div
+                contenteditable="true"
+                onblur="inlineUpdate('who', ${idx}, 'pali', this.innerText)"
+                class="inline-edit-cell text-[11px] text-amber-300/75 italic"
+              >${item.pali || ''}</div>
+            </td>
+            <td class="py-2.5 px-3 space-y-1">
+              <div class="px-2 py-0.5 rounded text-[10px] font-display bg-amber-500/15 border border-amber-400/30 text-amber-200 inline-block">
+                ${item.badge || 'พุทธสาวก'}
+              </div>
+              <div
+                contenteditable="true"
+                onblur="inlineUpdate('who', ${idx}, 'kingdom', this.innerText)"
+                class="inline-edit-cell text-xs text-amber-100/80 block"
+              >${item.kingdom || ''}</div>
+            </td>
+            <td class="py-2.5 px-3">
+              <div
+                contenteditable="true"
+                onblur="inlineUpdate('who', ${idx}, 'etadagga', this.innerText)"
+                class="inline-edit-cell font-medium text-amber-200 leading-snug"
+              >${item.etadagga || ''}</div>
+            </td>
+            <td class="py-2.5 px-3">
+              <div
+                contenteditable="true"
+                onblur="inlineUpdate('who', ${idx}, 'bio', this.innerText)"
+                class="inline-edit-cell text-amber-100/90 leading-relaxed"
+              >${item.bio || ''}</div>
+            </td>
+            <td class="py-2.5 px-3 text-center">
+              <button onclick="openEditModal('who', ${idx})" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-xs font-display text-amber-200 transition">
+                ✏️ แก้ไข
+              </button>
+            </td>
+          </tr>
+        `).join('');
+
+      } else if (activeTab === 'when') {
+        addLabel.textContent = 'เพิ่มเหตุการณ์ใหม่';
+        thead.innerHTML = `
+          <tr>
+            <th class="py-3 px-3 w-14 text-center">ลำดับ</th>
+            <th class="py-3 px-3 w-44">กาลเวลา / ยุคสมัย</th>
+            <th class="py-3 px-3 w-60">ชื่อเหตุการณ์สำคัญ</th>
+            <th class="py-3 px-3 w-48">สถานที่ / แคว้น</th>
+            <th class="py-3 px-3 w-56">หลักธรรมสำคัญ</th>
+            <th class="py-3 px-3">รายละเอียดเหตุการณ์ (คลิกแก้ได้ทันที)</th>
+            <th class="py-3 px-3 w-28 text-center">จัดการ</th>
+          </tr>
+        `;
+
+        const rows = DB.when
+          .map((item, idx) => ({ item, idx }))
+          .filter(({ item }) => {
+            if (subFilter !== 'all' && item.eraName !== subFilter) return false;
+            if (!q) return true;
+            return (
+              (item.title || '').toLowerCase().includes(q) ||
+              (item.timeLabel || '').toLowerCase().includes(q) ||
+              (item.location || '').toLowerCase().includes(q) ||
+              (item.dhamma || '').toLowerCase().includes(q) ||
+              (item.story || '').toLowerCase().includes(q)
+            );
+          });
+
+        document.getElementById('table-footer-status').textContent = `แสดง ${rows.length} จากทั้งหมด ${DB.when.length} เหตุการณ์`;
+
+        tbody.innerHTML = rows.map(({ item, idx }) => `
+          <tr class="admin-row">
+            <td class="py-2.5 px-3 text-center font-display font-bold text-amber-300">
+              ${item.icon || '⏳'} #${item.order || idx + 1}
+            </td>
+            <td class="py-2.5 px-3">
+              <div
+                contenteditable="true"
+                onblur="inlineUpdate('when', ${idx}, 'timeLabel', this.innerText)"
+                class="inline-edit-cell font-display font-medium text-amber-200 text-xs"
+              >${item.timeLabel || ''}</div>
+              <div class="text-[10px] text-amber-300/70 mt-0.5">${item.eraName || ''}</div>
+            </td>
+            <td class="py-2.5 px-3">
+              <div
+                contenteditable="true"
+                onblur="inlineUpdate('when', ${idx}, 'title', this.innerText)"
+                class="inline-edit-cell font-display font-semibold text-amber-50 leading-snug"
+              >${item.title || ''}</div>
+            </td>
+            <td class="py-2.5 px-3">
+              <div
+                contenteditable="true"
+                onblur="inlineUpdate('when', ${idx}, 'location', this.innerText)"
+                class="inline-edit-cell text-xs text-amber-100"
+              >${item.location || ''}</div>
+              <span class="text-[10px] text-amber-300/60">รหัสแผนที่: ${item.mapId || 'magadha'}</span>
+            </td>
+            <td class="py-2.5 px-3">
+              <div
+                contenteditable="true"
+                onblur="inlineUpdate('when', ${idx}, 'dhamma', this.innerText)"
+                class="inline-edit-cell text-xs text-amber-200 font-medium leading-snug"
+              >${item.dhamma || ''}</div>
+            </td>
+            <td class="py-2.5 px-3">
+              <div
+                contenteditable="true"
+                onblur="inlineUpdate('when', ${idx}, 'story', this.innerText)"
+                class="inline-edit-cell text-amber-100/90 leading-relaxed"
+              >${item.story || ''}</div>
+            </td>
+            <td class="py-2.5 px-3 text-center">
+              <button onclick="openEditModal('when', ${idx})" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-xs font-display text-amber-200 transition">
+                ✏️ แก้ไข
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    // Inline Cell Blur Handler
+    window.inlineUpdate = function (tab, index, field, newValue) {
+      const cleaned = newValue.trim();
+      if (DB[tab] && DB[tab][index] && DB[tab][index][field] !== cleaned) {
+        DB[tab][index][field] = cleaned;
+        persistTabToBrowserStorage(tab);
+        showToast('⚡', `อัปเดตข้อความ "${cleaned.slice(0, 28)}..." และซิงก์ข้อมูลแล้ว`);
+      }
+    };
+
+    /***************************************************************************
+     * 3. DETAILED MODAL FORM (EDIT / ADD / DELETE)
+     ***************************************************************************/
+    window.openEditModal = function (tab, index) {
+      activeTab = tab;
+      editingIndex = index;
+      const isNew = index === -1;
+      const modal = document.getElementById('edit-modal');
+      const form = document.getElementById('modal-form');
+      const btnDelete = document.getElementById('btn-delete-item');
+
+      btnDelete.classList.toggle('hidden', isNew);
+      document.getElementById('modal-module-tag').textContent =
+        tab === 'where' ? 'MODULE 1 : WHERE (แคว้นและสถานที่)' :
+        tab === 'who'   ? 'MODULE 2 : WHO (ทำเนียบบุคคลสำคัญ)' :
+                          'MODULE 3 : WHEN (ลำดับเหตุการณ์)';
+
+      if (tab === 'where') {
+        const item = isNew ? {
+          id: 'kingdom_' + Date.now(),
+          order: DB.where.length,
+          nameThai: '',
+          namePali: '',
+          capital: '',
+          region: 'มัชฌิมชนบท',
+          government: 'ราชาธิปไตย',
+          modernLocation: '',
+          coords: { x: 0, z: 0 },
+          summary: '',
+          figures: []
+        } : DB.where[index];
+
+        document.getElementById('modal-title').textContent = isNew ? 'เพิ่มแคว้น/สถานที่ใหม่' : `แก้ไขข้อมูล: แคว้น${item.nameThai}`;
+        form.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-amber-300 font-display mb-1">ลำดับแคว้น</label>
+              <input type="number" name="order" value="${item.order ?? 1}" class="w-full p-2.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-50" />
+            </div>
+            <div>
+              <label class="block text-amber-300 font-display mb-1">ชื่อแคว้น (ภาษาไทย) *</label>
+              <input type="text" name="nameThai" required value="${item.nameThai || ''}" class="w-full p-2.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-50" />
+            </div>
+            <div>
+              <label class="block text-amber-300 font-display mb-1">ชื่อภาษาบาลี/อังกฤษ</label>
+              <input type="text" name="namePali" value="${item.namePali || ''}" class="w-full p-2.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-50" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-amber-300 font-display mb-1">เมืองหลวง *</label>
+              <input type="text" name="capital" required value="${item.capital || ''}" class="w-full p-2.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-50" />
+            </div>
+            <div>
+              <label class="block text-amber-300 font-display mb-1">ภูมิภาค</label>
+              <select name="region" class="w-full p-2.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-50">
+                <option value="มัชฌิมชนบท" ${item.region === 'มัชฌิมชนบท' ? 'selected' : ''}>มัชฌิมชนบท</option>
+                <option value="อุตตรปถะ" ${item.region === 'อุตตรปถะ' ? 'selected' : ''}>อุตตรปถะ</option>
+                <option value="ทักษิณาปถะและตะวันตก" ${item.region === 'ทักษิณาปถะและตะวันตก' ? 'selected' : ''}>ทักษิณาปถะและตะวันตก</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-amber-300 font-display mb-1">รูปแบบการปกครอง</label>
+              <input type="text" name="government" value="${item.government || ''}" class="w-full p-2.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-50" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-1">
+              <label class="block text-amber-300 font-display mb-1">ที่ตั้งในปัจจุบัน</label>
+              <input type="text" name="modernLocation" value="${item.modernLocation || ''}" class="w-full p-2.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-50" />
+            </div>
+            <div>
+              <label class="block text-amber-300 font-display mb-1">พิกัด 3D แนวขวาง (X)</label>
+              <input type="number" step="0.1" name="coordX" value="${item.coords ? item.coords.x : 0}" class="w-full p-2.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-50" />
+            </div>
+            <div>
+              <label class="block text-amber-300 font-display mb-1">พิกัด 3D แนวลึก (Z)</label>
+              <input type="number" step="0.1" name="coordZ" value="${item.coords ? item.coords.z : 0}" class="w-full p-2.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-50" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-amber-300 font-display mb-1">ข้อมูลสังเขปและความสำคัญทางพุทธประวัติ *</label>
+            <textarea name="summary" rows="4" required class="w-full p-3 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-50 leading-relaxed">${item.summary || ''}</textarea>
+          </div>
+        `;
+
+      } else if (tab === 'who') {
+        const item = isNew ? {
+          id: 'char_' + Date.now(),
+          name: '',
+          pali: '',
+          badge: 'ภิกษุเอตทัคคะ (๑ ใน ๔๑)',
+          kingdom: 'แคว้นมคธ',
+          etadagga: '',
+          icon: '🪷',
+          prop: 'lotus',
+          posture: 'meditate',
+          bio: ''
+        } : DB.who[index];
+
+        document.getElementById('modal-title').textContent = isNew ? 'เพิ่มบุคคลสำคัญใหม่' : `แก้ไขข้อมูล: ${item.name}`;
+        form.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-amber-300 font-display mb-1">ชื่อ-ฉายา (ภาษาไทย) *</label>
+              <input type="text" name="name" required value="${item.name || ''}" class="w-full p-2.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-50" />
+            </div>
+            <div>
+              <label class="block text-amber-300 font-display mb-1">ชื่อภาษาบาลี / นามเดิม</label>
+              <input type="text" name="pali" value="${item.pali || ''}" class="w-full p-2.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-50" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-amber-300 font-display mb-1">หมวดหมู่ในทำเนียบ</label>
+              <input type="text" name="badge" value="${item.badge || 'ภิกษุเอตทัคคะ (๑ ใน ๔๑)'}" class="w-full p-2.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-50" />
+            </div>
+            <div>
+              <label class="block text-amber-300 font-display mb-1">แคว้น / เมืองที่เกี่ยวข้อง</label>
+              <input type="text" name="kingdom" value="${item.kingdom || ''}" class="w-full p-2.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-50" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-amber-300 font-display mb-1">ตำแหน่งเอตทัคคะ / บทบาทความสำคัญ *</label>
+            <input type="text" name="etadagga" required value="${item.etadagga || ''}" class="w-full p-2.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-50" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-amber-300 font-display mb-1">ไอคอนสัญลักษณ์</label>
+              <input type="text" name="icon" value="${item.icon || '🪷'}" class="w-full p-2.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-50 text-center" />
+            </div>
+            <div>
+              <label class="block text-amber-300 font-display mb-1">บริขาร 3D บนแท่น</label>
+              <select name="prop" class="w-full p-2.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-50">
+                <option value="lotus" ${item.prop === 'lotus' ? 'selected' : ''}>🪷 ดอกบัวทองคำ</option>
+                <option value="wheel" ${item.prop === 'wheel' ? 'selected' : ''}>☸️ ธรรมจักร</option>
+                <option value="scroll" ${item.prop === 'scroll' ? 'selected' : ''}>📜 คัมภีร์ใบลาน</option>
+                <option value="orb" ${item.prop === 'orb' ? 'selected' : ''}>🔮 ดวงแก้วอภิญญา/ฌาน</option>
+                <option value="staff" ${item.prop === 'staff' ? 'selected' : ''}>🦯 ไม้เท้าธุดงค์</option>
+                <option value="umbrella" ${item.prop === 'umbrella' ? 'selected' : ''}>☂️ กลดธุดงค์</option>
+                <option value="bowl" ${item.prop === 'bowl' ? 'selected' : ''}>🥣 บาตร/ถาดทองคำ</option>
+                <option value="pitcher" ${item.prop === 'pitcher' ? 'selected' : ''}>🏺 คนโทน้ำ/สุวรรณภิงคาร</option>
+                <option value="coins" ${item.prop === 'coins' ? 'selected' : ''}>🪙 เหรียญทองกหาปณะ</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-amber-300 font-display mb-1">อิริยาบถโมเดล 3D</label>
+              <select name="posture" class="w-full p-2.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-50">
+                <option value="meditate" ${item.posture === 'meditate' ? 'selected' : ''}>🧘 นั่งสมาธิ</option>
+                <option value="standing" ${item.posture === 'standing' ? 'selected' : ''}>🧍 ยืนสำรวม</option>
+                <option value="levitate" ${item.posture === 'levitate' ? 'selected' : ''}>✨ ลอยเหนือแท่น (อภิญญา)</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-amber-300 font-display mb-1">ประวัติและเรื่องราวในสมัยพุทธกาล *</label>
+            <textarea name="bio" rows="4" required class="w-full p-3 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-50 leading-relaxed">${item.bio || ''}</textarea>
+          </div>
+        `;
+
+      } else if (tab === 'when') {
+        const item = isNew ? {
+          id: 'ev' + String(DB.when.length + 1).padStart(2, '0'),
+          order: DB.when.length + 1,
+          eraName: 'ยุคที่ ๔ : ปฐมโพธิกาล (พรรษา ๑-๕)',
+          timeLabel: '',
+          title: '',
+          location: '',
+          mapId: 'magadha',
+          icon: '☸️',
+          dhamma: '',
+          story: ''
+        } : DB.when[index];
+
+        document.getElementById('modal-title').textContent = isNew ? 'เพิ่มเหตุการณ์พุทธประวัติใหม่' : `แก้ไขเหตุการณ์: ${item.title}`;
+        form.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-amber-300 font-display mb-1">ลำดับเหตุการณ์</label>
+              <input type="number" name="order" value="${item.order || 1}" class="w-full p-2.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-50" />
+            </div>
+            <div>
+              <label class="block text-amber-300 font-display mb-1">กาลเวลา / พรรษา *</label>
+              <input type="text" name="timeLabel" required value="${item.timeLabel || ''}" placeholder="เช่น พรรษาที่ ๑ • วันเพ็ญเดือน ๘" class="w-full p-2.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-50" />
+            </div>
+            <div>
+              <label class="block text-amber-300 font-display mb-1">ยุคสมัย</label>
+              <input type="text" name="eraName" value="${item.eraName || ''}" class="w-full p-2.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-50" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-amber-300 font-display mb-1">ชื่อเหตุการณ์สำคัญ *</label>
+            <input type="text" name="title" required value="${item.title || ''}" class="w-full p-2.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-50" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-amber-300 font-display mb-1">สถานที่เกิดเหตุการณ์ *</label>
+              <input type="text" name="location" required value="${item.location || ''}" class="w-full p-2.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-50" />
+            </div>
+            <div>
+              <label class="block text-amber-300 font-display mb-1">รหัสแคว้นเชื่อมแผนที่</label>
+              <input type="text" name="mapId" value="${item.mapId || 'magadha'}" placeholder="เช่น magadha, kosala, sakya" class="w-full p-2.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-50" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-amber-300 font-display mb-1">หลักธรรม / ความสำคัญทางพุทธประวัติ *</label>
+            <input type="text" name="dhamma" required value="${item.dhamma || ''}" class="w-full p-2.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-50" />
+          </div>
+          <div>
+            <label class="block text-amber-300 font-display mb-1">รายละเอียดเนื้อหาเหตุการณ์ *</label>
+            <textarea name="story" rows="4" required class="w-full p-3 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-50 leading-relaxed">${item.story || ''}</textarea>
+          </div>
+        `;
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    function closeEditModal() {
+      const modal = document.getElementById('edit-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /***************************************************************************
+     * 4. SMART HTML / JSON FILE PARSER & PATCHER
+     *    Supports both `Map.html`/`ancient_india_3d_map.html`,
+     *    `Characters.html`/`Character.html`, and `Timeline.html`/`timeline.html`
+     ***************************************************************************/
+    function handleFileImport(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (evt) {
+        const text = evt.target.result;
+        const fname = file.name;
+
+        try {
+          if (fname.endsWith('.json')) {
+            const parsed = JSON.parse(text);
+            if (parsed.where) { DB.where = parsed.where; persistTabToBrowserStorage('where'); }
+            if (parsed.who) { DB.who = parsed.who; persistTabToBrowserStorage('who'); }
+            if (parsed.when) { DB.when = parsed.when; persistTabToBrowserStorage('when'); }
+            showToast('📂', `นำเข้าข้อมูลจากไฟล์ JSON (${fname}) สำเร็จ`);
+            populateSubFilterOptions();
+            renderActiveTable();
+            return;
+          }
+
+          // 1. Detect Map.html / ancient_india_3d_map.html
+          if (text.includes('KINGDOMS_DATA')) {
+            const match = text.match(/(?:const|let)\s+KINGDOMS_DATA\s*=\s*(\[[\s\S]*?\]);\s*\/\/\s*Geographical/);
+            if (match && match[1]) {
+              const arr = new Function('return ' + match[1])();
+              DB.where = arr;
+              persistTabToBrowserStorage('where');
+              loadedHtmlCache = { filename: fname, rawText: text, targetTab: 'where', varName: 'KINGDOMS_DATA' };
+              switchTab('where');
+              document.getElementById('loaded-file-indicator').textContent = `✅ โหลดข้อมูลจริงจากไฟล์ "${fname}" แล้ว (${arr.length} แคว้น) — แก้ไขแล้วกดบันทึกทับได้ทันที`;
+              showToast('🗺️', `ดึงข้อมูล ${arr.length} แคว้นจาก ${fname} สำเร็จ!`);
+              return;
+            }
+          }
+
+          // 2. Detect Timeline.html / timeline.html
+          if (text.includes('TIMELINE_EVENTS')) {
+            const match = text.match(/(?:const|let)\s+TIMELINE_EVENTS\s*=\s*(\[[\s\S]*?\]);\s*\/\*+/);
+            if (match && match[1]) {
+              const arr = new Function('return ' + match[1])();
+              DB.when = arr;
+              persistTabToBrowserStorage('when');
+              loadedHtmlCache = { filename: fname, rawText: text, targetTab: 'when', varName: 'TIMELINE_EVENTS' };
+              switchTab('when');
+              document.getElementById('loaded-file-indicator').textContent = `✅ โหลดข้อมูลจริงจากไฟล์ "${fname}" แล้ว (${arr.length} เหตุการณ์) — แก้ไขแล้วกดบันทึกทับได้ทันที`;
+              showToast('⏳', `ดึงข้อมูลครบ ${arr.length} เหตุการณ์จาก ${fname} สำเร็จ!`);
+              return;
+            }
+          }
+
+          // 3. Detect Characters.html / Character.html (Supports both const ALL_CHARACTERS and let ALL_CHARACTERS + DEFAULT_CHARACTERS)
+          if (text.includes('ALL_CHARACTERS')) {
+            const scriptMatch = text.match(/const\s+BHIKKHU_ETADAGGA_41[\s\S]*?(?:const|let)\s+ALL_CHARACTERS\s*=\s*[\s\S]*?;/);
+            if (scriptMatch) {
+              const fn = new Function(scriptMatch[0] + '; return ALL_CHARACTERS;');
+              const arr = fn();
+              DB.who = arr;
+              persistTabToBrowserStorage('who');
+              loadedHtmlCache = { filename: fname, rawText: text, targetTab: 'who', varName: 'ALL_CHARACTERS' };
+              switchTab('who');
+              document.getElementById('loaded-file-indicator').textContent = `✅ โหลดข้อมูลจริงจากไฟล์ "${fname}" ครบทั้ง ${arr.length} ท่านแล้ว!`;
+              showToast('🧘', `ดึงข้อมูลบุคคลสำคัญครบ ${arr.length} ท่านจาก ${fname} สำเร็จ!`);
+              return;
+            }
+          }
+
+          showToast('⚠️', 'ไม่พบโครงสร้างข้อมูลที่รองรับในไฟล์นี้');
+        } catch (err) {
+          console.error(err);
+          showToast('⚠️', 'เกิดข้อผิดพลาดในการอ่านไฟล์ กรุณาตรวจสอบรูปแบบไฟล์');
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function downloadFile(filename, content, mime = 'text/plain;charset=utf-8') {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportCurrentTableCSV() {
+      const rows = DB[activeTab] || [];
+      if (!rows.length) return;
+      const keys = Object.keys(rows[0]).filter(k => typeof rows[0][k] !== 'object');
+      const csvLines = [
+        keys.join(','),
+        ...rows.map(r => keys.map(k => `"${String(r[k] ?? '').replace(/"/g, '""')}"`).join(','))
+      ];
+      downloadFile(`buddhist_${activeTab}_table.csv`, '\uFEFF' + csvLines.join('\n'), 'text/csv;charset=utf-8');
+      showToast('📊', `ส่งออกไฟล์ตาราง buddhist_${activeTab}_table.csv เรียบร้อยแล้ว`);
+    }
+
+    function copyCurrentDatasetCode() {
+      const varMap = {
+        where: 'KINGDOMS_DATA',
+        who: 'ALL_CHARACTERS',
+        when: 'TIMELINE_EVENTS'
+      };
+      const targetTab = activeTab === 'guide' ? 'where' : activeTab;
+      const code = `const ${varMap[targetTab]} = ${JSON.stringify(DB[targetTab], null, 2)};`;
+
+      const tempArea = document.createElement('textarea');
+      tempArea.value = code;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempArea);
+
+      showToast('📋', `คัดลอกโค้ดตัวแปร ${varMap[targetTab]} ลงคลิปบอร์ดแล้ว`);
+    }
+
+    function showToast(icon, msg) {
+      const box = document.getElementById('toast-box');
+      document.getElementById('toast-icon').textContent = icon;
+      document.getElementById('toast-msg').textContent = msg;
+      box.classList.remove('hidden');
+      box.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+        box.classList.remove('flex');
+      }, 3600);
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-tab') === tab);
+      });
+      if (tab !== 'guide') {
+        populateSubFilterOptions();
+      }
+      renderActiveTable();
+    }
+
+    /***************************************************************************
+     * 5. EVENT LISTENERS & INITIALIZATION
+     ***************************************************************************/
+    function bindAdminEvents() {
+      // Tab switching
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          switchTab(btn.getAttribute('data-tab'));
+        });
+      });
+
+      // Search & Subfilter
+      document.getElementById('admin-search').addEventListener('input', e => {
+        searchQuery = e.target.value;
+        renderActiveTable();
+      });
+
+      document.getElementById('admin-subfilter').addEventListener('change', e => {
+        subFilter = e.target.value;
+        renderActiveTable();
+      });
+
+      // Add New Item Button
+      document.getElementById('btn-add-row').addEventListener('click', () => {
+        openEditModal(activeTab, -1);
+      });
+
+      // Modal Close / Cancel
+      document.getElementById('btn-close-modal').addEventListener('click', closeEditModal);
+      document.getElementById('btn-cancel-modal').addEventListener('click', closeEditModal);
+
+      // Delete Item inside Modal
+      document.getElementById('btn-delete-item').addEventListener('click', () => {
+        if (editingIndex >= 0 && DB[activeTab]) {
+          DB[activeTab].splice(editingIndex, 1);
+          persistTabToBrowserStorage(activeTab);
+          closeEditModal();
+          renderActiveTable();
+          showToast('🗑️', `ลบรายการออกจากตารางและอัปเดตฐานข้อมูลแล้ว`);
+        }
+      });
+
+      // Reset browser storage to defaults
+      document.getElementById('btn-reset-master').addEventListener('click', () => {
+        try {
+          localStorage.removeItem(MASTER_STORAGE_KEYS.where);
+          localStorage.removeItem(MASTER_STORAGE_KEYS.who);
+          localStorage.removeItem(MASTER_STORAGE_KEYS.when);
+          localStorage.removeItem(MASTER_STORAGE_KEYS.legacyWho);
+        } catch (e) {}
+        window.location.reload();
+      });
+
+      // Save Form Submit
+      document.getElementById('modal-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+
+        if (activeTab === 'where') {
+          const existing = editingIndex >= 0 ? DB.where[editingIndex] : { id: 'k_' + Date.now(), figures: [] };
+          const updated = {
+            ...existing,
+            order: parseInt(fd.get('order') || '1', 10),
+            nameThai: fd.get('nameThai').trim(),
+            namePali: fd.get('namePali').trim(),
+            capital: fd.get('capital').trim(),
+            region: fd.get('region'),
+            government: fd.get('government').trim(),
+            modernLocation: fd.get('modernLocation').trim(),
+            coords: {
+              x: parseFloat(fd.get('coordX') || '0'),
+              z: parseFloat(fd.get('coordZ') || '0')
+            },
+            summary: fd.get('summary').trim()
+          };
+          if (editingIndex >= 0) DB.where[editingIndex] = updated;
+          else DB.where.push(updated);
+
+        } else if (activeTab === 'who') {
+          const existing = editingIndex >= 0 ? DB.who[editingIndex] : {
+            id: 'c_' + Date.now(),
+            groups: ['bhikkhu_etadagga'],
+            robe: 0xd97706,
+            aura: 0xfacc15,
+            hair: 'monk',
+            highlights: []
+          };
+          const updated = {
+            ...existing,
+            name: fd.get('name').trim(),
+            pali: fd.get('pali').trim(),
+            badge: fd.get('badge').trim(),
+            kingdom: fd.get('kingdom').trim(),
+            etadagga: fd.get('etadagga').trim(),
+            icon: fd.get('icon').trim() || '🪷',
+            prop: fd.get('prop'),
+            posture: fd.get('posture'),
+            bio: fd.get('bio').trim()
+          };
+          if (editingIndex >= 0) DB.who[editingIndex] = updated;
+          else DB.who.push(updated);
+
+        } else if (activeTab === 'when') {
+          const existing = editingIndex >= 0 ? DB.when[editingIndex] : {
+            id: 'ev' + String(DB.when.length + 1).padStart(2, '0'),
+            era: 'era4',
+            dioramaType: 'dharmaWheel',
+            dioramaDesc: 'สัญลักษณ์จำลอง 3 มิติประจำเหตุการณ์',
+            points: [],
+            people: []
+          };
+          const updated = {
+            ...existing,
+            order: parseInt(fd.get('order') || '1', 10),
+            timeLabel: fd.get('timeLabel').trim(),
+            eraName: fd.get('eraName').trim(),
+            title: fd.get('title').trim(),
+            location: fd.get('location').trim(),
+            mapId: fd.get('mapId').trim() || 'magadha',
+            dhamma: fd.get('dhamma').trim(),
+            story: fd.get('story').trim()
+          };
+          if (editingIndex >= 0) DB.when[editingIndex] = updated;
+          else DB.when.push(updated);
+        }
+
+        closeEditModal();
+        persistTabToBrowserStorage(activeTab);
+        populateSubFilterOptions();
+        renderActiveTable();
+        showToast('✅', 'บันทึกข้อมูลลงตารางและซิงก์กับทุกหน้าเรียบร้อยแล้ว');
+      });
+
+      // Import File Input
+      document.getElementById('file-import-input').addEventListener('change', handleFileImport);
+
+      // Export CSV & Copy Code
+      document.getElementById('btn-export-csv').addEventListener('click', exportCurrentTableCSV);
+      document.getElementById('btn-copy-code').addEventListener('click', copyCurrentDatasetCode);
+
+      // Open Save/Export Modal
+      const exportModal = document.getElementById('export-modal');
+      document.getElementById('btn-download-patched').addEventListener('click', () => {
+        exportModal.classList.remove('hidden');
+        exportModal.classList.add('flex');
+      });
+      document.getElementById('btn-close-export').addEventListener('click', () => {
+        exportModal.classList.add('hidden');
+        exportModal.classList.remove('flex');
+      });
+
+      // Download Patched HTML
+      document.getElementById('btn-do-download-html').addEventListener('click', () => {
+        if (!loadedHtmlCache.rawText) {
+          showToast('💡', 'กรุณากดปุ่ม "📂 ดึงข้อมูลจากไฟล์ .HTML" ที่มุมขวาบนก่อน เพื่อให้ระบบนำข้อมูลใหม่ใส่กลับลงในไฟล์ HTML เดิมครับ');
+          return;
+        }
+        let updatedHtml = loadedHtmlCache.rawText;
+        if (loadedHtmlCache.targetTab === 'where') {
+          updatedHtml = updatedHtml.replace(
+            /(?:const|let)\s+KINGDOMS_DATA\s*=\s*\[[\s\S]*?\];(\s*\/\/\s*Geographical)/,
+            `let KINGDOMS_DATA = ${JSON.stringify(DB.where, null, 2)};$1`
+          );
+        } else if (loadedHtmlCache.targetTab === 'when') {
+          updatedHtml = updatedHtml.replace(
+            /(?:const|let)\s+TIMELINE_EVENTS\s*=\s*\[[\s\S]*?\];(\s*\/\*+)/,
+            `let TIMELINE_EVENTS = ${JSON.stringify(DB.when, null, 2)};$1`
+          );
+        } else if (loadedHtmlCache.targetTab === 'who') {
+          if (updatedHtml.includes('/*__BAKED_CUSTOM_DATA_START__*/')) {
+            updatedHtml = updatedHtml.replace(
+              /\/\*__BAKED_CUSTOM_DATA_START__\*\/[\s\S]*?\/\*__BAKED_CUSTOM_DATA_END__\*\//,
+              `/*__BAKED_CUSTOM_DATA_START__*/\n    let ALL_CHARACTERS = ${JSON.stringify(DB.who, null, 2)};\n    /*__BAKED_CUSTOM_DATA_END__*/`
+            );
+          } else {
+            updatedHtml = updatedHtml.replace(
+              /(?:const|let)\s+ALL_CHARACTERS\s*=\s*\[[\s\S]*?\];/,
+              `let ALL_CHARACTERS = ${JSON.stringify(DB.who, null, 2)};`
+            );
+          }
+        }
+        downloadFile(loadedHtmlCache.filename, updatedHtml, 'text/html;charset=utf-8');
+        exportModal.classList.add('hidden');
+        exportModal.classList.remove('flex');
+        showToast('🎉', `ดาวน์โหลดไฟล์ ${loadedHtmlCache.filename} ฉบับอัปเดตสำเร็จ!`);
+      });
+
+      // Download Master buddhist_data.js
+      document.getElementById('btn-do-download-js').addEventListener('click', () => {
+        const jsContent = `// ไฟล์ฐานข้อมูลกลางสื่อพุทธประวัติ 3D (สร้างจาก Admin Controller)\nwindow.BUDDHIST_MASTER_DATA = ${JSON.stringify(DB, null, 2)};\n`;
+        downloadFile('buddhist_data.js', jsContent, 'application/javascript;charset=utf-8');
+        exportModal.classList.add('hidden');
+        exportModal.classList.remove('flex');
+        showToast('📦', 'ดาวน์โหลดไฟล์ buddhist_data.js สำเร็จ');
+      });
+
+      // Download JSON backup
+      document.getElementById('btn-do-download-json').addEventListener('click', () => {
+        downloadFile('buddhist_3d_backup.json', JSON.stringify(DB, null, 2), 'application/json;charset=utf-8');
+        exportModal.classList.add('hidden');
+        exportModal.classList.remove('flex');
+        showToast('📄', 'ดาวน์โหลดไฟล์สำรอง .JSON สำเร็จ');
+      });
+    }
+
+    window.onload = function () {
+      loadSyncedBrowserData();
+      const params = new URLSearchParams(window.location.search);
+      const tabParam = params.get('tab');
+      const searchParam = params.get('search') || params.get('id');
+      if (tabParam && ['where', 'who', 'when', 'guide'].includes(tabParam)) {
+        activeTab = tabParam;
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-tab') === activeTab);
+        });
+      }
+      if (searchParam) {
+        searchQuery = searchParam;
+        const sInp = document.getElementById('admin-search');
+        if (sInp) sInp.value = searchParam;
+      }
+      populateSubFilterOptions();
+      renderActiveTable();
+      bindAdminEvents();
+    };
+  </script>
+</body>
+</html>

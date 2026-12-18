@@ -1,0 +1,2279 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ทำเนียบบุคคลสำคัญสมัยพุทธกาล 3D — อสีติมหาสาวก เอตทัคคะ และบุคคลในพุทธประวัติ</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Charm:wght@400;700&family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Three.js r128, OrbitControls & GLTFLoader -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Sarabun', 'Prompt', 'sans-serif'],
+            display: ['Prompt', 'sans-serif'],
+            serifThai: ['Charm', 'serif'],
+          },
+          colors: {
+            navy: {
+              950: '#050b14',
+              900: '#0a1424',
+              800: '#102038',
+              700: '#182f50',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #050b14;
+      color: #f5ebd6;
+      font-family: 'Sarabun', sans-serif;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(10, 20, 36, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(217, 158, 56, 0.45);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(235, 185, 92, 0.85);
+    }
+
+    .ancient-panel {
+      background: linear-gradient(160deg, rgba(12, 22, 38, 0.92) 0%, rgba(7, 13, 24, 0.96) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(228, 175, 82, 0.28);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 223, 148, 0.18);
+    }
+
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #fff3d1 0%, #f3c668 48%, #d4902a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .cat-pill.active {
+      background: linear-gradient(135deg, rgba(217, 119, 6, 0.45), rgba(146, 64, 14, 0.65));
+      border-color: #fbbf24;
+      color: #fef3c7;
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.3);
+    }
+
+    .char-card.active {
+      background: linear-gradient(90deg, rgba(180, 83, 9, 0.38) 0%, rgba(15, 23, 42, 0.85) 100%);
+      border-color: #fbbf24;
+      box-shadow: 0 0 16px rgba(251, 191, 36, 0.2);
+    }
+
+    #labels-3d-container {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    .assembly-label {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      cursor: pointer;
+      white-space: nowrap;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: 10px;
+      font-family: 'Prompt', sans-serif;
+      background: rgba(10, 20, 36, 0.88);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fef3c7;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .assembly-label:hover, .assembly-label.active-label {
+      transform: translate(-50%, -115%) scale(1.12);
+      border-color: #fde047;
+      background: rgba(66, 32, 6, 0.95);
+      z-index: 30 !important;
+    }
+  </style>
+</head>
+<body class="relative select-none overflow-hidden">
+
+  <!-- 3D WebGL Canvas -->
+  <div id="canvas-container" class="absolute inset-0 w-full h-full z-0 cursor-grab active:cursor-grabbing"></div>
+
+  <!-- 2D Floating Labels for Grand Assembly Mode -->
+  <div id="labels-3d-container"></div>
+
+  <!-- TOP HEADER & MODULE DOCK -->
+  <header class="fixed top-0 left-0 right-0 z-30 pointer-events-none flex flex-wrap items-start justify-between gap-2 px-3 pt-3 pb-2.5 md:px-5">
+    <!-- Left Brand & Sidebar Toggle -->
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button id="btn-toggle-left" class="ancient-panel p-2.5 rounded-xl text-amber-300 hover:text-white hover:border-amber-400 transition-all" title="ซ่อน/แสดง รายชื่อบุคคล">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h10" />
+        </svg>
+      </button>
+
+      <div class="ancient-panel px-3.5 py-2 rounded-2xl flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400/30 to-amber-800/40 border border-amber-400/60 flex items-center justify-center shrink-0">
+          <span class="text-lg">🧘</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-display font-semibold bg-amber-500/20 border border-amber-400/40 text-amber-300">
+              MODULE 2 : WHO
+            </span>
+            <h1 class="font-display font-bold text-sm sm:text-base md:text-lg gold-gradient-text leading-tight">
+              ทำเนียบบุคคลสำคัญสมัยพุทธกาล 3D
+            </h1>
+          </div>
+          <p class="text-[11px] text-amber-200/75 hidden sm:block truncate max-w-[240px] xl:max-w-[360px] 2xl:max-w-none">
+            อสีติมหาสาวก ๘๐ • ภิกษุเอตทัคคะ ๔๑ • ภิกษุณี ๑๓ • อุบาสก ๑๐ • อุบาสิกา ๑๐ • พระราชา • เศรษฐี • เดียรถีย์
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right View Mode + Unified Suite Navigation -->
+    <div class="flex items-center gap-2 pointer-events-auto ml-auto">
+      <!-- 3D Mode Switcher: Single Pedestal vs Grand Assembly -->
+      <div class="ancient-panel p-1 rounded-xl flex items-center gap-1">
+        <button id="btn-mode-single" class="px-2.5 py-1.5 rounded-lg text-xs font-display font-medium bg-amber-500/30 border border-amber-400 text-amber-100 transition-all" title="แท่นเดี่ยว 3D">
+          <span>🧘</span><span class="hidden 2xl:inline"> แท่นเดี่ยว 3D</span>
+        </button>
+        <button id="btn-mode-assembly" class="px-2.5 py-1.5 rounded-lg text-xs font-display font-medium text-amber-200/70 hover:text-amber-100 transition-all" title="ลานมหาสันนิบาต 3D">
+          <span>🏛️</span><span class="hidden 2xl:inline"> ลานมหาสันนิบาต 3D</span>
+        </button>
+      </div>
+
+      <!-- Unified Main Suite Navigation (Pixel-locked top-right across all 5 pages) -->
+      <nav id="suite-main-nav" class="ancient-panel px-1.5 py-1.5 rounded-xl flex items-center gap-1 text-xs font-display shrink-0">
+        <a href="Hub.html" title="หน้าสารบัญกลาง (Hub)" class="px-2.5 py-1.5 rounded-lg border border-transparent text-amber-200/80 hover:text-white hover:bg-amber-500/20 transition-all flex items-center gap-1.5 whitespace-nowrap">
+          <span>🏠</span><span class="hidden lg:inline">สารบัญ</span>
+        </a>
+        <a href="Map.html" title="Where: แผนที่ 16 แคว้น" class="px-2.5 py-1.5 rounded-lg border border-transparent text-amber-200/80 hover:text-white hover:bg-amber-500/20 transition-all flex items-center gap-1.5 whitespace-nowrap">
+          <span>🗺️</span><span class="hidden lg:inline">Where</span>
+        </a>
+        <span title="Who: บุคคลสำคัญ" class="px-2.5 py-1.5 rounded-lg bg-amber-500/25 border border-amber-400/50 text-amber-100 font-semibold flex items-center gap-1.5 whitespace-nowrap">
+          <span>🧘</span><span class="hidden lg:inline">Who</span>
+        </span>
+        <a href="Timeline.html" title="When: พุทธประวัติ" class="px-2.5 py-1.5 rounded-lg border border-transparent text-amber-200/80 hover:text-white hover:bg-amber-500/20 transition-all flex items-center gap-1.5 whitespace-nowrap">
+          <span>⏳</span><span class="hidden lg:inline">When</span>
+        </a>
+        <div class="w-px h-4 bg-amber-500/25 mx-0.5 shrink-0"></div>
+        <a id="btn-open-admin" href="Admin.html?tab=who" title="เปิดหน้า Admin เพื่อจัดการข้อมูลบุคคล" class="px-2.5 py-1.5 rounded-lg border border-transparent text-emerald-200/90 hover:text-white hover:bg-emerald-500/20 transition-all flex items-center gap-1.5 whitespace-nowrap">
+          <span>🛠️</span><span class="hidden lg:inline">Admin</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- LEFT SIDEBAR: Category Filters, Search & Roster -->
+  <aside id="left-sidebar" class="fixed top-16 md:top-20 bottom-16 md:bottom-5 left-3 z-30 w-[335px] sm:w-[375px] max-w-[calc(100vw-1.5rem)] ancient-panel rounded-2xl flex flex-col overflow-hidden transition-transform duration-300 ease-out">
+    <!-- Search & Total Count -->
+    <div class="p-3 border-b border-amber-500/20 bg-navy-950/60 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-display font-semibold text-amber-300 flex items-center gap-1.5">
+          <span>☸️</span> หมวดหมู่บุคคลในพุทธประวัติ
+        </span>
+        <span id="roster-count-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-display bg-amber-500/20 border border-amber-400/40 text-amber-200">
+          แสดง 156 ท่าน
+        </span>
+      </div>
+
+      <!-- Search Box -->
+      <div class="relative">
+        <svg class="w-4 h-4 text-amber-400/70 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+        <input
+          id="search-input"
+          type="text"
+          placeholder="ค้นหาชื่อ, เอตทัคคะ, แคว้น, ครูทั้ง 6, เศรษฐี..."
+          class="w-full pl-9 pr-8 py-2 bg-navy-900/90 border border-amber-500/30 focus:border-amber-400 rounded-xl text-xs sm:text-sm text-amber-50 placeholder-amber-200/40 focus:outline-none transition-all"
+        />
+        <button id="btn-clear-search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-amber-300/60 hover:text-amber-200">
+          ✕
+        </button>
+      </div>
+
+      <!-- Scrollable Category Grid / Pills -->
+      <div id="category-Filter-container" class="grid grid-cols-2 gap-1.5 max-h-[152px] overflow-y-auto pr-0.5">
+        <button data-cat="all" class="cat-pill active text-left px-2.5 py-1.5 rounded-lg border border-amber-500/25 bg-navy-900/70 text-[11px] font-display text-amber-100 flex items-center justify-between transition-all">
+          <span>🌟 ทั้งหมด</span><span class="opacity-75" id="cnt-all">156</span>
+        </button>
+        <button data-cat="asiti_80" class="cat-pill text-left px-2.5 py-1.5 rounded-lg border border-amber-500/25 bg-navy-900/70 text-[11px] font-display text-amber-100 flex items-center justify-between transition-all">
+          <span>🌕 อสีติมหาสาวก</span><span class="opacity-75" id="cnt-asiti_80">80</span>
+        </button>
+        <button data-cat="bhikkhu_etadagga" class="cat-pill text-left px-2.5 py-1.5 rounded-lg border border-amber-500/25 bg-navy-900/70 text-[11px] font-display text-amber-100 flex items-center justify-between transition-all">
+          <span>🪷 ภิกษุเอตทัคคะ</span><span class="opacity-75" id="cnt-bhikkhu_etadagga">41</span>
+        </button>
+        <button data-cat="bhikkhuni_etadagga" class="cat-pill text-left px-2.5 py-1.5 rounded-lg border border-amber-500/25 bg-navy-900/70 text-[11px] font-display text-amber-100 flex items-center justify-between transition-all">
+          <span>🌸 ภิกษุณีเอตทัคคะ</span><span class="opacity-75" id="cnt-bhikkhuni_etadagga">13</span>
+        </button>
+        <button data-cat="upasaka_etadagga" class="cat-pill text-left px-2.5 py-1.5 rounded-lg border border-amber-500/25 bg-navy-900/70 text-[11px] font-display text-amber-100 flex items-center justify-between transition-all">
+          <span>🙏 อุบาสกเอตทัคคะ</span><span class="opacity-75" id="cnt-upasaka_etadagga">10</span>
+        </button>
+        <button data-cat="upasika_etadagga" class="cat-pill text-left px-2.5 py-1.5 rounded-lg border border-amber-500/25 bg-navy-900/70 text-[11px] font-display text-amber-100 flex items-center justify-between transition-all">
+          <span>💎 อุบาสิกาเอตทัคคะ</span><span class="opacity-75" id="cnt-upasika_etadagga">10</span>
+        </button>
+        <button data-cat="kings" class="cat-pill text-left px-2.5 py-1.5 rounded-lg border border-amber-500/25 bg-navy-900/70 text-[11px] font-display text-amber-100 flex items-center justify-between transition-all">
+          <span>👑 พระราชา/ราชวงศ์</span><span class="opacity-75" id="cnt-kings">12</span>
+        </button>
+        <button data-cat="setthi" class="cat-pill text-left px-2.5 py-1.5 rounded-lg border border-amber-500/25 bg-navy-900/70 text-[11px] font-display text-amber-100 flex items-center justify-between transition-all">
+          <span>🪙 มหาเศรษฐี/คหบดี</span><span class="opacity-75" id="cnt-setthi">8</span>
+        </button>
+        <button data-cat="courtesans" class="cat-pill text-left px-2.5 py-1.5 rounded-lg border border-amber-500/25 bg-navy-900/70 text-[11px] font-display text-amber-100 flex items-center justify-between transition-all">
+          <span>🌺 นางคณิกา/สตรีสำคัญ</span><span class="opacity-75" id="cnt-courtesans">6</span>
+        </button>
+        <button data-cat="heretics" class="cat-pill text-left px-2.5 py-1.5 rounded-lg border border-amber-500/25 bg-navy-900/70 text-[11px] font-display text-amber-100 flex items-center justify-between transition-all">
+          <span>🔥 เดียรถีย์/ครูทั้ง ๖</span><span class="opacity-75" id="cnt-heretics">11</span>
+        </button>
+        <button data-cat="others" class="cat-pill col-span-2 text-left px-2.5 py-1.5 rounded-lg border border-amber-500/25 bg-navy-900/70 text-[11px] font-display text-amber-100 flex items-center justify-between transition-all">
+          <span>✨ บุคคลและอมนุษย์ที่โดดเด่นในเรื่องราว</span><span class="opacity-75" id="cnt-others">6</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Roster List -->
+    <div id="roster-list" class="flex-1 overflow-y-auto p-2.5 space-y-1.5"></div>
+  </aside>
+
+  <!-- RIGHT PANEL: Selected Character Biography & Etadagga Detail -->
+  <section id="right-panel" class="fixed top-16 md:top-20 bottom-16 md:bottom-5 right-3 z-30 w-[350px] sm:w-[410px] max-w-[calc(100vw-1.5rem)] ancient-panel rounded-2xl flex flex-col overflow-hidden transition-transform duration-300 ease-out">
+    <!-- Header -->
+    <div class="relative p-4 border-b border-amber-500/25 bg-gradient-to-r from-amber-950/60 via-navy-900/85 to-navy-950/90">
+      <div class="absolute top-3.5 right-3.5 flex items-center gap-1.5">
+        <a id="btn-quick-edit-char" href="Admin.html?tab=who" class="px-2.5 py-1 rounded-xl bg-emerald-950/90 hover:bg-emerald-800/80 border border-emerald-400/40 text-[11px] font-display text-emerald-200 flex items-center gap-1 transition-all" title="แก้ไขข้อมูลท่านนี้ในหน้า Admin.html">
+          <span>✏️</span><span>แก้ไขใน Admin</span>
+        </a>
+        <button id="btn-close-right" class="md:hidden p-1.5 rounded-xl bg-navy-900/80 border border-amber-500/30 text-amber-300">
+          ✕
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 mb-1.5 pr-16">
+        <span id="detail-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-display font-semibold bg-amber-500/20 border border-amber-400/50 text-amber-300">
+          ภิกษุเอตทัคคะ
+        </span>
+        <span id="detail-asiti-tag" class="px-2 py-0.5 rounded-full text-[10px] font-display bg-yellow-500/20 border border-yellow-400/40 text-yellow-200">
+          อสีติมหาสาวก
+        </span>
+        <span id="detail-kingdom" class="px-2 py-0.5 rounded-full text-[11px] bg-navy-800/90 border border-amber-500/20 text-amber-200/85">
+          📍 แคว้นมคธ
+        </span>
+      </div>
+
+      <h2 id="detail-name" class="font-display font-bold text-xl sm:text-2xl gold-gradient-text leading-snug">
+        พระสารีบุตรเถระ
+      </h2>
+      <p id="detail-pali" class="text-xs text-amber-200/75 italic mt-0.5">
+        Sāriputta Thera • นามเดิม: อุปติสสะ
+      </p>
+    </div>
+
+    <!-- Scrollable Body -->
+    <div class="flex-1 overflow-y-auto p-4 space-y-3.5">
+      <!-- Etadagga / Primary Role Highlight -->
+      <div class="p-3.5 rounded-xl bg-gradient-to-br from-amber-950/70 via-navy-900/85 to-amber-900/30 border border-amber-400/45">
+        <div class="text-[11px] font-display text-amber-300/90 uppercase tracking-wider mb-0.5">
+          🏆 ตำแหน่งเอตทัคคะ / บทบาทสำคัญในพุทธประวัติ
+        </div>
+        <div id="detail-etadagga" class="font-display font-semibold text-sm sm:text-base text-amber-50 leading-snug">
+          พระอัครสาวกเบื้องขวา เลิศกว่าภิกษุทั้งหลายในทางมีปัญญามาก
+        </div>
+      </div>
+
+      <!-- 3D Model Symbolic Attribute Card -->
+      <div class="p-3 rounded-xl bg-navy-900/80 border border-amber-500/20 flex items-center gap-3">
+        <div id="detail-icon" class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-xl shrink-0">
+          📜
+        </div>
+        <div>
+          <div class="text-[11px] text-amber-300/70 font-display">สัญลักษณ์และเครื่องหมายบนแท่น 3D</div>
+          <div id="detail-prop-desc" class="text-xs sm:text-sm font-medium text-amber-100">
+            คัมภีร์ใบลานทองคำและประภามณฑลแห่งปัญญา
+          </div>
+        </div>
+      </div>
+
+      <!-- Biography & Story -->
+      <div class="p-3.5 rounded-xl bg-navy-900/70 border border-amber-500/20 space-y-2">
+        <div class="text-xs font-display font-semibold text-amber-300 flex items-center gap-1.5">
+          <span>📜</span> ประวัติและเรื่องราวในสมัยพุทธกาล
+        </div>
+        <p id="detail-bio" class="text-xs sm:text-sm text-amber-50/90 leading-relaxed"></p>
+      </div>
+
+      <!-- Key Teachings / Highlights -->
+      <div class="p-3.5 rounded-xl bg-navy-900/70 border border-amber-500/20 space-y-2">
+        <div class="text-xs font-display font-semibold text-amber-300 flex items-center gap-1.5">
+          <span>☸️</span> เหตุการณ์สำคัญและธรรมะที่เกี่ยวข้อง
+        </div>
+        <ul id="detail-highlights" class="space-y-1.5 text-xs sm:text-sm text-amber-100/85"></ul>
+      </div>
+    </div>
+
+    <!-- Footer Navigation & Cross-Module Link -->
+    <div class="p-3 border-t border-amber-500/20 bg-navy-950/90 space-y-2">
+      <div class="grid grid-cols-2 gap-2">
+        <a id="btn-char-to-map" href="Map.html" class="py-1.5 px-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-[11px] sm:text-xs font-display text-amber-200 flex items-center justify-center gap-1.5 transition-all">
+          <span>🗺️</span><span>ดูแคว้นในแผนที่ 3D</span>
+        </a>
+        <a id="btn-char-to-timeline" href="Timeline.html" class="py-1.5 px-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-[11px] sm:text-xs font-display text-amber-200 flex items-center justify-center gap-1.5 transition-all">
+          <span>⏳</span><span>เหตุการณ์ที่เกี่ยวข้อง</span>
+        </a>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-prev-char" class="flex-1 py-2 px-3 rounded-xl bg-navy-900 hover:bg-navy-800 border border-amber-500/30 text-xs font-display text-amber-200 flex items-center justify-center gap-1 transition-all">
+          <span>◀</span><span>องค์ก่อนหน้า</span>
+        </button>
+        <button id="btn-next-char" class="flex-1 py-2 px-3 rounded-xl bg-navy-900 hover:bg-navy-800 border border-amber-500/30 text-xs font-display text-amber-200 flex items-center justify-center gap-1 transition-all">
+          <span>องค์ถัดไป</span><span>▶</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOTTOM 3D CAMERA & CUSTOM GLB DOCK -->
+  <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 z-30 pointer-events-auto max-w-[96vw]">
+    <div class="ancient-panel px-2.5 py-1.5 rounded-2xl flex items-center gap-1.5 sm:gap-2 overflow-x-auto">
+      <button id="btn-cam-full" class="px-2.5 py-1.5 rounded-xl text-xs font-display text-amber-200 hover:text-white hover:bg-amber-500/20 transition-all shrink-0">
+        🔍 มุมมองเต็มแท่น
+      </button>
+      <button id="btn-cam-face" class="px-2.5 py-1.5 rounded-xl text-xs font-display text-amber-200 hover:text-white hover:bg-amber-500/20 transition-all shrink-0">
+        ✨ ซูมรัศมี/บริขาร
+      </button>
+      <button id="btn-toggle-rotate" class="px-2.5 py-1.5 rounded-xl text-xs font-display bg-amber-500/25 border border-amber-400/50 text-amber-100 transition-all shrink-0">
+        🔄 หมุนอัตโนมัติ
+      </button>
+      <label class="px-2.5 py-1.5 rounded-xl text-xs font-display bg-emerald-950/90 hover:bg-emerald-900/80 border border-emerald-400/40 text-emerald-200 cursor-pointer transition-all shrink-0 flex items-center gap-1" title="นำเข้าไฟล์ 3D (.glb/.gltf) จากคอมพิวเตอร์">
+        <span>📂 นำเข้าโมเดล .GLB</span>
+        <input type="file" id="glb-file-input" accept=".glb,.gltf" class="hidden" />
+      </label>
+    </div>
+  </nav>
+
+  <!-- Toast Notification -->
+  <div id="char-toast" class="fixed bottom-16 right-5 z-50 hidden ancient-panel px-4 py-2.5 rounded-2xl border border-amber-400 text-xs font-display text-amber-100 shadow-2xl items-center gap-2">
+    <span id="char-toast-icon">✅</span>
+    <span id="char-toast-msg">บันทึกข้อมูลเรียบร้อยแล้ว</span>
+  </div>
+
+  <script>
+    /***************************************************************************
+     * 1. COMPREHENSIVE BUDDHIST ERA CHARACTERS DATABASE (156 FIGURES)
+     * - 41 Etadagga Bhikkhus (ภิกษุเอตทัคคะ ๔๑ องค์)
+     * - 39 Remaining Asiti Mahasavakas (รวมเป็น อสีติมหาสาวก ครบ ๘๐ องค์)
+     * - 13 Etadagga Bhikkhunis (ภิกษุณีเอตทัคคะ ๑๓ องค์)
+     * - 10 Etadagga Upasakas (อุบาสกเอตทัคคะ ๑๐ ท่าน)
+     * - 10 Etadagga Upasikas (อุบาสิกาเอตทัคคะ ๑๐ ท่าน)
+     * - 12 Kings & Royalty (พระมหากษัตริย์และเชื้อพระวงศ์)
+     * - 8 Great Merchants / Setthis (มหาเศรษฐีและคหบดี)
+     * - 6 Famous Courtesans & Women (นางคณิกาและสตรีสำคัญ)
+     * - 11 Heretical Teachers & Rivals (เดียรถีย์ ครูทั้ง ๖ และฝ่ายปฏิปักษ์)
+     * - 6 Other Iconic Figures & Beings (บุคคลและอมนุษย์ที่โดดเด่น)
+     ***************************************************************************/
+
+    // 1.1 ภิกษุเอตทัคคะ 41 องค์ (ทุกองค์อยู่ในกลุ่ม อสีติมหาสาวก 80 ด้วย)
+    const BHIKKHU_ETADAGGA_41 = [
+      {
+        id: 'b01', name: '๑. พระอัญญาโกณฑัญญเถระ', pali: 'Aññāsi Koṇḍañña',
+        kingdom: 'แคว้นสักกะ / แคว้นกาสี', etadagga: 'เอตทัคคะผู้เลิศทางรัตตัญญู (ผู้รู้ราตรีนาน / บวชก่อนใคร)',
+        icon: '☸️', prop: 'wheel', posture: 'meditate', robe: 0xd97706, aura: 0xfacc15,
+        bio: 'หัวหน้าคณะปัญจวัคคีย์และพราหมณ์หนุ่มผู้ทำนายลักษณะเจ้าชายสิทธัตถะว่าจักตรัสรู้เป็นพระพุทธเจ้าแน่นอน ได้ฟังปฐมเทศนา ธัมมจักกัปปวัตตนสูตร ณ ป่าอิสิปตนมฤคทายวัน จนดวงตาเห็นธรรมเป็นพระอริยบุคคลองค์แรกในพระพุทธศาสนา',
+        highlights: ['บรรลุโสดาบันจากธัมมจักกัปปวัตตนสูตร และบรรลุอรหันต์จากอนัตตลักขณสูตร', 'ได้รับการอุปสมบทด้วยเอหิภิกขุอุปสัมปทาเป็นรูปแรก']
+      },
+      {
+        id: 'b02', name: '๒. พระสารีบุตรเถระ (อุปติสสะ)', pali: 'Sāriputta Thera',
+        kingdom: 'แคว้นมคธ (บ้านนาลันทา)', etadagga: 'อัครสาวกเบื้องขวา • เอตทัคคะผู้เลิศทางมีปัญญามาก',
+        icon: '📜', prop: 'scroll', posture: 'meditate', robe: 0xea580c, aura: 0xfef08a,
+        bio: 'บุตรนางสารีพราหมณี ได้ดวงตาเห็นธรรมเมื่อฟังคาถา "เย ธัมมา เหตุปปภวา..." จากพระอัสสชิเถระ และบรรลุอรหันต์ที่ถ้ำสุกรขาตา เขาคิชฌกูฏ ได้รับยกย่องเป็น "ธรรมเสนาบดี" ผู้เปี่ยมด้วยปัญญาและความกตัญญูกตเวที',
+        highlights: ['พระพุทธองค์ทรงแสดงโอวาทปาติโมกข์ในวันมาฆบูชาที่ท่านบรรลุอรหันต์', 'โปรดมารดาให้บรรลุโสดาบันก่อนนิพพาน ณ ห้องที่ท่านเกิด']
+      },
+      {
+        id: 'b03', name: '๓. พระมหาโมคคัลลานเถระ (โกลิตะ)', pali: 'Mahāmoggallāna Thera',
+        kingdom: 'แคว้นมคธ (โกลิตคาม)', etadagga: 'อัครสาวกเบื้องซ้าย • เอตทัคคะผู้เลิศทางมีฤทธิ์มาก',
+        icon: '⚡', prop: 'orb', posture: 'levitate', robe: 0xc2410c, aura: 0x38bdf8,
+        bio: 'สหายสนิทของพระสารีบุตร บำเพ็ญเพียรที่บ้านกัลลวาลมุตตคาม แคว้นมคธ ได้รับอุบายแก้ง่วง ๘ ประการจากพระพุทธองค์จนบรรลุอรหัตผลในวันที่ ๗ หลังอุปสมบท เชี่ยวชาญในอภิญญาและอิทธิปาฏิหาริย์อย่างยิ่ง',
+        highlights: ['ใช้อิทธิฤทธิ์ปราบพญานาคนันโทปนันทะและทรมานผู้มีมานะทิฏฐิ', 'จาริกไปเทวโลกและนรกภูมิเพื่อนำเรื่องกรรมและผลของกรรมมาสอนพุทธบริษัท']
+      },
+      {
+        id: 'b04', name: '๔. พระมหากัสสปเถระ (ปิปผลิ)', pali: 'Mahākassapa Thera',
+        kingdom: 'แคว้นมคธ (มหาติฏฐคาม)', etadagga: 'เอตทัคคะผู้เลิศทางทรงธุดงควัตร ๑๓ ประการ',
+        icon: '🏔️', prop: 'staff', posture: 'standing', robe: 0x78350f, aura: 0xfbbf24,
+        bio: 'สละทรัพย์สมบัติมหาศาลออกบวชอุทิศพระศาสดา พระพุทธองค์เสด็จมารับด้วยโอวาทปฏิคคหณูปสัมปทาและทรงแลกเปลี่ยนผ้าบังสุกุลจีวรกับท่าน หลังพุทธปรินิพพานท่านเป็นองค์ประธานทำปฐมสังคายนา ณ ถ้ำสัตตบรรณคูหา',
+        highlights: ['ทรงธุดงควัตรอยู่ป่า บิณฑบาต และทรงผ้าบังสุกุลตลอดชีวิต', 'เป็นประธานพระอรหันต์ ๕๐๐ รูปทำปฐมสังคายนาพระธรรมวินัย']
+      },
+      {
+        id: 'b05', name: '๕. พระอนุรุทธเถระ', pali: 'Anuruddha Thera',
+        kingdom: 'แคว้นสักกะ (กบิลพัสดุ์)', etadagga: 'เอตทัคคะผู้เลิศทางมีทิพยจักษุญาณ',
+        icon: '👁️', prop: 'orb', posture: 'meditate', robe: 0xd97706, aura: 0x93c5fd,
+        bio: 'เจ้าชายศากยวงศ์ผู้ไม่เคยรู้จักคำว่า "ไม่มี" ออกบวชพร้อมเจ้าชายศากยะ ณ อนุปิยอัมพวัน ท่านตรึกมหาปุริสวิตก ๗ ประการและพระพุทธองค์ทรงต่อข้อที่ ๘ จนบรรลุอรหัตผล ในคืนปรินิพพานท่านเป็นผู้เข้าสมาบัติกำหนดรู้วาระจิตของพระพุทธองค์',
+        highlights: ['เจริญอาโลกกสิณจนได้ทิพยจักษุญาณส่องเห็นพันจักรวาล', 'เป็นธุระสำคัญในงานถวายพระเพลิงพระพุทธสรีระ ณ เมืองกุสินารา']
+      },
+      {
+        id: 'b06', name: '๖. พระภัททิยเถระ (กาฬิโคธาบุตร)', pali: 'Bhaddiya Kāḷigodhāputta',
+        kingdom: 'แคว้นสักกะ (กบิลพัสดุ์)', etadagga: 'เอตทัคคะผู้เลิศทางเกิดในตระกูลสูง',
+        icon: '👑', prop: 'lotus', posture: 'meditate', robe: 0xd97706, aura: 0xfde047,
+        bio: 'อดีตพระราชาแห่งศากยวงศ์ผู้สละราชสมบัติออกบวชพร้อมพระอนุรุทธะ เมื่อบรรลุอรหัตผลแล้วมักเปล่งอุทานในป่าว่า "สุขหนอๆ" เพราะไม่ต้องหวาดระแวงภัยเหมือนสมัยครองราชย์',
+        highlights: ['ละความสุขทางโลกสู่ความสุขจากการหลุดพ้นอันไร้ความสะดุ้งกลัว']
+      },
+      {
+        id: 'b07', name: '๗. พระลกุณฑกภัททิยเถระ', pali: 'Lakuṇṭaka Bhaddiya',
+        kingdom: 'แคว้นโกศล (สาวัตถี)', etadagga: 'เอตทัคคะผู้เลิศทางมีเสียงไพเราะ',
+        icon: '🔔', prop: 'scroll', posture: 'meditate', robe: 0xea580c, aura: 0xfef08a,
+        bio: 'แม้มีรูปร่างเตี้ยค่อมแต่มีน้ำเสียงกังวานไพเราะดุจพรหม พระพุทธองค์ทรงยกย่องว่าเป็นผู้มีอานุภาพมากและทรงจำแนกบุคคลที่ถือประมาณในเสียงไว้ ๔ จำพวก',
+        highlights: ['แสดงธรรมด้วยเสียงอันไพเราะทำให้ผู้ฟังเกิดความซาบซึ้งและบรรลุธรรมได้ง่าย']
+      },
+      {
+        id: 'b08', name: '๘. พระปิณโฑลภารทวาชเถระ', pali: 'Piṇḍolabhāradvāja Thera',
+        kingdom: 'แคว้นวังสะ (โกสัมพี)', etadagga: 'เอตทัคคะผู้เลิศทางบันลือสีหนาท',
+        icon: '🦁', prop: 'bowl', posture: 'levitate', robe: 0xc2410c, aura: 0xf59e0b,
+        bio: 'พระอรหันต์ผู้ทรงอภิญญา ๖ มักเปล่งสีหนาทประกาศว่าผู้ใดสงสัยในมรรคผลนิพพานให้มาถามท่านได้ และเป็นผู้แสดงธรรมโปรดพระเจ้าอุเทนแห่งกรุงโกสัมพีให้หันมานับถือพระพุทธศาสนา',
+        highlights: ['เหาะขึ้นรับบาตรไม้จันทน์แดงที่เศรษฐีเมืองราชคฤห์แขวนไว้บนปลายไม้ไผ่', 'โปรดพระเจ้าอุเทนเรื่องเหตุที่ภิกษุหนุ่มรักษาพรหมจรรย์ได้บริสุทธิ์']
+      },
+      {
+        id: 'b09', name: '๙. พระปุณณมันตานีบุตรเถระ', pali: 'Puṇṇa Mantāṇiputta',
+        kingdom: 'แคว้นสักกะ (กบิลพัสดุ์)', etadagga: 'เอตทัคคะผู้เลิศทางเป็นธรรมกถึก',
+        icon: '📖', prop: 'scroll', posture: 'meditate', robe: 0xd97706, aura: 0xfde047,
+        bio: 'หลานชายของพระอัญญาโกณฑัญญะ เป็นพระอาจารย์ผู้สอนพระอานนท์จนบรรลุโสดาบันด้วยอุปมาเรื่องกระจกเงา (ขันธ์ ๕) และสนทนาธรรมเรื่อง "วิสุทธิ ๗" กับพระสารีบุตรในรถวินีตสูตร',
+        highlights: ['พระสารีบุตรเดินทางไปสนทนาธรรมเรื่องวิสุทธิ ๗ (อุปมารถ ๗ ผลัด) ด้วยความเลื่อมใสยิ่ง']
+      },
+      {
+        id: 'b10', name: '๑๐. พระมหากัจจายนเถระ', pali: 'Mahākaccāyana Thera',
+        kingdom: 'แคว้นอวันตี (อุชเชนี)', etadagga: 'เอตทัคคะผู้เลิศทางอธิบายความย่อให้พิสดาร',
+        icon: '☀️', prop: 'scroll', posture: 'meditate', robe: 0xf59e0b, aura: 0xfef08a,
+        bio: 'บุตรปุโรหิตของพระเจ้าจัณฑปัชโชตแห่งเมืองอุชเชนี มีผิวพรรณเหลืองดั่งทองคำ เป็นผู้นำพระพุทธศาสนาไปประดิษฐานมั่นคงในแคว้นอวันตี และเชี่ยวชาญการขยายความพุทธดำรัสย่อให้กระจ่างแจ้ง',
+        highlights: ['แสดงมธุรสูตรชี้ว่าวรรณะ ๔ เสมอกันโดยธรรม ณ เมืองมถุรา แคว้นสุรเสนะ']
+      },
+      {
+        id: 'b11', name: '๑๑. พระจุลลปันถกเถระ', pali: 'Cullapanthaka Thera',
+        kingdom: 'แคว้นมคธ (ราชคฤห์)', etadagga: 'เอตทัคคะผู้เลิศทางเนรมิตกายอันสำเร็จด้วยใจ (มโนมยิทธิ) และฉลาดในเจโตวิวัฏฏ์',
+        icon: '🧣', prop: 'orb', posture: 'levitate', robe: 0xea580c, aura: 0x38bdf8,
+        bio: 'น้องชายของพระมหาปันถกะ เดิมท่องคาถาเพียง ๔ บาทนานถึง ๔ เดือนไม่ได้ พระพุทธองค์จึงประทานผ้าขาวบริสุทธิ์ให้ลูบพลางบริกรรมว่า "รโชหรณัง" จนเห็นความเศร้าหมองและไตรลักษณ์ บรรลุอรหันต์พร้อมปฏิสัมภิทาญาณและเนรมิตกายได้พันองค์',
+        highlights: ['บรรลุอรหัตผลจากการลูบผ้าขาวเห็นอนิจจัง และเนรมิตกายเต็มวัดเวฬุวัน']
+      },
+      {
+        id: 'b12', name: '๑๒. พระมหาปันถกเถระ', pali: 'Mahāpanthaka Thera',
+        kingdom: 'แคว้นมคธ (ราชคฤห์)', etadagga: 'เอตทัคคะผู้เลิศทางฉลาดในปัญญาวิวัฏฏ์ (ความหมุนกลับแห่งปัญญา)',
+        icon: '🔆', prop: 'lotus', posture: 'meditate', robe: 0xd97706, aura: 0xfacc15,
+        bio: 'พี่ชายของพระจุลลปันถกะ ออกบวชและเจริญวิปัสสนาด้วยความไม่ประมาทจนบรรลุอรหัตผล มีความเชี่ยวชาญในการเจริญวิปัสสนาปัญญาขั้นสูง',
+        highlights: ['เป็นพระเถระผู้เชี่ยวชาญด้านปัญญาวิวัฏฏ์และพาพระจุลลปันถกะเข้าสู่ร่มกาสาวพัสตร์']
+      },
+      {
+        id: 'b13', name: '๑๓. พระสุภูติเถระ', pali: 'Subhūti Thera',
+        kingdom: 'แคว้นโกศล (สาวัตถี)', etadagga: 'เอตทัคคะผู้เลิศทางอยู่ด้วยอรณวิหารธรรม (ไม่มีข้าศึก) และเป็นทักขิไณยบุคคล',
+        icon: '🕊️', prop: 'bowl', posture: 'meditate', robe: 0xd97706, aura: 0x4ade80,
+        bio: 'น้องชายของอนาถบิณฑิกเศรษฐี ทุกครั้งก่อนออกบิณฑบาตท่านจะเข้าเมตตาฌานหน้าบ้านแต่ละหลังเพื่อให้ผู้ใส่บาตรได้รับอานิสงส์สูงสุด และเมื่อพระเจ้าพิมพิสารสร้างกุฏิถวายแต่ลืมมุงหลังคา ฝนจึงไม่ตกจนท่านต้องอธิษฐานให้ฝนตกตามปกติ',
+        highlights: ['เข้าเมตตาสมาบัติก่อนรับบิณฑบาตเสมอ จึงเป็นเนื้อนาบุญอันเลิศ']
+      },
+      {
+        id: 'b14', name: '๑๔. พระเรวตขทิรวนิยเถระ', pali: 'Revata Khadiravaniya',
+        kingdom: 'แคว้นมคธ (นาลันทา)', etadagga: 'เอตทัคคะผู้เลิศทางอยู่ป่าเป็นวัตร (อารัญญกะ)',
+        icon: '🌲', prop: 'staff', posture: 'meditate', robe: 0x78350f, aura: 0x4ade80,
+        bio: 'น้องชายคนเล็กของพระสารีบุตร หนีการแต่งงานตั้งแต่อายุ ๗ ขวบไปบวชและจำพรรษาในป่าไม้สะแก (ขทิรวัน) จนบรรลุอรหัตผลเมื่ออายุเพียง ๗ ขวบ',
+        highlights: ['พระพุทธองค์ทรงพาภิกษุสงฆ์เสด็จไปเยี่ยมท่านในป่าไม้สะแก และทรงยกย่องว่าที่ใดมีพระอรหันต์อยู่ ที่นั้นน่ารื่นรมย์เสมอ']
+      },
+      {
+        id: 'b15', name: '๑๕. พระกังขาเรวตเถระ', pali: 'Kaṅkhārevata Thera',
+        kingdom: 'แคว้นโกศล (สาวัตถี)', etadagga: 'เอตทัคคะผู้เลิศทางเพ่งฌาน (ฌายี)',
+        icon: '🧘', prop: 'orb', posture: 'meditate', robe: 0xd97706, aura: 0x60a5fa,
+        bio: 'เดิมเป็นคนรอบคอบมักสงสัยพิจารณาว่าสิ่งใดควรหรือไม่ควรตามพระวินัย เมื่อบรรลุอรหัตผลแล้วมีความชำนาญอย่างยิ่งในการเข้าฌานสมาบัติทั้งในเวลากลางวันและกลางคืน',
+        highlights: ['เชี่ยวชาญการเข้าออกรูปฌานและอรูปฌานสมาบัติเป็นวิหารธรรม']
+      },
+      {
+        id: 'b16', name: '๑๖. พระโสณโกฬิวิสเถระ', pali: 'Soṇa Koḷivisa Thera',
+        kingdom: 'แคว้นอังคะ (เมืองจัมปา)', etadagga: 'เอตทัคคะผู้เลิศทางปรารภความเพียร',
+        icon: '🎻', prop: 'lotus', posture: 'meditate', robe: 0xea580c, aura: 0xfacc15,
+        bio: 'บุตรเศรษฐีเมืองจัมปาผู้มีฝ่าเท้าอ่อนนุ่มดั่งปุยนุ่นและมีขนที่ฝ่าเท้า เดินจงกรมทำความเพียรที่ป่าสีตวันจนเท้าแตกเลือดไหลอาบ พระพุทธองค์เสด็จมาประทานโอวาท "อุปมาพิณ ๓ สาย" จนปรับความเพียรให้พอดีและบรรลุอรหัตผล',
+        highlights: ['ต้นกำเนิดโอวาทเรื่อง "พิณ ๓ สาย" (มัชฌิมาปฏิปทาในการเจริญความเพียร)', 'พระพุทธองค์ทรงอนุญาตให้ภิกษุสวมรองเท้าชั้นเดียวได้โดยมีท่านเป็นต้นบัญญัติ']
+      },
+      {
+        id: 'b17', name: '๑๗. พระโสณกุฏิกัณณเถระ', pali: 'Soṇa Kuṭikaṇṇa Thera',
+        kingdom: 'แคว้นอวันตี', etadagga: 'เอตทัคคะผู้เลิศทางมีถ้อยคำไพเราะ (กัลยาณวาจา)',
+        icon: '🎵', prop: 'scroll', posture: 'meditate', robe: 0xf59e0b, aura: 0xfde047,
+        bio: 'ศิษย์ของพระมหากัจจายนเถระแห่งแคว้นอวันตี เดินทางมาเฝ้าพระพุทธองค์ ณ วัดเชตวัน พักในพระคันธกุฎีเดียวกัน และสวด "อัฏฐกวรรค" ทั้ง ๑๖ สูตรด้วยทำนองสรภัญญะอันไพเราะยิ่ง',
+        highlights: ['เป็นผู้ทูลขอพุทธานุญาตผ่อนผันพระวินัย ๕ ข้อสำหรับปัจจันตชนบท (เช่น ใช้สงฆ์ ๕ รูปอุปสมบทได้)']
+      },
+      {
+        id: 'b18', name: '๑๘. พระสีวลีเถระ', pali: 'Sīvali Thera',
+        kingdom: 'แคว้นโกลิยะ / แคว้นโกศล', etadagga: 'เอตทัคคะผู้เลิศทางมีลาภมาก',
+        icon: '☂️', prop: 'umbrella', posture: 'standing', robe: 0xea580c, aura: 0xfde047,
+        bio: 'โอรสพระนางสุปปวาสาแห่งโกลิยวงศ์ บรรลุอรหัตผลขณะปลงผมบวช ด้วยบุญที่เคยถวายน้ำผึ้งสดแด่พระวิปัสสีพุทธเจ้าทำให้ท่านเป็นผู้เลิศด้วยลาภสักการะสูงสุดในพระพุทธศาสนา',
+        highlights: ['เมื่อร่วมทางกับพระพุทธองค์ไปป่าไม้สะแก เทวดาได้เนรมิตเสนาสนะและภัตตาหารมาถวายตลอดทาง']
+      },
+      {
+        id: 'b19', name: '๑๙. พระวักกลิเถระ', pali: 'Vakkali Thera',
+        kingdom: 'แคว้นโกศล (สาวัตถี)', etadagga: 'เอตทัคคะผู้เลิศทางมีศรัทธาธิมุตติ (น้อมใจด้วยศรัทธา)',
+        icon: '🙏', prop: 'lotus', posture: 'meditate', robe: 0xd97706, aura: 0xfef08a,
+        bio: 'พราหมณ์หนุ่มผู้หลงใหลในพระพุทธสรีระอันงดงามจนออกบวชเพื่อจะได้มองดูพระพุทธองค์ทุกวัน พระพุทธองค์จึงตรัสสอนอมตวาจาว่า "ดูก่อนวักกลิ ผู้ใดเห็นธรรม ผู้นั้นชื่อว่าเห็นเราตถาคต" จนท่านคลายความยึดติดในรูปกายและบรรลุอรหัตผล',
+        highlights: ['ที่มาของพุทธพจน์สำคัญ "โย ธัมมัง ปัสสติ โส มัง ปัสสติ (ผู้ใดเห็นธรรม ผู้นั้นเห็นเรา)"']
+      },
+      {
+        id: 'b20', name: '๒๐. พระราหุลเถระ', pali: 'Rāhula Thera',
+        kingdom: 'แคว้นสักกะ (กบิลพัสดุ์)', etadagga: 'เอตทัคคะผู้เลิศทางใคร่ในการศึกษา (สิกขากามะ)',
+        icon: '🌱', prop: 'bowl', posture: 'standing', robe: 0xf59e0b, aura: 0x4ade80,
+        bio: 'พุทธชิโนรส (พระโอรสของเจ้าชายสิทธัตถะและพระนางยโสธรา) บรรพชาเป็นสามเณรรูปแรกเมื่อพระชนมายุ ๗ ขวบ ทุกเช้าจะกอบทรายขึ้น ๑ กำมือแล้วอธิษฐานว่า "ขอให้วันนี้เราได้รับคำตักเตือนสั่งสอนจากพระศาสดาและครูอาจารย์มากเท่าเม็ดทรายในกำมือนี้เถิด"',
+        highlights: ['สามเณรรูปแรกในพระพุทธศาสนา', 'บรรลุอรหัตผลจากการฟัง "จูฬราหุโลวาทสูตร" ณ ป่าอันธวัน']
+      },
+      {
+        id: 'b21', name: '๒๑. พระรัฐปาลเถระ', pali: 'Raṭṭhapāla Thera',
+        kingdom: 'แคว้นกุรุ (ถุลลโกฏฐิตนิคม)', etadagga: 'เอตทัคคะผู้เลิศทางบวชด้วยศรัทธา',
+        icon: '🌟', prop: 'staff', posture: 'standing', robe: 0xd97706, aura: 0xfacc15,
+        bio: 'บุตรเศรษฐีผู้มั่งคั่งแห่งแคว้นกุรุ ฟังธรรมแล้วเกิดศรัทธาแรงกล้า ยอมอดอาหารขออนุญาตบิดามารดาออกบวชจนบรรลุอรหัตผล และแสดง "ธัมมุทเทส ๔" ถวายพระเจ้าโกรัพยะ',
+        highlights: ['แสดงธัมมุทเทส ๔: โลกไม่ยั่งยืน, โลกไม่มีที่พึ่ง, โลกไม่ใช่ของเรา, โลกพร่องอยู่เป็นนิตย์']
+      },
+      {
+        id: 'b22', name: '๒๒. พระกุณฑธานเถระ', pali: 'Kuṇḍadhāna Thera',
+        kingdom: 'แคว้นโกศล (สาวัตถี)', etadagga: 'เอตทัคคะผู้เลิศทางจับสลากเป็นที่หนึ่ง',
+        icon: '🎋', prop: 'scroll', posture: 'meditate', robe: 0xd97706, aura: 0xfde047,
+        bio: 'พระเถระผู้มีบุญจากอดีตชาติทำให้เคยถูกภิกษุอื่นเข้าใจผิด แต่เมื่อบรรลุอรหัตผลแล้วความจริงก็ปรากฏ และเมื่อมีการจับสลากภัตรในหมู่สงฆ์ ท่านเป็นผู้อธิษฐานจับสลากได้เป็นองค์แรกเสมอ',
+        highlights: ['เป็นผู้จับสลากภัตรเป็นปฐมในหมู่สงฆ์ด้วยอานุภาพแห่งบุญ']
+      },
+      {
+        id: 'b23', name: '๒๓. พระวังคีสเถระ', pali: 'Vaṅgīsa Thera',
+        kingdom: 'แคว้นมคธ / แคว้นโกศล', etadagga: 'เอตทัคคะผู้เลิศทางมีปฏิภาณ (แต่งคาถาสดสรรเสริญพระรัตนตรัย)',
+        icon: '🖋️', prop: 'scroll', posture: 'meditate', robe: 0xea580c, aura: 0xfef08a,
+        bio: 'เดิมเป็นพราหมณ์ผู้รู้มนต์ "ฉวสีสะ" (เคาะกะโหลกศีรษะคนตายแล้วรู้ว่าไปเกิดที่ไหน) เมื่อพระพุทธองค์ทรงนำกะโหลกศีรษะของพระอรหันต์มาให้เคาะ ท่านไม่รู้คติจึงทูลขอเรียนมนต์ด้วยการออกบวชจนบรรลุอรหันต์ และมีปฏิภาณแต่งคาถาสดได้อย่างไพเราะ',
+        highlights: ['ปรากฏคาถาที่ท่านกล่าวสดสรรเสริญพระพุทธองค์ใน "วังคีสสังยุต" สังยุตตนิกาย']
+      },
+      {
+        id: 'b24', name: '๒๔. พระอุปเสนวังคันตบุตรเถระ', pali: 'Upasena Vaṅgantaputta',
+        kingdom: 'แคว้นมคธ (นาลันทา)', etadagga: 'เอตทัคคะผู้เลิศทางนำความเลื่อมใสมาโดยรอบ (สมันตปาสาทิกะ)',
+        icon: '✨', prop: 'bowl', posture: 'meditate', robe: 0xd97706, aura: 0x4ade80,
+        bio: 'น้องชายของพระสารีบุตร ทั้งตัวท่านและสัทธิวิหาริกของท่านล้วนมีอาจารมารยาทงดงามและถือธุดงควัตร แม้ในวาระสุดท้ายที่ถูกงูพิษกัดที่ถ้ำสัปปโสณฑิกบรรพต ท่านยังมีสติสงบไม่แปรปรวนเพราะละความยึดมั่นในขันธ์ ๕ แล้ว',
+        highlights: ['แสดงให้เห็นอานุภาพของพระอรหันต์ที่แม้ถูกงูพิษร้ายกัดก็ไม่หวั่นไหวหรือเปลี่ยนสีหน้า']
+      },
+      {
+        id: 'b25', name: '๒๕. พระทัพพมัลลบุตรเถระ', pali: 'Dabba Mallaputta',
+        kingdom: 'แคว้นมัลละ (เมืองอนุปิยะ)', etadagga: 'เอตทัคคะผู้เลิศทางจัดแจงเสนาสนะ',
+        icon: '🕯️', prop: 'orb', posture: 'standing', robe: 0xf59e0b, aura: 0xfde047,
+        bio: 'โอรสกษัตริย์มัลละผู้บรรลุอรหัตผลตั้งแต่อายุ ๗ ขวบ ท่านอธิษฐานรับหน้าที่จัดเสนาสนะและแจกภัตตาหารแก่ภิกษุอาคันตุกะ ยามค่ำคืนจะเข้าเตโชกสิณให้ปลายนิ้วสว่างดั่งคบเพลิงนำทางพระภิกษุไปยังกุฏิ',
+        highlights: ['ใช้อภิญญาชี้ทางด้วยแสงสว่างจากปลายนิ้วเพื่อจัดเสนาสนะให้เหมาะสมกับจริตของภิกษุแต่ละกลุ่ม']
+      },
+      {
+        id: 'b26', name: '๒๖. พระปิลินทวัจฉเถระ', pali: 'Pilindavaccha Thera',
+        kingdom: 'แคว้นโกศล / แคว้นมคธ', etadagga: 'เอตทัคคะผู้เลิศทางเป็นที่รักที่ชอบใจของเทวดา',
+        icon: '👼', prop: 'lotus', posture: 'meditate', robe: 0xd97706, aura: 0x38bdf8,
+        bio: 'พระอรหันต์ผู้เคยเกิดเป็นพราหมณ์ติดต่อกัน ๕๐๐ ชาติ จึงติดคำพูดเรียกผู้อื่นว่า "วสละ (คนถ่อย)" โดยไม่มีจิตคิดร้าย และด้วยบุพกรรมที่เคยช่วยเหลือเทวดาไว้มาก เทวดาทั้งหลายจึงรักใคร่และมาคอยอุปัฏฐากท่านเช้าค่ำ',
+        highlights: ['พระพุทธองค์ทรงรับรองว่าท่านเป็นพระอรหันต์ผู้สิ้นกิเลสแล้ว คำพูดที่ติดปากเป็นเพียงความเคยชินข้ามชาติ']
+      },
+      {
+        id: 'b27', name: '๒๗. พระพาหิยทารุจีริยเถระ', pali: 'Bāhiya Dārucīriya',
+        kingdom: 'แคว้นสุปปารกะ / แคว้นโกศล', etadagga: 'เอตทัคคะผู้เลิศทางตรัสรู้เร็วพลัน (ขิปปาภิญญา)',
+        icon: '⚡', prop: 'scroll', posture: 'standing', robe: 0x78350f, aura: 0xfef08a,
+        bio: 'อดีตพ่อค้าเรือแตกผู้ใส่เสื้อเปลือกไม้และสำคัญตนว่าเป็นพระอรหันต์ พรหมที่เป็นสหายเก่ามาเตือนสติ ท่านจึงรีบเดินเท้าเปล่า ๑๒๐ โยชน์มาเฝ้าพระพุทธองค์ขณะกำลังบิณฑบาตในเมืองสาวัตถี และฟังธรรมสั้นๆ เพียงครั้งเดียวก็บรรลุอรหัตผลทันที',
+        highlights: ['บรรลุอรหัตผลด้วยพุทธโอวาท "เมื่อเห็นสักว่าเห็น เมื่อได้ยินสักว่าได้ยิน..." เร็วที่สุดในพุทธศาสนา']
+      },
+      {
+        id: 'b28', name: '๒๘. พระกุมารกัสสปเถระ', pali: 'Kumārakassapa Thera',
+        kingdom: 'แคว้นมคธ / แคว้นโกศล', etadagga: 'เอตทัคคะผู้เลิศทางแสดงธรรมวิจิตร (วิจิตรกถึก)',
+        icon: '🎨', prop: 'scroll', posture: 'meditate', robe: 0xea580c, aura: 0xfacc15,
+        bio: 'มารดาของท่านตั้งครรภ์โดยไม่รู้ตัวก่อนออกบวชเป็นภิกษุณี พระเจ้าปเสนทิโกศลจึงทรงรับไปเลี้ยงในวังเสมือนพระราชกุมาร ออกบวชบรรลุอรหัตผลและมีความสามารถในการยกอุปมาอุปไมยเปรียบเทียบธรรมะได้อย่างวิจิตรตระการตา',
+        highlights: ['แสดง "ปายาสิราชัญญสูตร" แก้ความเห็นผิดของเจ้าปายาสิเรื่องโลกหน้าด้วยอุปมาอันคมคาย']
+      },
+      {
+        id: 'b29', name: '๒๙. พระมหาโกฏฐิตเถระ', pali: 'Mahākoṭṭhita Thera',
+        kingdom: 'แคว้นโกศล (สาวัตถี)', etadagga: 'เอตทัคคะผู้เลิศทางแตกฉานในปฏิสัมภิทา ๔',
+        icon: '💎', prop: 'orb', posture: 'meditate', robe: 0xd97706, aura: 0x38bdf8,
+        bio: 'พราหมณ์ผู้เชี่ยวชาญไตรเพท ออกบวชและบรรลุอรหัตผลพร้อมแตกฉานในปฏิสัมภิทา ๔ (อัตถปฏิสัมภิทา, ธัมมปฏิสัมภิทา, นิรุตติปฏิสัมภิทา และปฏิภาณปฏิสัมภิทา) มักสนทนาธรรมข้อลึกซึ้งกับพระสารีบุตร',
+        highlights: ['ปรากฏการสนทนาธรรมชั้นสูงกับพระสารีบุตรใน "มหาเวทัลลสูตร"']
+      },
+      {
+        id: 'b30', name: '๓๐. พระอานนท์เถระ', pali: 'Ānanda Thera',
+        kingdom: 'แคว้นสักกะ / แคว้นโกศล', etadagga: 'เอตทัคคะ ๕ ประการ: พหูสูต, มีสติ, มีคติ, มีธิติ และเป็นพุทธอุปัฏฐาก',
+        icon: '🏺', prop: 'pitcher', posture: 'standing', robe: 0xf59e0b, aura: 0x60a5fa,
+        bio: 'เจ้าชายศากยวงศ์และพระอนุชาผู้ถวายงานพุทธอุปัฏฐากอย่างใกล้ชิดตลอด ๒๕ พรรษาหลัง เป็นคลังพระธรรมผู้ทรงจำพระสูตรทั้ง ๘๔,๐๐๐ พระธรรมขันธ์ และบรรลุอรหัตผลในคืนก่อนวันปฐมสังคายนา',
+        highlights: ['วิสัชนาพระสุตตันตปิฎกและพระอภิธรรมปิฎกในปฐมสังคายนาด้วยคำขึ้นต้น "เอวัมเม สุตัง"', 'เป็นผู้ทูลขอพรให้สตรีออกบวชเป็นภิกษุณีได้สำเร็จ']
+      },
+      {
+        id: 'b31', name: '๓๑. พระอุรุเวลกัสสปเถระ', pali: 'Uruvelakassapa Thera',
+        kingdom: 'แคว้นมคธ (อุรุเวลาเสนานิคม)', etadagga: 'เอตทัคคะผู้เลิศทางมีบริวารมาก',
+        icon: '🔥', prop: 'staff', posture: 'standing', robe: 0xc2410c, aura: 0xf97316,
+        bio: 'พี่ชายคนโตของชฎิล ๓ พี่น้องผู้บูชาไฟริมแม่น้ำเนรัญชรา มีบริวาร ๕๐๐ คน พระพุทธองค์ทรงแสดงปาฏิหาริย์ปราบพญานาคและทรมานทิฏฐิจนท่านยอมลอยบริขารชฎิลออกบวชพร้อมน้องชายทั้งสอง (รวมบริวาร ๑,๐๐๐ รูป) และบรรลุอรหัตผลด้วยอาทิตตปริยายสูตร',
+        highlights: ['บรรลุอรหัตผลพร้อมภิกษุ ๑,๐๐๐ รูป ณ ตำบลคยาสีสะ และช่วยประกาศแก่ชาวมคธว่าพระพุทธองค์คือพระศาสดาของท่าน']
+      },
+      {
+        id: 'b32', name: '๓๒. พระกาฬุทายีเถระ', pali: 'Kāḷudāyī Thera',
+        kingdom: 'แคว้นสักกะ (กบิลพัสดุ์)', etadagga: 'เอตทัคคะผู้เลิศทางทำตระกูลให้เลื่อมใส (กุลปปสาทกะ)',
+        icon: '🌸', prop: 'lotus', posture: 'standing', robe: 0xd97706, aura: 0xfacc15,
+        bio: 'อำมาตย์สหชาติของเจ้าชายสิทธัตถะที่พระเจ้าสุทโธทนะส่งไปทูลเชิญเสด็จกลับกรุงกบิลพัสดุ์ ท่านฟังธรรมจนบรรลุอรหัตผลแล้วแต่งคาถาพรรณนาความงดงามของฤดูใบไม้ผลิ ๖๐ บท กราบทูลเชิญเสด็จกลับไปโปรดพระประยูรญาติได้สำเร็จ',
+        highlights: ['เป็นสะพานเชื่อมนำพระพุทธองค์และพระสงฆ์ ๒๐,๐๐๐ รูปเสด็จนิวัติกรุงกบิลพัสดุ์']
+      },
+      {
+        id: 'b33', name: '๓๓. พระพากุลเถระ (พักกุลเถระ)', pali: 'Bākula Thera',
+        kingdom: 'แคว้นวังสะ (โกสัมพี)', etadagga: 'เอตทัคคะผู้เลิศทางมีอาพาธน้อย (สุขภาพแข็งแรงไม่เคยป่วย)',
+        icon: '🌿', prop: 'bowl', posture: 'meditate', robe: 0xd97706, aura: 0x4ade80,
+        bio: 'ออกบวชเมื่ออายุ ๘๐ ปีและบรรลุอรหัตผลในวันที่ ๘ ตลอดอายุขัย ๑๖๐ ปีไม่เคยเจ็บป่วยแม้แต่น้อยเพราะอดีตชาติเคยถวายยารักษาโรคและสร้างเวจกุฎีถวายพระสงฆ์',
+        highlights: ['มีอายุยืนยาวถึง ๑๖๐ ปีโดยไม่เคยต้องฉันยารักษาโรคแม้แต่สมอชิ้นเดียว']
+      },
+      {
+        id: 'b34', name: '๓๔. พระโสภิตเถระ', pali: 'Sobhita Thera',
+        kingdom: 'แคว้นโกศล (สาวัตถี)', etadagga: 'เอตทัคคะผู้เลิศทางระลึกชาติได้ (ปุพเพนิวาสานุสสติญาณ)',
+        icon: '⏳', prop: 'orb', posture: 'meditate', robe: 0xea580c, aura: 0x38bdf8,
+        bio: 'พระเถระผู้เชี่ยวชาญในบุพเพนิวาสานุสสติญาณอย่างยอดเยี่ยม สามารถระลึกชาติย้อนหลังไปได้ถึง ๕๐๐ กัปอย่างต่อเนื่องดุจเรื่องราวในวันเดียว',
+        highlights: ['ระลึกขันธ์ที่เคยอาศัยอยู่ในอดีตชาติได้ละเอียดและยาวนานที่สุดในหมู่ภิกษุสาวก']
+      },
+      {
+        id: 'b35', name: '๓๕. พระอุบาลีเถระ', pali: 'Upāli Thera',
+        kingdom: 'แคว้นสักกะ (กบิลพัสดุ์)', etadagga: 'เอตทัคคะผู้เลิศทางทรงพระวินัย',
+        icon: '⚖️', prop: 'scroll', posture: 'meditate', robe: 0xd97706, aura: 0xfacc15,
+        bio: 'อดีตช่างกัลบกในราชสำนักกบิลพัสดุ์ ออกบวชพร้อมเจ้าชายศากยะ ๖ พระองค์โดยได้รับการอุปสมบทก่อนเพื่อลดมานะขัตติยวงศ์ ท่านทรงจำพุทธบัญญัติและวินิจฉัยอธิกรณ์ได้แม่นยำยิ่ง',
+        highlights: ['เป็นผู้วิสัชนาพระวินัยปิฎกในปฐมสังคายนา ณ ถ้ำสัตตบรรณคูหา']
+      },
+      {
+        id: 'b36', name: '๓๖. พระนันทกเถระ', pali: 'Nandaka Thera',
+        kingdom: 'แคว้นโกศล (สาวัตถี)', etadagga: 'เอตทัคคะผู้เลิศทางกล่าวสอนภิกษุณี (ภิกขุนีโอวาทกะ)',
+        icon: '🪷', prop: 'scroll', posture: 'meditate', robe: 0xea580c, aura: 0xfef08a,
+        bio: 'พระเถระผู้เชี่ยวชาญการแสดงธรรมแก่ภิกษุณีสงฆ์ ท่านได้แสดง "นันทโกวาทสูตร" เปรียบเทียบอายตนะกับไส้ตะเกียงและต้นไม้ ให้ภิกษุณี ๕๐๐ รูปบรรลุอรหัตผลทั้งหมด',
+        highlights: ['แสดงนันทโกวาทสูตร ๒ ครั้งทำให้ภิกษุณี ๕๐๐ รูปบรรลุเป็นพระอรหันต์ครบทุกรูป']
+      },
+      {
+        id: 'b37', name: '๓๗. พระนันทเถระ', pali: 'Nanda Thera',
+        kingdom: 'แคว้นสักกะ (กบิลพัสดุ์)', etadagga: 'เอตทัคคะผู้เลิศทางสำรวมอินทรีย์',
+        icon: '🛡️', prop: 'bowl', posture: 'standing', robe: 0xf59e0b, aura: 0xfde047,
+        bio: 'พระอนุชาต่างพระมารดาของพระพุทธองค์ ออกบวชในวันอภิเษกสมรสและคิดถึงนางชนบทกัลยาณี พระพุทธองค์จึงพาท่านไปชมนางอัปสรบนสวรรค์ชั้นดาวดึงส์เป็นอุบายให้เร่งทำความเพียรจนบรรลุอรหัตผลและเป็นผู้สำรวมตา หู จมูก ลิ้น กาย ใจ อย่างยิ่งยวด',
+        highlights: ['สำรวมอินทรีย์ ๖ อย่างมั่นคง ไม่มองด้วยความกำหนัดยินดีอีกเลย']
+      },
+      {
+        id: 'b38', name: '๓๘. พระมหากัปปินเถระ', pali: 'Mahākappina Thera',
+        kingdom: 'แคว้นกุกกุฏวดี', etadagga: 'เอตทัคคะผู้เลิศทางกล่าวสอนภิกษุ (ภิกขุโอวาทกะ)',
+        icon: '📣', prop: 'scroll', posture: 'meditate', robe: 0xd97706, aura: 0xfacc15,
+        bio: 'อดีตพระราชาแห่งเมืองกุกกุฏวดี ผู้สละราชสมบัติพร้อมอำมาตย์ ๑,๐๐๐ คนเดินทางมาเฝ้าพระพุทธองค์ริมแม่น้ำจันทภาคา ท่านมีความเชี่ยวชาญในการให้โอวาทแก่ภิกษุจนบรรลุธรรมจำนวนมาก',
+        highlights: ['บรรลุอรหัตผลพร้อมบริวาร ๑,๐๐๐ รูป และเป็นอาจารย์สอนกรรมฐานแก่ภิกษุทั้งหลาย']
+      },
+      {
+        id: 'b39', name: '๓๙. พระสาคตเถระ', pali: 'Sāgata Thera',
+        kingdom: 'แคว้นเจตี / แคว้นวังสะ', etadagga: 'เอตทัคคะผู้เลิศทางชำนาญในเตโชธาตุสมาบัติ',
+        icon: '🔥', prop: 'orb', posture: 'levitate', robe: 0xc2410c, aura: 0xf97316,
+        bio: 'พระเถระผู้ชำนาญในเตโชกสิณ ได้เข้าเตโชธาตุสมาบัติปราบพยศอัมพติตถกนาคราชในแคว้นเจตีจนชาวเมืองเลื่อมใสมาก',
+        highlights: ['ปราบพญานาคดุร้ายที่ท่าอัมพติตถะด้วยเตโชกสิณ']
+      },
+      {
+        id: 'b40', name: '๔๐. พระราธเถระ', pali: 'Rādha Thera',
+        kingdom: 'แคว้นมคธ (ราชคฤห์)', etadagga: 'เอตทัคคะผู้เลิศทางก่อปฏิภาณในการแสดงธรรมแก่พระศาสดา',
+        icon: '🌾', prop: 'bowl', posture: 'standing', robe: 0xd97706, aura: 0x4ade80,
+        bio: 'พราหมณ์ชราผู้ยากไร้ที่ไม่มีใครยอมบวชให้ พระพุทธองค์ทรงถามที่ประชุมสงฆ์ว่าใครระลึกคุณของพราหมณ์นี้ได้ พระสารีบุตรระลึกได้ว่าเคยถวายข้าวทัพพีหนึ่งจึงรับเป็นอุปัชฌาย์ ท่านเป็นผู้ว่าง่ายสอนง่ายอย่างยิ่งและบรรลุอรหัตผลในเวลาอันสั้น',
+        highlights: ['บุคคลคนแรกที่ได้รับการอุปสมบทด้วยวิธี "ญัตติจตุตถกัมมวาจา"', 'เป็นผู้ว่าง่ายและตั้งคำถามธรรมะใน "ราธสังยุต" จนเกิดปฏิภาณธรรมมากมาย']
+      },
+      {
+        id: 'b41', name: '๔๑. พระโมฆราชเถระ', pali: 'Mogharāja Thera',
+        kingdom: 'แคว้นอัสสกะ / แคว้นโกศล', etadagga: 'เอตทัคคะผู้เลิศทางทรงจีวรเศร้าหมอง',
+        icon: '🧥', prop: 'staff', posture: 'meditate', robe: 0x78350f, aura: 0xfacc15,
+        bio: 'หนึ่งในศิษย์เอก ๑๖ คนของพราหมณ์พาวรี ทูลถามปัญหาว่ามองโลกอย่างไรพญามัจจุราชจึงไม่เห็น พระพุทธองค์ตรัสว่า "จงมองโลกโดยความเป็นของว่างเปล่า (สุญญโต โลกัง อเวกขัสสุ)" จนบรรลุอรหัตผล และครองแต่จีวรผ้าบังสุกุลเนื้อหยาบเศร้าหมองตลอดชีวิต',
+        highlights: ['บรรลุธรรมด้วยโมฆราชมาณวกปัญหานิทเทส (การพิจารณาโลกโดยความเป็นสุญญตา)']
+      }
+    ].map(item => ({
+      ...item,
+      groups: ['bhikkhu_etadagga', 'asiti_80'],
+      badge: 'ภิกษุเอตทัคคะ (๑ ใน ๔๑)',
+      isAsiti: true,
+      hair: 'monk'
+    }));
+
+    // 1.2 อสีติมหาสาวกอีก 39 องค์ (รวมกับภิกษุเอตทัคคะ 41 องค์ เป็นครบ 80 อสีติมหาสาวก)
+    const ASITI_REMAINING_39 = [
+      { id: 'a42', name: '๔๒. พระวัปปเถระ', pali: 'Vappa Thera', kingdom: 'แคว้นสักกะ / แคว้นกาสี', etadagga: 'อสีติมหาสาวก • คณะปัญจวัคคีย์องค์ที่ ๒', bio: 'พราหมณ์ในคณะปัญจวัคคีย์ผู้ติดตามอุปัฏฐากพระโพธิสัตว์ และได้ดวงตาเห็นธรรมในวันแรม ๑ ค่ำ เดือน ๘ ก่อนบรรลุอรหัตผลด้วยอนัตตลักขณสูตร' },
+      { id: 'a43', name: '๔๓. พระภัททิยเถระ (ปัญจวัคคีย์)', pali: 'Bhaddiya Thera', kingdom: 'แคว้นสักกะ / แคว้นกาสี', etadagga: 'อสีติมหาสาวก • คณะปัญจวัคคีย์องค์ที่ ๓', bio: 'หนึ่งในคณะปัญจวัคคีย์ ได้ดวงตาเห็นธรรมในวันแรม ๒ ค่ำ เดือน ๘ และบรรลุอรหัตผลเป็นพระอรหันต์รุ่นแรกของโลก ณ ป่าอิสิปตนมฤคทายวัน' },
+      { id: 'a44', name: '๔๔. พระมหานามเถระ', pali: 'Mahānāma Thera', kingdom: 'แคว้นสักกะ / แคว้นกาสี', etadagga: 'อสีติมหาสาวก • คณะปัญจวัคคีย์องค์ที่ ๔', bio: 'หนึ่งในคณะปัญจวัคคีย์ ได้ดวงตาเห็นธรรมในวันแรม ๓ ค่ำ เดือน ๘ และเป็นพระเถระผู้มีจริยาวัตรสำรวมจนจิตตคหบดีเกิดศรัทธาเลื่อมใส' },
+      { id: 'a45', name: '๔๕. พระอัสสชิเถระ', pali: 'Assaji Thera', kingdom: 'แคว้นสักกะ / แคว้นกาสี', etadagga: 'อสีติมหาสาวก • คณะปัญจวัคคีย์องค์ที่ ๕ (ปฐมอาจารย์ของพระสารีบุตร)', bio: 'น้องสุดท้องในคณะปัญจวัคคีย์ มีอิริยาบถสำรวมงดงามยิ่ง และเป็นผู้แสดงคาถา "เย ธัมมา เหตุปปภวา..." แก่พระสารีบุตรจนบรรลุโสดาบัน' },
+      { id: 'a46', name: '๔๖. พระยสเถระ (ยสกุลบุตร)', pali: 'Yasa Thera', kingdom: 'แคว้นกาสี (พาราณสี)', etadagga: 'อสีติมหาสาวก • พระอรหันต์องค์ที่ ๖ ของโลก', bio: 'บุตรเศรษฐีเมืองพาราณสีผู้เบื่อหน่ายในกามคุณ เดินออกจากเรือนพลางอุทานว่า "ที่นี่วุ่นวายหนอ ที่นี่ขัดข้องหนอ" จนพบพระพุทธองค์และบรรลุอรหัตผล' },
+      { id: 'a47', name: '๔๗. พระวิมลเถระ', pali: 'Vimala Thera', kingdom: 'แคว้นกาสี (พาราณสี)', etadagga: 'อสีติมหาสาวก • สหายเอกของพระยสเถระ', bio: 'บุตรเศรษฐีเมืองพาราณสี สหายสนิทของพระยสะ ออกบวชตามพระยสะและบรรลุอรหัตผลเป็นหนึ่งในพระอรหันต์ ๖๐ รูปแรกที่ออกประกาศพระศาสนา' },
+      { id: 'a48', name: '๔๘. พระสุพาหุเถระ', pali: 'Subāhu Thera', kingdom: 'แคว้นกาสี (พาราณสี)', etadagga: 'อสีติมหาสาวก • สหายเอกของพระยสเถระ', bio: 'สหายของพระยสะผู้ฟังอนุปุพพิกถาและอริยสัจ ๔ จากพระพุทธองค์จนบรรลุอรหัตผล ณ ป่าอิสิปตนมฤคทายวัน' },
+      { id: 'a49', name: '๔๙. พระปุณณชิเถระ', pali: 'Puṇṇaji Thera', kingdom: 'แคว้นกาสี (พาราณสี)', etadagga: 'อสีติมหาสาวก • สหายเอกของพระยสเถระ', bio: 'สหายของพระยสะผู้สละสมบัติเศรษฐีออกบวชและเป็นกำลังสำคัญในการเผยแผ่พระพุทธศาสนายุคแรกเริ่ม' },
+      { id: 'a50', name: '๕๐. พระควัมปติเถระ', pali: 'Gavampati Thera', kingdom: 'แคว้นกาสี (พาราณสี)', etadagga: 'อสีติมหาสาวก • ผู้มีฤทธิ์ห้ามกระแสน้ำแม่น้ำสรภู', bio: 'สหายของพระยสะผู้ทรงอภิญญาฤทธิ์มาก เคยใช้อิทธิฤทธิ์ห้ามกระแสน้ำแม่น้ำสรภูมิให้ท่วมเสนาสนะของพระพุทธองค์และภิกษุสงฆ์' },
+      { id: 'a51', name: '๕๑. พระนทีกัสสปเถระ', pali: 'Nadīkassapa Thera', kingdom: 'แคว้นมคธ (อุรุเวลา)', etadagga: 'อสีติมหาสาวก • ชฎิลคนกลางผู้มีบริวาร ๓๐๐ รูป', bio: 'น้องชายของพระอุรุเวลกัสสปะ เห็นบริขารชฎิลของพี่ชายลอยตามน้ำมาจึงพาบริวาร ๓๐๐ คนมาขอบวชและบรรลุอรหัตผลด้วยอาทิตตปริยายสูตร' },
+      { id: 'a52', name: '๕๒. พระคยากัสสปเถระ', pali: 'Gayākassapa Thera', kingdom: 'แคว้นมคธ (ตำบลคยา)', etadagga: 'อสีติมหาสาวก • ชฎิลคนเล็กผู้มีบริวาร ๒๐๐ รูป', bio: 'น้องชายคนเล็กในชฎิล ๓ พี่น้อง พาบริวาร ๒๐๐ คนออกบวชและบรรลุอรหัตผล ณ ตำบลคยาสีสะ' },
+      { id: 'a53', name: '๕๓. พระกิมพิลเถระ (กิมพิละ)', pali: 'Kimbila Thera', kingdom: 'แคว้นสักกะ (กบิลพัสดุ์)', etadagga: 'อสีติมหาสาวก • สหายร่วมบำเพ็ญเพียรกับพระอนุรุทธะและพระภัคคุ', bio: 'เจ้าชายศากยะผู้ร่วมจำพรรษาด้วยความสามัคคีอย่างยิ่งกับพระอนุรุทธะและพระภัคคุ ณ ป่าปาจีนวังสมฤคทายวัน จนพระพุทธองค์ทรงยกย่องในจูฬโคสิงคสาลสูตร' },
+      { id: 'a54', name: '๕๔. พระภัคคุเถระ', pali: 'Bhaggu Thera', kingdom: 'แคว้นสักกะ (กบิลพัสดุ์)', etadagga: 'อสีติมหาสาวก • เจ้าชายศากยะผู้บรรลุอรหัตผลด้วยความไม่ประมาท', bio: 'ออกบวชพร้อมเจ้าชายศากยะ ณ อนุปิยอัมพวัน และอยู่จำพรรษาร่วมกับพระอนุรุทธะและพระกิมพิละดุจน้ำรวมกับน้ำนม' },
+      { id: 'a55', name: '๕๕. พระมหาจุนทเถระ', pali: 'Mahācunda Thera', kingdom: 'แคว้นมคธ (นาลันทา)', etadagga: 'อสีติมหาสาวก • น้องชายของพระสารีบุตร', bio: 'น้องชายของพระสารีบุตรผู้ดูแลอุปัฏฐากพระสารีบุตรในวาระสุดท้าย และเป็นผู้แสดงโพชฌังคปริตรถวายพระพุทธองค์เมื่อทรงประชวร' },
+      { id: 'a56', name: '๕๖. พระเสลเถระ', pali: 'Sela Thera', kingdom: 'แคว้นอังคุตตราปะ', etadagga: 'อสีติมหาสาวก • พราหมณ์ผู้ตรวจมหาปุริสลักษณะ ๓๒ ประการ', bio: 'พราหมณ์ผู้เชี่ยวชาญไตรเพทและมหาปุริสลักษณะ เมื่อได้เห็นพระพุทธลักษณะครบ ๓๒ ประการจึงเกิดศรัทธาออกบวชพร้อมศิษย์ ๓๐๐ คนจนบรรลุอรหัตผลทั้งหมด' },
+      { id: 'a57', name: '๕๗. พระองคุลิมาลเถระ (อหิงสกะ)', pali: 'Aṅgulimāla Thera', kingdom: 'แคว้นโกศล (สาวัตถี)', etadagga: 'อสีติมหาสาวก • ผู้กลับใจทิ้งดาบสู่ร่มกาสาวพัสตร์', bio: 'บุตรปุโรหิตเมืองสาวัตถีผู้ถูกอาจารย์หลอกให้ตัดนิ้วคน พระพุทธองค์เสด็จไปโปรดด้วยพุทธดำรัส "เราหยุดแล้ว แต่ท่านยังไม่หยุด" จนทิ้งดาบออกบวชและบรรลุอรหัตผล' },
+      { id: 'a58', name: '๕๘. พระอชิตเถระ', pali: 'Ajita Thera', kingdom: 'แคว้นอัสสกะ / แคว้นมคธ', etadagga: 'อสีติมหาสาวก • หัวหน้าคณะศิษย์พราหมณ์พาวรี (โสฬสปัญหาที่ ๑)', bio: 'ศิษย์เอกคนแรกของพราหมณ์พาวรี ทูลถามปัญหาข้อแรกในปรายนวรรคเรื่อง "โลกถูกอะไรหุ้มห่อไว้" จนบรรลุอรหัตผล ณ ปาสาณเจดีย์' },
+      { id: 'a59', name: '๕๙. พระติสสเมตไตยยเถระ', pali: 'Tissametteyya Thera', kingdom: 'แคว้นอัสสกะ / แคว้นมคธ', etadagga: 'อสีติมหาสาวก • ศิษย์พราหมณ์พาวรี (โสฬสปัญหาที่ ๒)', bio: 'ทูลถามปัญหาเรื่องผู้มีความยินดีและไม่มีความทะยานอยากในโลก จนบรรลุอรหัตผลพร้อมบริวาร ๑,๐๐๐ รูป' },
+      { id: 'a60', name: '๖๐. พระปุณณกเถระ', pali: 'Puṇṇaka Thera', kingdom: 'แคว้นอัสสกะ / แคว้นมคธ', etadagga: 'อสีติมหาสาวก • ศิษย์พราหมณ์พาวรี (โสฬสปัญหาที่ ๓)', bio: 'ทูลถามเรื่องการบูชายัญว่าจะข้ามพ้นชาติและชราได้หรือไม่ พระพุทธองค์ตรัสว่าต้องดับความหวังและความหวั่นไหวด้วยปัญญาจึงข้ามพ้นได้' },
+      { id: 'a61', name: '๖๑. พระเมตตคูเถระ', pali: 'Mettagū Thera', kingdom: 'แคว้นอัสสกะ / แคว้นมคธ', etadagga: 'อสีติมหาสาวก • ศิษย์พราหมณ์พาวรี (โสฬสปัญหาที่ ๔)', bio: 'ทูลถามถึงเหตุเกิดแห่งทุกข์ในโลก พระพุทธองค์ทรงแสดงว่าทุกข์เกิดเพราะอุปธิ (กิเลสและขันธ์อันเป็นที่ตั้งแห่งความยึดมั่น)' },
+      { id: 'a62', name: '๖๒. พระโธตกเถระ', pali: 'Dhotaka Thera', kingdom: 'แคว้นอัสสกะ / แคว้นมคธ', etadagga: 'อสีติมหาสาวก • ศิษย์พราหมณ์พาวรี (โสฬสปัญหาที่ ๕)', bio: 'ทูลถามวิถีแห่งความสงบระงับกิเลสด้วยตนเอง และบรรลุอรหัตผลบนอาสนะที่นั่งฟังธรรม' },
+      { id: 'a63', name: '๖๓. พระอุปสีวเถระ', pali: 'Upasīva Thera', kingdom: 'แคว้นอัสสกะ / แคว้นมคธ', etadagga: 'อสีติมหาสาวก • ศิษย์พราหมณ์พาวรี (โสฬสปัญหาที่ ๖)', bio: 'ทูลถามถึงอารมณ์เป็นที่พึ่งในการข้ามห้วงโอฆะ พระพุทธองค์ทรงแนะให้เพ่งอากิญจัญญายตนะด้วยสติแล้วเจริญวิปัสสนาจนบรรลุอรหัตผล' },
+      { id: 'a64', name: '๖๔. พระนันทเถระ (ศิษย์พาวรี)', pali: 'Nanda Thera (Bāvarī)', kingdom: 'แคว้นอัสสกะ / แคว้นมคธ', etadagga: 'อสีติมหาสาวก • ศิษย์พราหมณ์พาวรี (โสฬสปัญหาที่ ๗)', bio: 'ทูลถามว่าผู้ใดจึงเรียกว่าเป็นมุนีที่แท้จริง ไม่ใช่เพียงเพราะการเห็นการฟังหรือศีลพรต แต่เพราะการละตัณหาสิ้นเชิง' },
+      { id: 'a65', name: '๖๕. พระเหมกเถระ', pali: 'Hemaka Thera', kingdom: 'แคว้นอัสสกะ / แคว้นมคธ', etadagga: 'อสีติมหาสาวก • ศิษย์พราหมณ์พาวรี (โสฬสปัญหาที่ ๘)', bio: 'ทูลถามธรรมเครื่องถอนตัณหาในรูปเสียงกลิ่นรสที่น่ารักใคร่ จนบรรลุอรหัตผล' },
+      { id: 'a66', name: '๖๖. พระโตเทยยเถระ', pali: 'Todeyya Thera', kingdom: 'แคว้นอัสสกะ / แคว้นมคธ', etadagga: 'อสีติมหาสาวก • ศิษย์พราหมณ์พาวรี (โสฬสปัญหาที่ ๙)', bio: 'ทูลถามลักษณะของมุนีผู้ปราศจากกามและไม่มีความลังเลสงสัย จนบรรลุเป็นพระอรหันต์' },
+      { id: 'a67', name: '๖๗. พระกัปปเถระ', pali: 'Kappa Thera', kingdom: 'แคว้นอัสสกะ / แคว้นมคธ', etadagga: 'อสีติมหาสาวก • ศิษย์พราหมณ์พาวรี (โสฬสปัญหาที่ ๑๐)', bio: 'ทูลถามหาที่พึ่งดุจเกาะสำหรับผู้ถูกชราและมรณะครอบงำ พระพุทธองค์ตรัสว่านิพพานอันไม่มีกิเลสและไม่มีความยึดมั่นคือเกาะอันเกษม' },
+      { id: 'a68', name: '๖๘. พระชตุกัณณีเถระ', pali: 'Jatukaṇṇī Thera', kingdom: 'แคว้นอัสสกะ / แคว้นมคธ', etadagga: 'อสีติมหาสาวก • ศิษย์พราหมณ์พาวรี (โสฬสปัญหาที่ ๑๑)', bio: 'ทูลถามธรรมเครื่องละชาติและชรา พระพุทธองค์ทรงแนะให้กำจัดความโลภในกามและอย่ามีกิเลสในกาลก่อนหรือกาลหลัง' },
+      { id: 'a69', name: '๖๙. พระภัทรวุธเถระ', pali: 'Bhadrāvudha Thera', kingdom: 'แคว้นอัสสกะ / แคว้นมคธ', etadagga: 'อสีติมหาสาวก • ศิษย์พราหมณ์พาวรี (โสฬสปัญหาที่ ๑๒)', bio: 'ทูลถามธรรมะเพื่อให้ชนทั้งหลายจากแคว้นต่างๆ ที่มาประชุมกันได้เข้าใจการละตัณหาอุปาทาน' },
+      { id: 'a70', name: '๗๐. พระอุทยเถระ', pali: 'Udaya Thera', kingdom: 'แคว้นอัสสกะ / แคว้นมคธ', etadagga: 'อสีติมหาสาวก • ศิษย์พราหมณ์พาวรี (โสฬสปัญหาที่ ๑๓)', bio: 'ทูลถามเรื่องการทำลายอวิชชาด้วยอัญญาวโมกข์ (การหลุดพ้นด้วยอรหัตตผลญาณ)' },
+      { id: 'a71', name: '๗๑. พระโปสาลเถระ', pali: 'Posāla Thera', kingdom: 'แคว้นอัสสกะ / แคว้นมคธ', etadagga: 'อสีติมหาสาวก • ศิษย์พราหมณ์พาวรี (โสฬสปัญหาที่ ๑๔)', bio: 'ทูลถามญาณของผู้ได้อากิญจัญญายตนฌานเพื่อก้าวขึ้นสู่วิปัสสนาญาณและบรรลุอรหัตผล' },
+      { id: 'a72', name: '๗๒. พระปิงคิยเถระ', pali: 'Piṅgiya Thera', kingdom: 'แคว้นอัสสกะ / แคว้นมคธ', etadagga: 'อสีติมหาสาวก • ศิษย์พราหมณ์พาวรี (โสฬสปัญหาที่ ๑๖)', bio: 'พราหมณ์ชราผู้ทูลถามการละชาติและชราในข้อสุดท้าย และเดินทางกลับไปแสดงธรรมแก่พราหมณ์พาวรี ณ ฝั่งแม่น้ำโคทาวรี' },
+      { id: 'a73', name: '๗๓. พระนาลกเถระ', pali: 'Nālaka Thera', kingdom: 'แคว้นสักกะ / แคว้นกาสี', etadagga: 'อสีติมหาสาวก • หลานอสิตดาบส ผู้บำเพ็ญ "โมเนยยปฏิปทา"', bio: 'หลานชายของอสิตดาบส ออกบวชรอคอยการตรัสรู้ของพระพุทธองค์นาน ๓๕ ปี ทูลถาม "โมเนยยปฏิปทา" (ข้อปฏิบัติอันสูงสุดของมุนี) ในวันที่ ๗ หลังปฐมเทศนา' },
+      { id: 'a74', name: '๗๔. พระปุณณสุนาปรันตเถระ', pali: 'Puṇṇa Sunāparanta', kingdom: 'แคว้นสุนาปรันตะ', etadagga: 'อสีติมหาสาวก • ผู้อดทนต่อคำด่าและการทำร้ายเพื่อเผยแผ่ธรรมในสุนาปรันตะ', bio: 'อดีตพ่อค้าชาวสุนาปรันตะผู้รับโอวาท "ปุณโณวาทสูตร" เรื่องความอดทน ๖ ระดับ แล้วกลับไปประกาศพระศาสนาในแคว้นสุนาปรันตะที่ดุร้ายจนมีผู้นับถือมากมาย' },
+      { id: 'a75', name: '๗๕. พระสภิยเถระ', pali: 'Sabhiya Thera', kingdom: 'แคว้นกาสี / แคว้นมคธ', etadagga: 'อสีติมหาสาวก • ปริพาชกผู้ทูลถามปัญหา ๒๐ ข้อในสภิยสูตร', bio: 'ปริพาชกผู้ไปถามปัญหากับครูทั้ง ๖ แต่ไม่มีใครตอบได้ ครั้นได้ฟังคำตอบจากพระพุทธองค์ในสภิยสูตรจึงขอบวชและบรรลุอรหัตผล' },
+      { id: 'a76', name: '๗๖. พระเมฆิยเถระ', pali: 'Meghiya Thera', kingdom: 'แคว้นจาลิกา / แคว้นโกศล', etadagga: 'อสีติมหาสาวก • อดีตพุทธอุปัฏฐากผู้ได้รับโอวาทเมฆิยสูตร', bio: 'อดีตพุทธอุปัฏฐากที่ทูลขอไปบำเพ็ญเพียรในป่ามะม่วงริมแม่น้ำกิมิกาฬา แต่เกิดอกุศลวิตก ๓ พระพุทธองค์จึงทรงแสดงธรรม ๕ ประการเพื่อบ่มวิมุตติให้แก่รอบจนบรรลุอรหัตผล' },
+      { id: 'a77', name: '๗๗. พระนาคิตเถระ', pali: 'Nāgita Thera', kingdom: 'แคว้นสักกะ / แคว้นโกศล', etadagga: 'อสีติมหาสาวก • อดีตพุทธอุปัฏฐากผู้ยินดีในเนกขัมมสุข', bio: 'พระเถระผู้เคยถวายงานอุปัฏฐากพระพุทธองค์ และเป็นผู้ไม่ติดในลาภสักการะ มุ่งมั่นในความสงัดวิเวกจนบรรลุอรหัตผล' },
+      { id: 'a78', name: '๗๘. พระอุปวาณเถระ', pali: 'Upavāṇa Thera', kingdom: 'แคว้นโกศล / แคว้นมัลละ', etadagga: 'อสีติมหาสาวก • ผู้ยืนถวายงานพัดพระพุทธองค์ในคืนมหาปรินิพพาน', bio: 'พระมหาเถระผู้มีอานุภาพมาก ในคืนวันมหาปรินิพพานท่านยืนถวายงานพัดอยู่เบื้องพระพักตร์ พระพุทธองค์จึงตรัสให้หลีกออกเพื่อให้เทวดาแสนโกฏิได้มองเห็นพระองค์เป็นครั้งสุดท้าย' },
+      { id: 'a79', name: '๗๙. พระสุภัททเถระ', pali: 'Subhadda Thera', kingdom: 'แคว้นมัลละ (กุสินารา)', etadagga: 'อสีติมหาสาวก • ปัจฉิมสาวก (สาวกองค์สุดท้ายที่พระพุทธองค์ทรงบวชให้)', bio: 'ปริพาชกชราเมืองกุสินาราผู้เข้าเฝ้าทูลถามปัญหาในคืนวันมหาปรินิพพาน ทรงแสดงอริยมรรคมีองค์ ๘ โปรดจนขอบวชและบรรลุอรหัตผลทันเห็นพระพุทธองค์ในคืนนั้น' },
+      { id: 'a80', name: '๘๐. พระมหาอุทายีเถระ', pali: 'Mahā-udāyī Thera', kingdom: 'แคว้นสักกะ / แคว้นโกศล', etadagga: 'อสีติมหาสาวก • ผู้ได้รับการยกย่องในมหานามสูตร', bio: 'พระมหาเถระผู้บรรลุอรหัตผลและมีความเชี่ยวชาญในการแสดงธรรมเรื่องปฏิปทาเพื่อความหลุดพ้น' }
+    ].map(item => ({
+      ...item,
+      groups: ['asiti_80'],
+      badge: 'อสีติมหาสาวก (๘๐ องค์)',
+      isAsiti: true,
+      icon: '🌕',
+      prop: 'lotus',
+      posture: 'meditate',
+      robe: 0xd97706,
+      aura: 0xfde047,
+      hair: 'monk',
+      highlights: [item.etadagga, item.bio]
+    }));
+
+    // 2. ภิกษุณีเอตทัคคะ 13 องค์
+    const BHIKKHUNI_ETADAGGA_13 = [
+      {
+        id: 'n01', name: '๑. พระมหาปชาบดีโคตมีเถรี', pali: 'Mahāpajāpatī Gotamī',
+        kingdom: 'แคว้นสักกะ / แคว้นวัชชี', etadagga: 'เอตทัคคะภิกษุณีผู้เลิศทางรัตตัญญู (ปฐมภิกษุณี)',
+        icon: '🌸', prop: 'lotus', posture: 'meditate', robe: 0xea580c, aura: 0xfacc15,
+        bio: 'พระน้านางผู้ถวายการเลี้ยงดูเจ้าชายสิทธัตถะตั้งแต่พระมารดาสวรรคต ทรงนำเจ้าหญิงศากยะ ๕๐๐ พระองค์เดินเท้าเปล่าไปยังเมืองเวสาลี ทรงรับครุธรรม ๘ ประการเป็นภิกษุณีรูปแรกในพระพุทธศาสนา',
+        highlights: ['ผู้ก่อตั้งภิกษุณีสงฆ์ในพระพุทธศาสนา ณ กูฏาคารศาลา ป่ามหาวัน เมืองเวสาลี']
+      },
+      {
+        id: 'n02', name: '๒. พระเขมาเถรี', pali: 'Khemā Therī',
+        kingdom: 'แคว้นมคธ (ราชคฤห์)', etadagga: 'อัครสาวิกาเบื้องขวา • เอตทัคคะภิกษุณีผู้เลิศทางมีปัญญามาก',
+        icon: '🪞', prop: 'scroll', posture: 'meditate', robe: 0xf59e0b, aura: 0xfef08a,
+        bio: 'อดีตพระอัครมเหสีของพระเจ้าพิมพิสาร เดิมหลงใหลในพระรูปโฉมของตน พระพุทธองค์ทรงเนรมิตสตรีงามที่เสื่อมวัยลงต่อหน้าจนพระนางเห็นไตรลักษณ์ บรรลุอรหัตผลและออกบวชเป็นอัครสาวิกาเบื้องขวา',
+        highlights: ['แสดงธรรมเรื่องอัพยากตปัญหาถวายพระเจ้าปเสนทิโกศลได้อย่างลึกซึ้งตรงตามพุทธดำรัส']
+      },
+      {
+        id: 'n03', name: '๓. พระอุบลวรรณาเถรี', pali: 'Uppalavaṇṇā Therī',
+        kingdom: 'แคว้นโกศล (สาวัตถี)', etadagga: 'อัครสาวิกาเบื้องซ้าย • เอตทัคคะภิกษุณีผู้เลิศทางมีฤทธิ์มาก',
+        icon: '💠', prop: 'orb', posture: 'levitate', robe: 0xd97706, aura: 0x38bdf8,
+        bio: 'ธิดาเศรษฐีเมืองสาวัตถีผู้มีผิวพรรณงดงามดั่งกลีบดอกอุบลเขียว ออกบวชและเพ่งเปลวประทีปเป็นอารมณ์แห่งเตโชกสิณจนบรรลุอรหัตผลพร้อมอภิญญา ๖',
+        highlights: ['เนรมิตกายเป็นพระเจ้าจักรพรรดิพร้อมขบวนเสด็จเพื่อถวายการต้อนรับพระพุทธองค์ที่เมืองสังกัสสะ']
+      },
+      {
+        id: 'n04', name: '๔. พระปฏาจาราเถรี', pali: 'Paṭācārā Therī',
+        kingdom: 'แคว้นโกศล (สาวัตถี)', etadagga: 'เอตทัคคะภิกษุณีผู้เลิศทางทรงพระวินัย',
+        icon: '💧', prop: 'pitcher', posture: 'meditate', robe: 0xc2410c, aura: 0x93c5fd,
+        bio: 'สูญเสียสามี บุตรทั้งสอง และบิดามารดาในวันเดียวจนเสียสติเดินมาถึงวัดเชตวัน พระพุทธองค์ตรัสเตือนสติจนบรรลุโสดาบัน ออกบวชและพิจารณาหยดน้ำล้างเท้าที่ซึมลงดิน ๓ ระยะจนบรรลุอรหัตผล',
+        highlights: ['เป็นที่พึ่งทางใจแก่สตรีผู้ประสบความทุกข์โศกและเป็นผู้เชี่ยวชาญพระวินัยสูงสุดในหมู่ภิกษุณี']
+      },
+      {
+        id: 'n05', name: '๕. พระธัมมทินนาเถรี', pali: 'Dhammadinnā Therī',
+        kingdom: 'แคว้นมคธ (ราชคฤห์)', etadagga: 'เอตทัคคะภิกษุณีผู้เลิศทางเป็นธรรมกถึก',
+        icon: '📖', prop: 'scroll', posture: 'meditate', robe: 0xea580c, aura: 0xfde047,
+        bio: 'อดีตภรรยาของวิสาขเศรษฐีแห่งเมืองราชคฤห์ ออกบวชบำเพ็ญเพียรจนบรรลุอรหัตผล และได้ตอบปัญหาธรรมะขั้นลึกซึ้งแก่สามีเก่าใน "จูฬเวทัลลสูตร"',
+        highlights: ['พระพุทธองค์ทรงรับรองคำตอบของพระธัมมทินนาเถรีในจูฬเวทัลลสูตรว่าแม้พระองค์เองก็จะตรัสตอบเช่นเดียวกัน']
+      },
+      {
+        id: 'n06', name: '๖. พระนันทาเถรี (รูปนันทา)', pali: 'Nandā Therī',
+        kingdom: 'แคว้นสักกะ (กบิลพัสดุ์)', etadagga: 'เอตทัคคะภิกษุณีผู้เลิศทางเพ่งฌาน (ฌายิกา)',
+        icon: '🧘‍♀️', prop: 'orb', posture: 'meditate', robe: 0xd97706, aura: 0x60a5fa,
+        bio: 'พระกนิษฐภคินีต่างพระมารดาของพระพุทธองค์ เดิมติดในความงามของรูปกาย พระพุทธองค์ทรงใช้อุบายให้พิจารณาความไม่เที่ยงจนบรรลุอรหัตผลและชำนาญในการเพ่งฌานสมาบัติ',
+        highlights: ['มีปกติอยู่ด้วยความสุขจากฌานสมาบัติทั้งกลางวันและกลางคืน']
+      },
+      {
+        id: 'n07', name: '๗. พระโสณาเถรี', pali: 'Soṇā Therī',
+        kingdom: 'แคว้นโกศล (สาวัตถี)', etadagga: 'เอตทัคคะภิกษุณีผู้เลิศทางปรารภความเพียร',
+        icon: '🔥', prop: 'lotus', posture: 'meditate', robe: 0xc2410c, aura: 0xfacc15,
+        bio: 'มีบุตรธิดาถึง ๑๐ คนจึงได้ชื่อว่า "พหุปุตติกา" เมื่อแก่ชราลูกๆ ไม่ดูแลจึงออกบวชเป็นภิกษุณี และเดินจงกรมทำความเพียรอย่างหนักแม้ในยามค่ำคืนโดยยึดเสาเป็นหลักเดินจนบรรลุอรหัตผล',
+        highlights: ['แม้บวชเมื่อวัยชราแต่ทำความเพียรอย่างเด็ดเดี่ยวไม่ย่อท้อจนบรรลุธรรม']
+      },
+      {
+        id: 'n08', name: '๘. พระสกุลาเถรี (พกุลาเถรี)', pali: 'Sakulā Therī',
+        kingdom: 'แคว้นโกศล (สาวัตถี)', etadagga: 'เอตทัคคะภิกษุณีผู้เลิศทางมีทิพยจักษุญาณ',
+        icon: '👁️', prop: 'orb', posture: 'meditate', robe: 0xd97706, aura: 0x93c5fd,
+        bio: 'เกิดในตระกูลพราหมณ์เมืองสาวัตถี ออกบวชและเจริญอาโลกกสิณอย่างเชี่ยวชาญจนบรรลุอรหัตผลพร้อมทิพยจักษุญาณอันเลิศ',
+        highlights: ['สามารถใช้ทิพยจักษุญาณส่องเห็นหมู่สัตว์ที่เกิดและตายตามกรรมได้ชัดเจน']
+      },
+      {
+        id: 'n09', name: '๙. พระภัททากุณฑลเกสาเถรี', pali: 'Bhaddā Kuṇḍalakesā',
+        kingdom: 'แคว้นมคธ (ราชคฤห์)', etadagga: 'เอตทัคคะภิกษุณีผู้เลิศทางตรัสรู้เร็วพลัน (ขิปปาภิญญา)',
+        icon: '⚡', prop: 'scroll', posture: 'standing', robe: 0xea580c, aura: 0xfef08a,
+        bio: 'ธิดาเศรษฐีเมืองราชคฤห์ผู้รอดชีวิตจากสามีโจรด้วยปัญญา ออกบวชในสำนักนิครนถ์แล้วเที่ยวโต้วาทีไปทั่วชมพูทวีป จนได้มาโต้วาทีกับพระสารีบุตรและเข้าเฝ้าพระพุทธองค์ ฟังพระคาถาเพียงบทเดียวก็บรรลุอรหัตผลทันที',
+        highlights: ['บรรลุอรหัตผลเร็วที่สุดในหมู่ภิกษุณี และได้รับการอุปสมบทด้วยเอหิภิกขุนีอุปสัมปทา']
+      },
+      {
+        id: 'n10', name: '๑๐. พระภัททากาปิลานีเถรี', pali: 'Bhaddā Kāpilānī',
+        kingdom: 'แคว้นมคธ (สาคลนคร / ราชคฤห์)', etadagga: 'เอตทัคคะภิกษุณีผู้เลิศทางระลึกชาติได้ (ปุพเพนิวาสานุสสติ)',
+        icon: '⏳', prop: 'orb', posture: 'meditate', robe: 0xd97706, aura: 0x38bdf8,
+        bio: 'อดีตภรรยาของปิปผลิมาณพ (พระมหากัสสปเถระ) ที่แต่งงานกันโดยถือพรหมจรรย์ไม่แตะต้องตัวกัน และพร้อมใจกันสละสมบัติออกบวชจนบรรลุอรหัตผล เชี่ยวชาญการระลึกชาติย้อนหลังได้หลายกัป',
+        highlights: ['คู่บารมีธรรมกับพระมหากัสสปเถระผู้พร้อมใจสละเรือนออกบวชเพื่อความหลุดพ้น']
+      },
+      {
+        id: 'n11', name: '๑๑. พระภัททากัจจานาเถรี (พระนางยโสธราพิมพา)', pali: 'Bhaddā Kaccānā (Yasodharā)',
+        kingdom: 'แคว้นสักกะ (กบิลพัสดุ์)', etadagga: 'เอตทัคคะภิกษุณีผู้เลิศทางบรรลุอภิญญาใหญ่ (มหาอภิญญา)',
+        icon: '👑', prop: 'lotus', posture: 'meditate', robe: 0xf59e0b, aura: 0xfde047,
+        bio: 'พระชายาคู่บารมีของเจ้าชายสิทธัตถะและพระมารดาของพระราหุล ทรงบำเพ็ญบารมีเคียงคู่พระโพธิสัตว์มานับอสงไขยไม่ถ้วน เมื่อออกผนวชเป็นภิกษุณีจึงบรรลุอรหัตผลพร้อมมหาอภิญญา ระลึกชาติย้อนหลังไปได้ถึง ๑ อสงไขยกับแสนกัปด้วยครั้งเดียว',
+        highlights: ['ทรงบรรลุมหาอภิญญาที่สามารถระลึกถึงการสร้างบารมีในอดีตชาติได้ยาวนานอย่างยิ่ง']
+      },
+      {
+        id: 'n12', name: '๑๒. พระกีสาโคตมีเถรี', pali: 'Kisāgotamī Therī',
+        kingdom: 'แคว้นโกศล (สาวัตถี)', etadagga: 'เอตทัคคะภิกษุณีผู้เลิศทางทรงจีวรเศร้าหมอง',
+        icon: '🕯️', prop: 'bowl', posture: 'standing', robe: 0x78350f, aura: 0xfacc15,
+        bio: 'อุ้มลูกน้อยที่เสียชีวิตแล้วเดินร้องไห้ขอยารักษาจากพระพุทธองค์ ทรงให้ไปหา "เมล็ดพันธุ์ผักกาดจากบ้านที่ไม่เคยมีคนตายเลย" จนได้สติว่าความตายเป็นธรรมดาของทุกชีวิต ออกบวชและเพ่งเปลวประทีปจนบรรลุอรหัตผล',
+        highlights: ['อุบายธรรม "เมล็ดพันธุ์ผักกาดจากเรือนที่ไม่มีคนตาย" อันเลื่องชื่อในพุทธประวัติ']
+      },
+      {
+        id: 'n13', name: '๑๓. พระสิคาลมาตาเถรี', pali: 'Siṅgālamātā Therī',
+        kingdom: 'แคว้นมคธ (ราชคฤห์)', etadagga: 'เอตทัคคะภิกษุณีผู้เลิศทางมีศรัทธาธิมุตติ (น้อมใจด้วยศรัทธา)',
+        icon: '🙏', prop: 'lotus', posture: 'meditate', robe: 0xd97706, aura: 0xfef08a,
+        bio: 'มารดาของสิคาลกคหบดีแห่งเมืองราชคฤห์ ออกบวชเป็นภิกษุณีแล้วมีศรัทธาแรงกล้าในพระพุทธสรีระ ไปเฝ้าฟังธรรมและมองดูพระพุทธองค์ทุกวันจนเจริญวิปัสสนาบรรลุอรหัตผล',
+        highlights: ['ใช้พลังแห่งศรัทธาเป็นบาทฐานในการเจริญปัญญาจนหลุดพ้น']
+      }
+    ].map(item => ({
+      ...item,
+      groups: ['bhikkhuni_etadagga'],
+      badge: 'ภิกษุณีเอตทัคคะ (๑ ใน ๑๓)',
+      isAsiti: false,
+      hair: 'monk'
+    }));
+
+    // 3. อุบาสกเอตทัคคะ 10 ท่าน
+    const UPASAKA_ETADAGGA_10 = [
+      {
+        id: 'u01', name: '๑. ตปุสสะ และ ภัลลิกะ', pali: 'Tapussa & Bhallika',
+        kingdom: 'อุกกลชนบท / แคว้นมคธ', etadagga: 'เอตทัคคะอุบาสกผู้เลิศทางถึงพระรัตนตรัยเป็นสรณะก่อนใคร (ปฐมอุบาสก)',
+        icon: '🍯', prop: 'bowl', posture: 'standing', robe: 0xfef3c7, aura: 0xfacc15, hair: 'topknot',
+        bio: 'สองพี่น้องพ่อค้าเกวียนจากอุกกลชนบทที่เดินทางผ่านต้นราชายตนะหลังพระพุทธองค์ตรัสรู้ใหม่ๆ ได้ถวายสัตตุผงและสัตตุก้อน (ข้าวสัตตุผสมน้ำผึ้ง) และกล่าวถึงพระพุทธเจ้าและพระธรรมเป็นสรณะ (เทววาจิกสรณคมน์) เป็นอุบาสกคู่แรกในโลก',
+        highlights: ['ได้รับประทานพระเกศาธาตุ ๘ เส้นไปประดิษฐานสร้างพระเจดีย์ในบ้านเมืองของตน']
+      },
+      {
+        id: 'u02', name: '๒. อนาถบิณฑิกเศรษฐี (สุทัตตะ)', pali: 'Anāthapiṇḍika (Sudatta)',
+        kingdom: 'แคว้นโกศล (สาวัตถี)', etadagga: 'เอตทัคคะอุบาสกผู้เลิศทางเป็นผู้ถวายทาน (ทายก)',
+        icon: '🪙', prop: 'coins', posture: 'standing', robe: 0xfef3c7, aura: 0xfde047, hair: 'topknot',
+        bio: 'มหาเศรษฐีเมืองสาวัตถีผู้มีใจเมตตาต่อคนยากไร้ ได้ฟังธรรมจากพระพุทธองค์ที่เมืองราชคฤห์จนบรรลุโสดาบัน และนำเหรียญทองคำใส่เกวียนมาปูลาดซื้อสวนเจ้าเชตเพื่อสร้าง "วัดเชตวันมหาวิหาร" ถวายแด่พระพุทธองค์',
+        highlights: ['สร้างวัดเชตวันมหาวิหารซึ่งพระพุทธองค์ประทับจำพรรษานานถึง ๑๙ พรรษา']
+      },
+      {
+        id: 'u03', name: '๓. จิตตคหบดี', pali: 'Citta Gahapati',
+        kingdom: 'แคว้นมคธ (เมืองมัจฉิกาสัณฑ์)', etadagga: 'เอตทัคคะอุบาสกผู้เลิศทางเป็นธรรมกถึก',
+        icon: '📖', prop: 'scroll', posture: 'meditate', robe: 0xf8fafc, aura: 0xfacc15, hair: 'topknot',
+        bio: 'คหบดีผู้เลื่อมใสจากอิริยาบถอันสำรวมของพระมหานามเถระ ถวายสวนอัมพาฏกวันเป็นสังฆาราม และฟังธรรมจนบรรลุอนาคามิผล มีความแตกฉานในหลักธรรมขั้นสูงจนสามารถแสดงธรรมโต้ตอบกับเดียรถีย์ได้อย่างคมคาย',
+        highlights: ['ปรากฏเรื่องราวการสนทนาธรรมของท่านใน "จิตตสังยุต" สังยุตตนิกาย']
+      },
+      {
+        id: 'u04', name: '๔. หัตถกอาฬวกอุบาสก', pali: 'Hatthaka Āḷavaka',
+        kingdom: 'แคว้นโกศล (เมืองอาฬวี)', etadagga: 'เอตทัคคะอุบาสกผู้เลิศทางสงเคราะห์บริษัทด้วยสังคหวัตถุ ๔',
+        icon: '🤝', prop: 'lotus', posture: 'standing', robe: 0xfef3c7, aura: 0x4ade80, hair: 'crown',
+        bio: 'พระราชกุมารแห่งเมืองอาฬวีที่เคยถูกส่งตัวไปให้อาฬวกยักษ์กินในวัยเด็กแต่รอดมาได้เพราะพระพุทธองค์ทรงทรมานอาฬวกยักษ์ เมื่อเติบโตขึ้นได้บรรลุอนาคามิผลและใช้ "สังคหวัตถุ ๔" (ทาน ปิยวาจา อัตถจริยา สมานัตตตา) ยึดเหนี่ยวจิตใจบริวาร ๕๐๐ คนให้เข้าวัดฟังธรรมพร้อมเพรียงกันเสมอ',
+        highlights: ['ต้นแบบผู้นำฆราวาสที่ใช้สังคหวัตถุ ๔ ในการรวมใจหมู่คณะเข้าสู่ธรรมะ']
+      },
+      {
+        id: 'u05', name: '๕. พระเจ้ามหานามะศากยะ', pali: 'Mahānāma Sakka',
+        kingdom: 'แคว้นสักกะ (กบิลพัสดุ์)', etadagga: 'เอตทัคคะอุบาสกผู้เลิศทางถวายปัจจัยอันประณีต (ปณีตทายก)',
+        icon: '🍱', prop: 'bowl', posture: 'standing', robe: 0xfef08a, aura: 0xfacc15, hair: 'crown',
+        bio: 'พระเชษฐาของพระอนุรุทธเถระผู้รับหน้าที่ปกครองกรุงกบิลพัสดุ์แทน ทรงบรรลุพระสกทาคามีและถวายจตุปัจจัยอันประณีตเลิศรสแด่พระพุทธองค์และภิกษุสงฆ์อย่างต่อเนื่อง',
+        highlights: ['ทูลถามปัญหาธรรมสำคัญ เช่น เรื่องคุณลักษณะของอุบาสกในมหานามสูตร']
+      },
+      {
+        id: 'u06', name: '๖. อุคคคหบดี (เมืองเวสาลี)', pali: 'Ugga Gahapati (Vesālī)',
+        kingdom: 'แคว้นวัชชี (เวสาลี)', etadagga: 'เอตทัคคะอุบาสกผู้เลิศทางถวายของเป็นที่พอใจ (มนาปทายก)',
+        icon: '🎁', prop: 'lotus', posture: 'standing', robe: 0xfef3c7, aura: 0xfde047, hair: 'topknot',
+        bio: 'คหบดีเมืองเวสาลีผู้บรรลุอนาคามิผล มีธรรมอัศจรรย์ ๘ ประการในตน และยึดหลักว่า "ผู้ให้ของที่พอใจ ย่อมได้รับสิ่งที่พอใจ" จึงเลือกถวายแต่สิ่งของที่ประณีตและถูกพระทัยแด่พระพุทธองค์และพระสงฆ์เสมอ',
+        highlights: ['ประกอบด้วยธรรมอัศจรรย์ ๘ ประการของอุบาสกผู้เป็นพระอนาคามี']
+      },
+      {
+        id: 'u07', name: '๗. อุคคตคหบดี (บ้านหัตถีคาม)', pali: 'Uggata Gahapati',
+        kingdom: 'แคว้นวัชชี (บ้านหัตถีคาม)', etadagga: 'เอตทัคคะอุบาสกผู้เลิศทางเป็นสังฆอุปัฏฐาก (ผู้คอยรับใช้ดูแลพระสงฆ์)',
+        icon: '🙏', prop: 'pitcher', posture: 'standing', robe: 0xf8fafc, aura: 0x4ade80, hair: 'topknot',
+        bio: 'คหบดีชาวบ้านหัตถีคามผู้บรรลุอนาคามิผล มีจิตตั้งมั่นในการอุปัฏฐากดูแลภิกษุสงฆ์ด้วยความเคารพเสมอภาคกัน ไม่เลือกที่รักผลักที่ชัง',
+        highlights: ['ถวายทานและอุปัฏฐากในนามของคณะสงฆ์โดยไม่ยึดติดตัวบุคคล']
+      },
+      {
+        id: 'u08', name: '๘. สุรัมพัฏฐอุบาสก', pali: 'Sūrambaṭṭha',
+        kingdom: 'แคว้นโกศล (สาวัตถี)', etadagga: 'เอตทัคคะอุบาสกผู้เลิศทางมีความเลื่อมใสอย่างไม่หวั่นไหว (อเวจจัปปสาทะ)',
+        icon: '🛡️', prop: 'orb', posture: 'standing', robe: 0xfef3c7, aura: 0x38bdf8, hair: 'topknot',
+        bio: 'อุบาสกชาวเมืองสาวัตถี เมื่อบรรลุโสดาปัตติผลแล้ว พญามารได้จำแลงกายเป็นพระพุทธเจ้ามาหลอกท่านหน้าบ้านว่า "ดูก่อนสุรัมพัฏฐะ ที่ตถาคตกล่าวว่าขันธ์ ๕ ไม่เที่ยงนั้น บางอย่างก็เที่ยงนะ" ท่านรู้ทันทีว่าเป็นพญามารเพราะพระพุทธเจ้าจะไม่ตรัสเป็นสองนัย',
+        highlights: ['มีศรัทธาหยั่งลงมั่นคงในพระรัตนตรัย แม้พญามารจำแลงกายมาก็ไม่อาจทำให้หวั่นไหวได้']
+      },
+      {
+        id: 'u09', name: '๙. หมอชีวกโกมารภัจจ์', pali: 'Jīvaka Komārabhacca',
+        kingdom: 'แคว้นมคธ (ราชคฤห์)', etadagga: 'เอตทัคคะอุบาสกผู้เลิศทางเลื่อมใสในบุคคล (ปุคคลปสาทกะ)',
+        icon: '🌿', prop: 'bowl', posture: 'standing', robe: 0xecfdf5, aura: 0x34d399, hair: 'topknot',
+        bio: 'แพทย์หลวงประจำพระองค์พระเจ้าพิมพิสารและแพทย์ประจำพระองค์พระพุทธเจ้า สำเร็จวิชาแพทย์จากเมืองตักกสิลา ถวายสวนมะม่วงสร้าง "วัดชีวกัมพวัน" และเป็นผู้พาพระเจ้าอชาตศัตรูไปเข้าเฝ้าพระพุทธองค์จนทรงกลับใจ',
+        highlights: ['ทูลขอพรให้พระภิกษุรับผ้าคหบดีจีวรได้ และถวายการรักษาพยาบาลพระพุทธองค์อย่างใกล้ชิด']
+      },
+      {
+        id: 'u10', name: '๑๐. นกุลบิดาคหบดี', pali: 'Nakulapitā Gahapati',
+        kingdom: 'แคว้นภัคคะ (เมืองสุงสุมารคีรี)', etadagga: 'เอตทัคคะอุบาสกผู้เลิศทางมีความคุ้นเคยสนิทสนม (วิสสาสกะ)',
+        icon: '💛', prop: 'lotus', posture: 'meditate', robe: 0xfef3c7, aura: 0xfacc15, hair: 'topknot',
+        bio: 'คหบดีชาวเมืองสุงสุมารคีรีผู้เคยเป็นบิดาของพระพุทธองค์ในอดีตชาติถึง ๕๐๐ ชาติ ทันทีที่ได้เห็นพระพุทธองค์ครั้งแรกจึงเกิดความรักความคุ้นเคยดั่งลูกในไส้ และได้รับพุทธโอวาทสำคัญว่า "แม้กายของเราจะกระสับกระส่ายเจ็บป่วย แต่จิตของเราจักไม่กระสับกระส่าย"',
+        highlights: ['ได้รับโอวาทเรื่องการแยกกายกับจิตเมื่อยามชราและเจ็บป่วยในนกุลปิตาสูตร']
+      }
+    ].map(item => ({
+      ...item,
+      groups: ['upasaka_etadagga'],
+      badge: 'อุบาสกเอตทัคคะ (๑ ใน ๑๐)',
+      isAsiti: false
+    }));
+
+    // 4. อุบาสิกาเอตทัคคะ 10 ท่าน
+    const UPASIKA_ETADAGGA_10 = [
+      {
+        id: 'w01', name: '๑. นางสุชาดา อุบาสิกา', pali: 'Sujātā Upāsikā',
+        kingdom: 'แคว้นมคธ (อุรุเวลาเสนานิคม)', etadagga: 'เอตทัคคะอุบาสิกาผู้เลิศทางถึงพระรัตนตรัยเป็นสรณะก่อนใคร (ปฐมอุบาสิกา)',
+        icon: '🥣', prop: 'bowl', posture: 'standing', robe: 0xfffbeb, aura: 0xfde047, hair: 'bun',
+        bio: 'ธิดาเสนากุฎุมพีผู้นำข้าวมธุปายาสในถาดทองคำไปถวายพระโพธิสัตว์ในเช้าวันเพ็ญเดือน ๖ ก่อนการตรัสรู้ และเป็นมารดาของพระยสเถระ ได้ฟังธรรมจนบรรลุโสดาบันเป็นอุบาสิกาคนแรกในพระพุทธศาสนา',
+        highlights: ['ผู้ถวายข้าวมธุปายาส ๔๙ ก้อนอันเป็นภัตตาหารมื้อสำคัญก่อนการตรัสรู้']
+      },
+      {
+        id: 'w02', name: '๒. นางวิสาขามหาอุบาสิกา (มิคารมาตา)', pali: 'Visākhā Migāramātā',
+        kingdom: 'แคว้นอังคะ / แคว้นโกศล (สาวัตถี)', etadagga: 'เอตทัคคะอุบาสิกาผู้เลิศทางเป็นผู้ถวายทาน (ทายิกา)',
+        icon: '💎', prop: 'lotus', posture: 'standing', robe: 0xfdf2f8, aura: 0xf472b6, hair: 'crown',
+        bio: 'ธิดาธนัญชัยเศรษฐีผู้บรรลุโสดาบันตั้งแต่อายุ ๗ ขวบ สละเครื่องประดับมหาลดาปสาธน์สร้างปราสาท ๒ ชั้น ณ "วัดบุพพาราม" เมืองสาวัตถี และทูลขอพร ๘ ประการเพื่อถวายทานแด่พระสงฆ์ตลอดชีวิต',
+        highlights: ['มหาอุบาสิกาผู้สร้างวัดบุพพาราม ซึ่งพระพุทธองค์ประทับจำพรรษาถึง ๖ พรรษา']
+      },
+      {
+        id: 'w03', name: '๓. นางขุชชุตตรา อุบาสิกา', pali: 'Khujjuttarā Upāsikā',
+        kingdom: 'แคว้นวังสะ (โกสัมพี)', etadagga: 'เอตทัคคะอุบาสิกาผู้เลิศทางเป็นพหูสูต (ผู้ทรงจำและแสดงธรรม)',
+        icon: '📚', prop: 'scroll', posture: 'meditate', robe: 0xfef9c3, aura: 0x60a5fa, hair: 'bun',
+        bio: 'หญิงรับใช้ของพระนางสามาวดีที่ได้ฟังธรรมจากพระพุทธองค์จนบรรลุโสดาบันพร้อมปฏิสัมภิทาญาณ ทำหน้าที่ไปฟังธรรมจากพระพุทธองค์แล้วนำมาแสดงต่อแก่พระนางสามาวดีและสตรีชาววัง ๕๐๐ คนจนบรรลุโสดาบันทั้งหมด',
+        highlights: ['ผู้ทรงจำพระสูตรหมวด "อิติวุตตกะ" ทั้ง ๑๑๒ สูตรมาถ่ายทอดแก่พุทธบริษัท']
+      },
+      {
+        id: 'w04', name: '๔. พระนางสามาวดี อุบาสิกา', pali: 'Sāmāvatī Upāsikā',
+        kingdom: 'แคว้นวังสะ (โกสัมพี)', etadagga: 'เอตทัคคะอุบาสิกาผู้เลิศทางมีปกติอยู่ด้วยเมตตา (เมตตาวิหารี)',
+        icon: '💖', prop: 'lotus', posture: 'meditate', robe: 0xfce7f3, aura: 0xf43f5e, hair: 'crown',
+        bio: 'พระมเหสีของพระเจ้าอุเทนแห่งกรุงโกสัมพี แม้ถูกนางมาคันทิยาใส่ร้ายจนพระเจ้าอุเทนจะยิงด้วยธนู พระนางและบริวารกลับแผ่เมตตาจิตจนลูกธนูไม่อาจทำอันตรายได้ ทำให้พระเจ้าอุเทนทรงสำนึกผิดและหันมานับถือพระพุทธศาสนา',
+        highlights: ['อานุภาพแห่งเมตตาธรรมที่คุ้มครองภัยและเอาชนะความโกรธได้อย่างสิ้นเชิง']
+      },
+      {
+        id: 'w05', name: '๕. นางอุตตรานันทมาตา', pali: 'Uttarā Nandamātā',
+        kingdom: 'แคว้นมคธ (ราชคฤห์)', etadagga: 'เอตทัคคะอุบาสิกาผู้เลิศทางเพ่งฌาน (ฌายิกา)',
+        icon: '🧘‍♀️', prop: 'orb', posture: 'meditate', robe: 0xfffbeb, aura: 0x38bdf8, hair: 'bun',
+        bio: 'ธิดาของปุณณสีหเศรษฐีแห่งเมืองราชคฤห์ ผู้มีศรัทธามั่นคงและเชี่ยวชาญในการเจริญฌานสมาบัติและเมตตาภาวนา แม้เมื่อนางสิริมาเทน้ำมันเดือดราดศีรษะ นางได้เจริญเมตตาจิตว่าไม่โกรธ น้ำมันเดือดจึงกลับเย็นดั่งน้ำธรรมดา',
+        highlights: ['เจริญเมตตาฌานจนน้ำมันเดือดไม่อาจลวกผิวกาย และชักนำนางสิริมาให้เข้าเฝ้าพระพุทธองค์']
+      },
+      {
+        id: 'w06', name: '๖. พระนางสุปปวาสา โกลิยธิดา', pali: 'Suppavāsā Koliyadhītā',
+        kingdom: 'แคว้นโกลิยะ / แคว้นโกศล', etadagga: 'เอตทัคคะอุบาสิกาผู้เลิศทางถวายของประณีต (ปณีตทายิกา)',
+        icon: '🍯', prop: 'bowl', posture: 'standing', robe: 0xfef3c7, aura: 0xfacc15, hair: 'crown',
+        bio: 'เจ้าหญิงแห่งโกลิยวงศ์และมารดาของพระสีวลีเถระ มีความศรัทธาเลื่อมใสในการคัดสรรภัตตาหารและปัจจัยที่ประณีตเลิศรสที่สุดถวายแด่พระพุทธองค์และพระภิกษุสงฆ์เสมอ',
+        highlights: ['มารดาของพระสีวลีเถระผู้เปี่ยมด้วยศรัทธาและถวายสังฆทานอันประณีตตลอด ७ วันหลังคลอดบุตร']
+      },
+      {
+        id: 'w07', name: '๗. นางสุปปิยา อุบาสิกา', pali: 'Suppiyā Upāsikā',
+        kingdom: 'แคว้นกาสี (พาราณสี)', etadagga: 'เอตทัคคะอุบาสิกาผู้เลิศทางคอยดูแลพยาบาลภิกษุอาพาธ (คิลานุปัฏฐากา)',
+        icon: '🌿', prop: 'bowl', posture: 'standing', robe: 0xecfdf5, aura: 0x4ade80, hair: 'bun',
+        bio: 'อุบาสิกาเมืองพาราณสีผู้เดินตรวจดูภิกษุอาพาธในป่าอิสิปตนมฤคทายวัน เมื่อพบภิกษุอาพาธรูปหนึ่งต้องการน้ำต้มเนื้อแต่หาซื้อเนื้อในวันอุโบสถไม่ได้ นางจึงเชือดเนื้อขาของตนเองไปต้มถวายด้วยศรัทธาอันยิ่งใหญ่ พระพุทธองค์ทรงทราบจึงเสด็จไปอธิษฐานให้แผลหายสนิทเป็นปกติทันที',
+        highlights: ['ยอดแห่งความเสียสละในการพยาบาลภิกษุอาพาธ และเป็นต้นบัญญัติห้ามภิกษุฉันเนื้อมนุษย์']
+      },
+      {
+        id: 'w08', name: '๘. นางกาติยานี อุบาสิกา', pali: 'Kātiyānī Upāsikā',
+        kingdom: 'แคว้นอวันตี (เมืองกุรุรฆรนคร)', etadagga: 'เอตทัคคะอุบาสิกาผู้เลิศทางเลื่อมใสอย่างไม่หวั่นไหว (อเวจจัปปสาทะ)',
+        icon: '🛡️', prop: 'orb', posture: 'meditate', robe: 0xfffbeb, aura: 0xfde047, hair: 'bun',
+        bio: 'อุบาสิกาชาวเมืองกุรุรฆรนคร แคว้นอวันตี ศิษย์ของพระมหากัจจายนเถระ ขณะตั้งใจนั่งฟังธรรมในยามค่ำคืน โจรได้ขุดอุโมงค์เข้าปล้นบ้านของนาง แต่นางไม่หวั่นไหว ตั้งใจฟังธรรมจนบรรลุโสดาบัน และทำให้หัวหน้าโจรเกิดความเลื่อมใสขอบวชจนบรรลุอรหัตผล',
+        highlights: ['มีศรัทธาตั้งมั่นในพระธรรม ไม่หวั่นไหวแม้โจรกำลังปล้นทรัพย์ในเรือน']
+      },
+      {
+        id: 'w09', name: '๙. นางนกุลมารดา อุบาสิกา', pali: 'Nakulamātā Upāsikā',
+        kingdom: 'แคว้นภัคคะ (เมืองสุงสุมารคีรี)', etadagga: 'เอตทัคคะอุบาสิกาผู้เลิศทางมีความคุ้นเคยสนิทสนม (วิสสาสกา)',
+        icon: '💛', prop: 'lotus', posture: 'meditate', robe: 0xfef3c7, aura: 0xfacc15, hair: 'bun',
+        bio: 'ภรรยาคู่ชีวิตของนกุลบิดาคหบดี เคยเป็นมารดาของพระพุทธองค์ในอดีตชาติถึง ๕๐๐ ชาติ เมื่อสามีป่วยหนัก นางได้กล่าวเตือนสติสามีไม่ให้ห่วงใยในบุตรธิดาและทรัพย์สมบัติ จนสามีคลายความกังวลและหายป่วย',
+        highlights: ['คู่ครองกัลยาณมิตรผู้ประคับประคองกันด้วยธรรมะและเตือนสติกันในยามเจ็บป่วย']
+      },
+      {
+        id: 'w10', name: '๑๐. นางกาลี อุบาสิกา (ชาวกุรุรฆรนคร)', pali: 'Kāḷī Upāsikā (Kururaraghara)',
+        kingdom: 'แคว้นอวันตี (เมืองกุรุรฆรนคร)', etadagga: 'เอตทัคคะอุบาสิกาผู้เลิศทางเลื่อมใสจากการได้ยินได้ฟังตามกันมา (อนุสสวปปสาทะ)',
+        icon: '👂', prop: 'scroll', posture: 'meditate', robe: 0xfdf2f8, aura: 0x60a5fa, hair: 'bun',
+        bio: 'อุบาสิกาชาวแคว้นอวันตี ได้ยินเทวดา ২ ตนสนทนาสรรเสริญคุณของพระรัตนตรัยและยกคาถาในกุมารีปัญหาขึ้นมา จึงเกิดศรัทธาเลื่อมใสอย่างแรงกล้า ต่อมาได้นิมนต์พระมหากัจจายนเถระมาอธิบายเนื้อความแห่งคาถานั้นจนบรรลุโสดาบัน',
+        highlights: ['แม้ยังไม่เคยเห็นพระพุทธองค์แต่เกิดศรัทธาตั้งมั่นจากการได้ยินกิตติศัพท์คุณพระรัตนตรัย']
+      }
+    ].map(item => ({
+      ...item,
+      groups: ['upasika_etadagga'],
+      badge: 'อุบาสิกาเอตทัคคะ (๑ ใน ๑๐)',
+      isAsiti: false
+    }));
+
+    // 5. พระมหากษัตริย์และเชื้อพระวงศ์ 12 พระองค์
+    const KINGS_12 = [
+      {
+        id: 'k01', name: '๑. พระเจ้าสุทโธทนะ', pali: 'King Suddhodana',
+        kingdom: 'แคว้นสักกะ (กรุงกบิลพัสดุ์)', etadagga: 'พุทธบิดา • พระมหากษัตริย์แห่งศากยวงศ์ผู้บรรลุพระอรหันต์บนพระแท่นบรรทม',
+        icon: '👑', prop: 'wheel', posture: 'standing', robe: 0x991b1b, aura: 0xfde047, hair: 'crown',
+        bio: 'พระมหากษัตริย์ผู้ครองกรุงกบิลพัสดุ์และพระราชบิดาของเจ้าชายสิทธัตถะ เมื่อพระพุทธองค์เสด็จนิวัติกรุงกบิลพัสดุ์ ทรงได้ฟังธรรมเรื่องมหาธัมมปาลชาดกเป็นลำดับจนบรรลุโสดาบัน สกทาคามี อนาคามี และในวาระสุดท้ายทรงบรรลุอรหัตผลภายใต้เศวตฉัตรและปรินิพพานในฐานะคฤหัสถ์',
+        highlights: ['ทรงบรรลุธรรมครบทั้ง ๔ ขั้นตามลำดับการฟังธรรมจากพระพุทธองค์']
+      },
+      {
+        id: 'k02', name: '๒. พระนางสิริมหามายา', pali: 'Queen Sirimahāmāyā',
+        kingdom: 'แคว้นโกลิยะ (เทวทหะ) / แคว้นสักกะ', etadagga: 'พุทธมารดา • สันดุสิตเทพบุตรบนสวรรค์ชั้นดุสิต',
+        icon: '🪷', prop: 'lotus', posture: 'standing', robe: 0xfce7f3, aura: 0xfef08a, hair: 'crown',
+        bio: 'พระราชธิดาแห่งกรุงเทวทหะและพระอัครมเหสีของพระเจ้าสุทโธทนะ ทรงมีพระครรภ์บริสุทธิ์ดุจเจดีย์ประดิษฐานพระโพธิสัตว์ ประสูติเจ้าชายสิทธัตถะ ณ สวนลุมพินีวัน หลังจากนั้น ๗ วันได้เสด็จสวรรคตไปอุบัติเป็น "สันดุสิตเทพบุตร" บนสวรรค์ชั้นดุสิต และเสด็จลงมาฟังพระอภิธรรมปิฎกในพรรษาที่ ๗',
+        highlights: ['พระพุทธองค์เสด็จขึ้นไปจำพรรษา ณ ดาวดึงส์เพื่อแสดงพระอภิธรรม ๗ คัมภีร์ตอบแทนพระคุณพุทธมารดา']
+      },
+      {
+        id: 'k03', name: '๓. พระเจ้าพิมพิสาร', pali: 'King Bimbisāra',
+        kingdom: 'แคว้นมคธ (กรุงราชคฤห์)', etadagga: 'พระมหากษัตริย์แคว้นมคธ • ปฐมกษัตริย์ผู้อุปถัมภ์พระพุทธศาสนา',
+        icon: '👑', prop: 'pitcher', posture: 'standing', robe: 0x991b1b, aura: 0xfacc15, hair: 'crown',
+        bio: 'กษัตริย์ผู้ทรงธรรมแห่งแคว้นมคธ ทรงบรรลุโสดาบันพร้อมบริวารตั้งแต่การเข้าเฝ้าที่สวนตาลหนุ่ม และทรงหลั่งน้ำทักษิโณทกถวาย "วัดเวฬุวันมหาวิหาร" วัดแห่งแรกในพระพุทธศาสนา แม้ในวาระสุดท้ายที่ถูกพระเจ้าอชาตศัตรูคุมขังก็ยังทรงเจริญพุทธานุสติด้วยจิตผ่องใส',
+        highlights: ['ผู้ถวายวัดเวฬุวันมหาวิหาร และทรงริเริ่มให้มีวันธัมมัสสวนะ (วันพระ)']
+      },
+      {
+        id: 'k04', name: '๔. พระเจ้าปเสนทิโกศล', pali: 'King Pasenadi Kosala',
+        kingdom: 'แคว้นโกศล (กรุงสาวัตถี)', etadagga: 'พระมหากษัตริย์แคว้นโกศล • พุทธมามกะผู้ใกล้ชิดและทูลถามโกสลสังยุต',
+        icon: '👑', prop: 'scroll', posture: 'standing', robe: 0x7f1d1d, aura: 0xfde047, hair: 'crown',
+        bio: 'กษัตริย์สหชาติของพระพุทธองค์ผู้ปกครองแคว้นโกศลและแคว้นกาสี ทรงเข้าเฝ้าทูลถามปัญหาธรรมและปัญหาชีวิตการเมืองการปกครองอยู่เนืองนิตย์ (ปรากฏในโกสลสังยุต) และในบั้นปลายพระชนม์ชีพได้ทรงกล่าวธัมมเจติยสูตรประกาศความเคารพสูงสุดต่อพระพุทธองค์',
+        highlights: ['ทรงทูลทำนายมหาสุบิน ๑๖ ประการ และทรงทำนุบำรุงพระศาสนา ณ เมืองสาวัตถีตลอดรัชกาล']
+      },
+      {
+        id: 'k05', name: '๕. พระเจ้าอชาตศัตรู', pali: 'King Ajātasattu',
+        kingdom: 'แคว้นมคธ (กรุงราชคฤห์)', etadagga: 'พระมหากษัตริย์แคว้นมคธ • องค์เอกอัครศาสนูปถัมภกในการทำปฐมสังคายนา',
+        icon: '🗡️', prop: 'wheel', posture: 'standing', robe: 0x881337, aura: 0xf59e0b, hair: 'crown',
+        bio: 'พระราชโอรสของพระเจ้าพิมพิสาร เดิมหลงเชื่อพระเทวทัตจนทำปิตุฆาต แต่ภายหลังทรงสำนึกผิดอย่างยิ่ง เสด็จไปเข้าเฝ้าพระพุทธองค์ตามคำแนะนำของหมอชีวกและได้ฟัง "สามัญญผลสูตร" จนเกิดศรัทธาตั้งมั่นสุดชีวิต และทรงเป็นองค์อุปถัมภ์ใหญ่ในการทำปฐมสังคายนาและสร้างสถูปเก็บพระบรมสารีริกธาตุ',
+        highlights: ['พระพุทธองค์ตรัสว่าหากไม่ทำปิตุฆาตเสียก่อน จะได้บรรลุโสดาบันขณะฟังสามัญญผลสูตร', 'องค์อุปถัมภ์การทำปฐมสังคายนา ณ ถ้ำสัตตบรรณคูหา']
+      },
+      {
+        id: 'k06', name: '๖. พระเจ้าอุเทน', pali: 'King Udena',
+        kingdom: 'แคว้นวังสะ (กรุงโกสัมพี)', etadagga: 'พระมหากษัตริย์แคว้นวังสะ • ผู้เลื่อมใสจากอานุภาพเมตตาและธรรมะของพระปิณโฑลภารทวาชะ',
+        icon: '🪕', prop: 'lute', posture: 'standing', robe: 0x991b1b, aura: 0xfacc15, hair: 'crown',
+        bio: 'กษัตริย์ผู้เชี่ยวชาญมนต์หัสดีกันต์และพิณสะกดช้างแห่งเมืองโกสัมพี ทรงกลับใจหันมานับถือพระพุทธศาสนาอย่างมั่นคงหลังจากเห็นปาฏิหาริย์แห่งเมตตาของพระนางสามาวดี และได้สนทนาธรรมกับพระปิณโฑลภารทวาชเถระ',
+        highlights: ['สนทนาธรรมกับพระปิณโฑลภารทวาชะเรื่องการสำรวมอินทรีย์และกายคตาสติ']
+      },
+      {
+        id: 'k07', name: '๗. พระเจ้าจัณฑปัชโชต', pali: 'King Caṇḍappajjota',
+        kingdom: 'แคว้นอวันตี (เมืองอุชเชนี)', etadagga: 'พระมหากษัตริย์แคว้นอวันตี • ผู้ส่งพระมหากัจจายนะไปทูลเชิญพระพุทธองค์',
+        icon: '👑', prop: 'orb', posture: 'standing', robe: 0x7c2d12, aura: 0xf97316, hair: 'crown',
+        bio: 'กษัตริย์ผู้มีแสนยานุภาพมากแห่งเมืองอุชเชนี แคว้นอวันตี เมื่อทราบข่าวการอุบัติของพระพุทธเจ้าจึงส่งกัจจายนพราหมณ์พร้อมบริวารไปทูลเชิญ ต่อมาพระมหากัจจายนเถระได้นำพระพุทธศาสนามาประดิษฐานจนพระเจ้าจัณฑปัชโชตทรงประกาศพระองค์เป็นพุทธมามกะ',
+        highlights: ['ทรงถวายผ้าสาฎกแคว้นกาสีอันล้ำค่าแด่หมอชีวกซึ่งหมอชีวกได้น้อมถวายแด่พระพุทธองค์']
+      },
+      {
+        id: 'k08', name: '๘. พระเจ้าปุกกุสาติ', pali: 'King Pukkusāti',
+        kingdom: 'แคว้นคันธาระ (เมืองตักกสิลา)', etadagga: 'พระมหากษัตริย์เมืองตักกสิลา • ผู้สละราชสมบัติเดินเท้ามาเฝ้าพระพุทธองค์',
+        icon: '🏺', prop: 'bowl', posture: 'meditate', robe: 0xd97706, aura: 0xfde047, hair: 'monk',
+        bio: 'พระสหายทางพระราชสาส์นของพระเจ้าพิมพิสาร เมื่อได้รับแผ่นทองคำจารึกคุณพระรัตนตรัยจึงเกิดปีติอย่างแรงกล้า ปลงพระเกศาครองผ้ากาสาวพัสตร์เดินเท้าจากตักกสิลามายังเมืองราชคฤห์ พระพุทธองค์เสด็จไปแสดง "ธาตุวิภังคสูตร" โปรดที่โรงปั้นหม้อจนบรรลุอนาคามิผล',
+        highlights: ['บรรลุอนาคามิผลจากการฟังธาตุวิภังคสูตร และจำพระพุทธองค์ได้เมื่อจบพระธรรมเทศนา']
+      },
+      {
+        id: 'k09', name: '๙. พระเจ้าโกรัพยะ', pali: 'King Koravya',
+        kingdom: 'แคว้นกุรุ (เมืองอินทปัตถ์)', etadagga: 'พระมหากษัตริย์แคว้นกุรุ • ผู้สนทนาธรรมธัมมุทเทส ๔ กับพระรัฐปาลเถระ',
+        icon: '👑', prop: 'scroll', posture: 'standing', robe: 0x991b1b, aura: 0xfacc15, hair: 'crown',
+        bio: 'กษัตริย์ผู้ครองเมืองอินทปัตถ์ แคว้นกุรุ เสด็จไปสนทนาธรรมกับพระรัฐปาลเถระ ณ พระราชอุทยานมิคจีระ เรื่องความเสื่อม ๔ ประการ (ความเสื่อมแห่งวัย โรคภัย โภคทรัพย์ และญาติ) และทรงซาบซึ้งในธัมมุทเทส ๔',
+        highlights: ['ปรากฏบทสนทนาธรรมอันลึกซึ้งใน "รัฐปาลสูตร" มัชฌิมนิกาย']
+      },
+      {
+        id: 'k10', name: '๑๐. พระเจ้าอวันตีบุตร', pali: 'King Avantiputta',
+        kingdom: 'แคว้นสุรเสนะ (เมืองมถุรา)', etadagga: 'พระมหากษัตริย์เมืองมถุรา • ผู้ทูลถามมธุรสูตรเรื่องความเสมอภาคของวรรณะ ๔',
+        icon: '👑', prop: 'wheel', posture: 'standing', robe: 0x991b1b, aura: 0xfde047, hair: 'crown',
+        bio: 'กษัตริย์แห่งแคว้นสุรเสนะ เสด็จไปสนทนาธรรมกับพระมหากัจจายนเถระ ณ ป่าคุนธวัน เมืองมถุรา เรื่องที่พราหมณ์อ้างว่าวรรณะพราหมณ์ประเสริฐที่สุด และทรงเลื่อมใสในคำอธิบายว่าทุกวรรณะเสมอกันโดยกฎแห่งกรรม',
+        highlights: ['ผู้ทูลถามปัญหาใน "มธุรสูตร" จนประกาศพระองค์เป็นอุบาสก']
+      },
+      {
+        id: 'k11', name: '๑๑. พระนางมัลลิกาเทวี', pali: 'Queen Mallikā',
+        kingdom: 'แคว้นโกศล (กรุงสาวัตถี)', etadagga: 'พระอัครมเหสีของพระเจ้าปเสนทิโกศล • ผู้ถวาย "อสทิสทาน" อันไม่มีใครเทียบได้',
+        icon: '🌺', prop: 'lotus', posture: 'standing', robe: 0xfce7f3, aura: 0xf472b6, hair: 'crown',
+        bio: 'เดิมเป็นธิดานายช่างทำดอกไม้ผู้ถวายขนมสดแด่พระพุทธองค์ด้วยศรัทธา ต่อมาได้รับสถาปนาเป็นอัครมเหสีของพระเจ้าปเสนทิโกศล ทรงมีพระปัญญาเฉียบแหลม คอยทูลแนะนำพระสวามีในทางธรรม และเป็นผู้คิดจัด "อสทิสทาน" ที่ยิ่งใหญ่ที่สุดในสมัยพุทธกาล',
+        highlights: ['ผู้ออกอุบายจัด "อสทิสทาน" ถวายแด่พระพุทธองค์และภิกษุสงฆ์ ๕๐๐ รูป']
+      },
+      {
+        id: 'k12', name: '๑๒. เจ้าชายอภัยราชกุมาร', pali: 'Prince Abhayarājakumāra',
+        kingdom: 'แคว้นมคธ (กรุงราชคฤห์)', etadagga: 'พระราชโอรสของพระเจ้าพิมพิสาร • ผู้ทูลถาม "อภัยราชกุมารสูตร" เรื่องหลักการตรัสวาจาของตถาคต',
+        icon: '👶', prop: 'scroll', posture: 'standing', robe: 0xfef3c7, aura: 0xfacc15, hair: 'crown',
+        bio: 'พระราชโอรสของพระเจ้าพิมพิสารและผู้อุปถัมภ์เลี้ยงดูหมอชีวกโกมารภัจจ์ ทรงอุ้มพระโอรสทารกไว้บนตักขณะทูลถามปัญหาที่นิครนถ์นาฏบุตรผูกไว้ พระพุทธองค์ทรงยกอุปมาเรื่องการล้วงเศษไม้หรือก้อนกรวดออกจากปากทารก และทรงแสดงหลักการตรัสวาจาที่ประกอบด้วยความจริง มีประโยชน์ และถูกกาลเทศะ',
+        highlights: ['ที่มาของหลักการพูด (สัมมาวาจา ๖ ลักษณะ) ใน "อภัยราชกุมารสูตร"']
+      }
+    ].map(item => ({
+      ...item,
+      groups: ['kings'],
+      badge: 'พระมหากษัตริย์และเชื้อพระวงศ์',
+      isAsiti: false
+    }));
+
+    // 6. มหาเศรษฐีและคหบดี 8 ท่าน
+    const SETTHI_8 = [
+      {
+        id: 's01', name: '๑. เมณฑกเศรษฐี', pali: 'Meṇḍaka Seṭṭhi',
+        kingdom: 'แคว้นอังคะ (เมืองภัททิยะ)', etadagga: 'มหาเศรษฐีผู้มีบุญญานุภาพมาก (ปู่ของนางวิสาขา) • ผู้มีแพะทองคำเนรมิต',
+        icon: '🐏', prop: 'coins', posture: 'standing', robe: 0xfef3c7, aura: 0xfde047, hair: 'topknot',
+        bio: 'มหาเศรษฐีแห่งเมืองภัททิยะ แคว้นอังคะ ผู้มีบุญญาธิการมากพร้อมกับภรรยา บุตรชาย ลูกสะใภ้ และทาส (รวมเป็น ๕ ผู้มีบุญมาก) ได้เข้าเฝ้าฟังธรรมจากพระพุทธองค์จนบรรลุโสดาบันทั้งครอบครัว',
+        highlights: ['หนึ่งในตระกูลมหาเศรษฐีคู่บุญพระพุทธศาสนา และเป็นปู่ของนางวิสาขามหาอุบาสิกา']
+      },
+      {
+        id: 's02', name: '๒. ธนัญชัยเศรษฐี', pali: 'Dhanañjaya Seṭṭhi',
+        kingdom: 'แคว้นอังคะ / แคว้นโกศล (เมืองสาเกต)', etadagga: 'มหาเศรษฐีผู้เป็นบิดาของนางวิสาขา • ผู้ให้โอวาทครองเรือน ๑๐ ประการ',
+        icon: '🪙', prop: 'coins', posture: 'standing', robe: 0xfef3c7, aura: 0xfacc15, hair: 'topknot',
+        bio: 'บุตรของเมณฑกเศรษฐีและบิดาของนางวิสาขา ย้ายจากเมืองภัททิยะมาตั้งรกรากที่เมืองสาเกตตามคำขอของพระเจ้าปเสนทิโกศล เป็นผู้ให้โอวาทแก่บุตรสาว ๑๐ ข้อก่อนแต่งงาน และสร้างเครื่องประดับมหาลดาปสาธน์มอบให้นางวิสาขา',
+        highlights: ['ผู้ให้โอวาทสตรีผู้ครองเรือน ๑๐ ประการอันเลื่องชื่อ เช่น "ไฟในอย่านำออก ไฟนอกอย่านำเข้า"']
+      },
+      {
+        id: 's03', name: '๓. โฆสกเศรษฐี', pali: 'Ghosaka Seṭṭhi',
+        kingdom: 'แคว้นวังสะ (กรุงโกสัมพี)', etadagga: 'มหาเศรษฐีเมืองโกสัมพี • ผู้สร้าง "วัดโฆสิตาราม"',
+        icon: '🏛️', prop: 'coins', posture: 'standing', robe: 0xfef3c7, aura: 0xfde047, hair: 'topknot',
+        bio: 'มหาเศรษฐีผู้มีประวัติรอดพ้นจากความตายถึง ๗ ครั้งด้วยอานุภาพแห่งบุญ เดินทางไปฟังธรรมที่เมืองสาวัตถีพร้อมสหายเศรษฐีอีก ๒ ท่านจนบรรลุโสดาบัน และสร้าง "วัดโฆสิตาราม" ถวายแด่พระพุทธองค์ ณ เมืองโกสัมพี',
+        highlights: ['ผู้สร้างวัดโฆสิตาราม อารามสำคัญที่สุดในเมืองโกสัมพี']
+      },
+      {
+        id: 's04', name: '๔. กุกกุฏเศรษฐี', pali: 'Kukkuṭa Seṭṭhi',
+        kingdom: 'แคว้นวังสะ (กรุงโกสัมพี)', etadagga: 'มหาเศรษฐีเมืองโกสัมพี • ผู้สร้าง "วัดกุกกุฏาราม"',
+        icon: '🏛️', prop: 'coins', posture: 'standing', robe: 0xf8fafc, aura: 0xfacc15, hair: 'topknot',
+        bio: 'หนึ่งในสามมหาเศรษฐีสหายสนิทแห่งเมืองโกสัมพี ได้เดินทางไปเฝ้าพระพุทธองค์ที่เมืองสาวัตถีจนบรรลุโสดาบัน แล้วกลับมาสร้าง "วัดกุกกุฏาราม" ถวายให้เป็นที่ประทับของพระพุทธองค์และพระภิกษุสงฆ์',
+        highlights: ['วัดกุกกุฏารามเป็นสถานที่ซึ่งพระอานนท์และพระภัททะสนทนาธรรมในกุกกุฏารามสูตร']
+      },
+      {
+        id: 's05', name: '๕. ปาวาริกเศรษฐี', pali: 'Pāvārika Seṭṭhi',
+        kingdom: 'แคว้นวังสะ (กรุงโกสัมพี)', etadagga: 'มหาเศรษฐีเมืองโกสัมพี • ผู้สร้าง "วัดปาวาริการาม"',
+        icon: '🥭', prop: 'coins', posture: 'standing', robe: 0xfef3c7, aura: 0x4ade80, hair: 'topknot',
+        bio: 'หนึ่งในสามมหาเศรษฐีแห่งเมืองโกสัมพี ผู้มีสวนมะม่วงอันร่มรื่น เมื่อบรรลุโสดาบันแล้วได้ถวายสวนมะม่วงสร้างเป็น "วัดปาวาริการาม" ถวายแด่พระพุทธองค์',
+        highlights: ['ร่วมกับโฆสกเศรษฐีและกุกกุฏเศรษฐีอุปถัมภ์พระพุทธศาสนาในแคว้นวังสะ']
+      },
+      {
+        id: 's06', name: '๖. โชติกเศรษฐี', pali: 'Jotika Seṭṭhi',
+        kingdom: 'แคว้นมคธ (กรุงราชคฤห์)', etadagga: 'มหาเศรษฐีเมืองราชคฤห์ผู้มีปราสาทแก้ว ๗ ประการ • ต่อมาออกบวชบรรลุพระอรหันต์',
+        icon: '💎', prop: 'orb', posture: 'standing', robe: 0xfef08a, aura: 0x38bdf8, hair: 'topknot',
+        bio: 'มหาเศรษฐีผู้มีบุญญาธิการมากในเมืองราชคฤห์ มีปราสาท ๗ ชั้นที่เกิดด้วยอานุภาพบุญ แม้พระเจ้าอชาตศัตรูคิดจะยึดปราสาทก็ไม่อาจทำได้ ภายหลังโชติกเศรษฐีได้ออกบวชในพระพุทธศาสนาและบรรลุเป็นพระอรหันต์',
+        highlights: ['แสดงให้เห็นว่าสมบัติของผู้มีบุญและผู้สิ้นกิเลสแล้ว ไม่มีผู้ใดแย่งชิงไปได้']
+      },
+      {
+        id: 's07', name: '๗. มิคารเศรษฐี', pali: 'Migāra Seṭṭhi',
+        kingdom: 'แคว้นโกศล (กรุงสาวัตถี)', etadagga: 'มหาเศรษฐีเมืองสาวัตถี • พ่อสามีนางวิสาขาผู้กลับใจจากมิจฉาทิฏฐิสู่พระโสดาบัน',
+        icon: '🙏', prop: 'lotus', posture: 'meditate', robe: 0xfef3c7, aura: 0xfacc15, hair: 'topknot',
+        bio: 'เดิมนับถือชีเปลือยและไม่รู้จักคุณพระรัตนตรัย ครั้นได้นางวิสาขามาเป็นลูกสะใภ้และได้ฟังธรรมจากพระพุทธองค์ที่เรือนของตนหลังม่าน จึงเกิดดวงตาเห็นธรรมบรรลุโสดาบัน และยกย่องนางวิสาขาเป็นมารดาทางธรรม (มิคารมาตา)',
+        highlights: ['ประกาศยกย่องลูกสะใภ้คือ "นางวิสาขา" ขึ้นเป็นที่พึ่งทางธรรมดุจมารดาของตน']
+      },
+      {
+        id: 's08', name: '๘. นายจุนทะกัมมารบุตร', pali: 'Cunda Kammāraputta',
+        kingdom: 'แคว้นมัลละ (เมืองปาวา)', etadagga: 'บุตรนายช่างทองเมืองปาวา • ผู้ถวายภัตตาหารมื้อสุดท้าย (ปัจฉิมบิณฑบาต)',
+        icon: '🥣', prop: 'bowl', posture: 'standing', robe: 0xfef3c7, aura: 0xfde047, hair: 'topknot',
+        bio: 'อุบาสกผู้บรรลุโสดาบันแห่งเมืองปาวา แคว้นมัลละ ได้ถวายสวนมะม่วงเป็นที่ประทับและถวายภัตตาหารมื้อสุดท้าย (สูกรมัททวะ) แด่พระพุทธองค์ก่อนเสด็จไปยังเมืองกุสินารา ซึ่งพระพุทธองค์ตรัสรับรองว่ามีอานิสงส์ใหญ่เทียบเท่าข้าวมธุปายาสของนางสุชาดา',
+        highlights: ['พระพุทธองค์ทรงสั่งให้พระอานนท์ช่วยเปลื้องความร้อนใจของนายจุนทะว่าได้รับอานิสงส์สูงสุด']
+      }
+    ].map(item => ({
+      ...item,
+      groups: ['setthi'],
+      badge: 'มหาเศรษฐีและคหบดีสำคัญ',
+      isAsiti: false
+    }));
+
+    // 7. นางคณิกาและสตรีสำคัญในเรื่องราว 6 ท่าน
+    const COURTESANS_6 = [
+      {
+        id: 'c01', name: '๑. พระอัมพปาลีเถรี (นางอัมพปาลี)', pali: 'Ambapālī Therī',
+        kingdom: 'แคว้นวัชชี (เมืองเวสาลี)', etadagga: 'อดีตนครโสเภณีเมืองเวสาลี • ผู้ถวายสวนอัมพปาลีวันและออกบวชบรรลุพระอรหันต์',
+        icon: '🥭', prop: 'lotus', posture: 'meditate', robe: 0xea580c, aura: 0xfacc15, hair: 'monk',
+        bio: 'หญิงงามประจำเมืองเวสาลีผู้มีศรัทธาแรงกล้าในพระพุทธองค์ ไม่ยอมขายสิทธิ์การถวายภัตตาหารแม้เจ้าลิจฉวีจะขอซื้อด้วยทรัพย์แสนกหาปณะ ได้ถวายสวนมะม่วง "อัมพปาลีวัน" เป็นสังฆาราม ต่อมาออกบวชเป็นภิกษุณีและพิจารณาความเสื่อมของร่างกายตนเองเทียบกับวัยสาวจนบรรลุอรหัตผล',
+        highlights: ['คาถาของพระอัมพปาลีเถรีในเถรีคาถา เป็นบทปลงอนิจจังเรื่องความงามที่ลึกซึ้งยิ่ง']
+      },
+      {
+        id: 'c02', name: '๒. นางสาลวดี', pali: 'Sālavatī',
+        kingdom: 'แคว้นมคธ (กรุงราชคฤห์)', etadagga: 'หญิงงามประจำเมืองราชคฤห์ • มารดาของหมอชีวกโกมารภัจจ์และนางสิริมา',
+        icon: '🌺', prop: 'lotus', posture: 'standing', robe: 0xfce7f3, aura: 0xf472b6, hair: 'bun',
+        bio: 'หญิงงามที่คหบดีเมืองราชคฤห์แต่งตั้งขึ้นเพื่อให้ทัดเทียมกับนางอัมพปาลีแห่งเมืองเวสาลี เป็นมารดาผู้ให้กำเนิดหมอชีวกโกมารภัจจ์ และนางสิริมา',
+        highlights: ['บุคคลสำคัญในประวัติศาสตร์สังคมเมืองและการค้าของกรุงราชคฤห์']
+      },
+      {
+        id: 'c03', name: '๓. นางสิริมา', pali: 'Sirimā',
+        kingdom: 'แคว้นมคธ (กรุงราชคฤห์)', etadagga: 'หญิงงามเมืองราชคฤห์ผู้กลับใจบรรลุโสดาบัน • ต้นเหตุการพิจารณาอสุภกรรมฐาน',
+        icon: '🪷', prop: 'lotus', posture: 'standing', robe: 0xfdf2f8, aura: 0xfef08a, hair: 'bun',
+        bio: 'น้องสาวของหมอชีวกโกมารภัจจ์ผู้มีความงามเลิศในเมืองราชคฤห์ หลังจากได้รับอภัยโทษจากนางอุตตราแล้วได้ฟังธรรมจากพระพุทธองค์จนบรรลุโสดาบัน และตั้งสลากภัตรถวายพระสงฆ์ทุกวัน ครั้นนางเสียชีวิต พระพุทธองค์ทรงให้เก็บศพไว้ ๔ วันเพื่อแสดงความไม่เที่ยงของรูปกายแก่ชาวเมืองและภิกษุผู้หลงใหลในความงามของนาง',
+        highlights: ['พระพุทธองค์ทรงแสดงธรรม "จงดูอัตภาพอันวิจิตรซึ่งเป็นแผล..." หน้าสรีระของนางสิริมาจนผู้คนบรรลุธรรมมากมาย']
+      },
+      {
+        id: 'c04', name: '๔. พระอัฑฒกาสีเถรี', pali: 'Aḍḍhakāsī Therī',
+        kingdom: 'แคว้นกาสี / แคว้นโกศล', etadagga: 'อดีตหญิงงามแคว้นกาสี • ผู้เป็นต้นบัญญัติการอุปสมบทภิกษุณีผ่านทูต (ทูเตนะ อุปสัมปทา)',
+        icon: '🌸', prop: 'scroll', posture: 'meditate', robe: 0xd97706, aura: 0xfacc15, hair: 'monk',
+        bio: 'ธิดาเศรษฐีแคว้นกาสีที่เคยต้องเป็นหญิงคณิกา ต่อมาเกิดความสังเวชใจจึงออกบวชในสำนักภิกษุณี แต่เมื่อจะเดินทางไปรับอุปสมบทในสงฆ์สองฝ่ายที่เมืองสาวัตถี มีนักเลงดักรอทำร้ายระหว่างทาง พระพุทธองค์จึงทรงอนุญาตให้อุปสมบทผ่านภิกษุณีผู้เป็นทูตได้ และนางได้บรรลุเป็นพระอรหันต์',
+        highlights: ['ต้นบัญญัติพุทธานุญาตให้ภิกษุณีรับอุปสมบทผ่านทูตเพื่อความปลอดภัย']
+      },
+      {
+        id: 'c05', name: '๕. พระวิมลาเถรี (อดีตคณิกา)', pali: 'Vimalā Therī',
+        kingdom: 'แคว้นวัชชี (เมืองเวสาลี)', etadagga: 'ธิดาหญิงคณิกาเมืองเวสาลี • ผู้ได้สติจากโอวาทพระมหาโมคคัลลานะจนออกบวชบรรลุอรหันต์',
+        icon: '✨', prop: 'lotus', posture: 'meditate', robe: 0xea580c, aura: 0x38bdf8, hair: 'monk',
+        bio: 'เดิมเป็นหญิงงามเมืองเวสาลีที่ไปยั่วยวนพระมหาโมคคัลลานะถึงที่พัก พระเถระได้กล่าวคาถาชี้ให้เห็นความไม่สะอาดและไม่เที่ยงของร่างกายทำให้นางเกิดความละอายและสังเวชใจ หันมาเป็นอุบาสิกาและออกบวชเป็นภิกษุณีจนบรรลุอรหัตผล',
+        highlights: ['เปลี่ยนจากความหลงผิดในรูปโฉมสู่ความบริสุทธิ์หลุดพ้นสมนาม "วิมลา (ผู้ปราศจากมลทิน)"']
+      },
+      {
+        id: 'c06', name: '๖. นางปุณณาทาสี', pali: 'Puṇṇā Dāsī',
+        kingdom: 'แคว้นมคธ (กรุงราชคฤห์)', etadagga: 'หญิงทาสีตำข้าวผู้ถวายขนมแป้งจี่ด้วยศรัทธาสูงสุดจนบรรลุโสดาบัน',
+        icon: '🫓', prop: 'bowl', posture: 'standing', robe: 0xfef3c7, aura: 0x4ade80, hair: 'bun',
+        bio: 'หญิงทาสีผู้ยากไร้ของสุมนเศรษฐีเมืองราชคฤห์ นางนำรำข้าวมาทำขนมแป้งจี่ถวายพระพุทธองค์ด้วยศรัทธา แม้คิดว่าพระองค์คงไม่เสวยอาหารหยาบๆ แต่พระพุทธองค์กลับประทับนั่งเสวยขนมแป้งจี่ของนาง ณ ที่นั้นเอง ทำให้นางปลื้มปีติและฟังธรรมจนบรรลุโสดาบัน',
+        highlights: ['แสดงให้เห็นว่าคุณค่าของทานไม่ได้อยู่ที่ราคาของวัตถุ แต่อยู่ที่ความบริสุทธิ์ของจิตใจและเนื้อนาบุญ']
+      }
+    ].map(item => ({
+      ...item,
+      groups: ['courtesans'],
+      badge: 'นางคณิกาและสตรีสำคัญในพุทธประวัติ',
+      isAsiti: false
+    }));
+
+    // 8. เดียรถีย์ ครูทั้ง 6 และฝ่ายปฏิปักษ์ 11 ท่าน
+    const HERETICS_11 = [
+      {
+        id: 'h01', name: '๑. พระเทวทัต', pali: 'Devadatta',
+        kingdom: 'แคว้นสักกะ / แคว้นมคธ', etadagga: 'เจ้าชายโกลิยวงศ์ • ผู้ทำสังฆเภทและสำนึกผิดถวายกระดูกคางเป็นพุทธบูชาก่อนธรณีสูบ',
+        icon: '🌋', prop: 'fire', posture: 'standing', robe: 0x7f1d1d, aura: 0xef4444, hair: 'monk',
+        bio: 'พระเชษฐาของพระนางยโสธรา ออกบวชพร้อมเจ้าชายศากยะและได้โลกียอภิญญา ต่อมาเกิดความมักใหญ่ใฝ่สูงคบคิดกับพระเจ้าอชาตศัตรู พยายามปลงพระชนม์พระพุทธองค์ (กลิ้งหิน ปล่อยช้างนาฬาคิรี) และทูลขอวัตถุ ๕ ประการเพื่อทำสังฆเภท ในวาระสุดท้ายขณะถูกแผ่นดินสูบหน้าสระโบกขรณีวัดเชตวัน ได้สำนึกผิดและกล่าวถวายกระดูกคางถึงพระพุทธเจ้าเป็นสรณะ',
+        highlights: ['ด้วยกุศลจิตสุดท้ายที่สำนึกผิดถวายคางเป็นพุทธบูชา พระพุทธองค์ทรงพยากรณ์ว่าเมื่อพ้นโทษจากอเวจีมหานรกแล้ว จะได้ตรัสรู้เป็นพระปัจเจกพุทธเจ้าพระนามว่า "อัฏฐิสสระ"']
+      },
+      {
+        id: 'h02', name: '๒. นางจิญจมาณวิกา', pali: 'Ciñcamāṇavikā',
+        kingdom: 'แคว้นโกศล (กรุงสาวัตถี)', etadagga: 'ปริพาชิกาผู้ถูกเดียรถีย์ใช้ให้เอาไม้ผูกท้องแสร้งใส่ร้ายพระพุทธองค์',
+        icon: '⚡', prop: 'fire', posture: 'standing', robe: 0x881337, aura: 0xef4444, hair: 'bun',
+        bio: 'หญิงสาวผู้เลื่อมใสในสำนักเดียรถีย์ รับอาสาใส่ร้ายพระพุทธองค์ด้วยการเอาท่อนไม้กลมผูกไว้ที่หน้าท้องให้ดูเหมือนตั้งครรภ์ แล้วเดินเข้าไปกล่าวตู่พระพุทธองค์กลางธรรมสภา ณ วัดเชตวัน พระพุทธองค์ตรัสด้วยพระสุรเสียงสงบว่า "ดูก่อนน้องหญิง เรื่องที่เธอกล่าวนี้มีเพียงเธอกับตถาคตเท่านั้นที่รู้" ท้าวสักกเทวราชจึงส่งเทวดาแปลงเป็นหนูมากัดเชือกจนท่อนไม้ตกลงมาทับหลังเท้าของนาง',
+        highlights: ['ถูกแผ่นดินสูบเมื่อเดินพ้นประตูวัดเชตวัน เพราะกรรมหนักที่กล่าวตู่พระสัมมาสัมพุทธเจ้าผู้บริสุทธิ์']
+      },
+      {
+        id: 'h03', name: '๓. นางสุนทรีปริพาชิกา', pali: 'Sundarī Paribbājikā',
+        kingdom: 'แคว้นโกศล (กรุงสาวัตถี)', etadagga: 'ปริพาชิกาผู้ตกเป็นเหยื่อแผนการใส่ร้ายพระสงฆ์ของเหล่าเดียรถีย์',
+        icon: '🥀', prop: 'fire', posture: 'standing', robe: 0x9f1239, aura: 0xf97316, hair: 'bun',
+        bio: 'ปริพาชิกาสาวสวยผู้ยอมทำตามแผนของพวกเดียรถีย์ด้วยการแสร้งเดินเข้าออกวัดเชตวันทุกวัน จากนั้นพวกเดียรถีย์ได้จ้างนักเลงฆ่านางแล้วนำศพไปหมกไว้ในพุ่มไม้ใกล้วัดเชตวันเพื่อใส่ร้ายพระภิกษุสงฆ์ พระพุทธองค์ตรัสสอนภิกษุให้อดทนต่อคำด่าว่าไม่เกิน ๗ วันความจริงจะปรากฏ ซึ่งต่อมานักเลงเมาสุราทะเลาะกันจนพระเจ้าปเสนทิโกศลจับตัวผู้กระทำผิดที่แท้จริงได้',
+        highlights: ['ที่มาของพุทธโอวาทเรื่องการอดทนต่อถ้อยคำเสียดสีดุจช้างศึกในสงคราม และการที่ความเท็จตั้งอยู่ได้ไม่เกิน ๗ วัน']
+      },
+      {
+        id: 'h04', name: '๔. พระนางมาคันทิยา', pali: 'Māgandiyā',
+        kingdom: 'แคว้นกุรุ / แคว้นวังสะ (โกสัมพี)', etadagga: 'มเหสีพระเจ้าอุเทนผู้ผูกอาฆาตพระพุทธองค์และวางเพลิงเผาปราสาทพระนางสามาวดี',
+        icon: '🔥', prop: 'fire', posture: 'standing', robe: 0x7f1d1d, aura: 0xef4444, hair: 'crown',
+        bio: 'ธิดาพราหมณ์แคว้นกุรุผู้มีความงามยิ่ง เมื่อบิดานำนางไปถวายพระพุทธองค์ พระพุทธองค์ทรงตรัสตำหนิรูปกายว่าเป็นที่เต็มไปด้วยมูตรและคูถ (ขณะที่บิดามารดาของนางฟังธรรมจนบรรลุอนาคามี) แต่นางกลับผูกใจเจ็บอาฆาต ครั้นได้เป็นมเหสีของพระเจ้าอุเทนจึงจ้างคนด่าพระพุทธองค์และวางแผนเผาปราสาทพระนางสามาวดี',
+        highlights: ['ตัวอย่างของโทษแห่งความผูกโกรธอาฆาตพยาบาทต่อผู้ไม่ประทุษร้าย']
+      },
+      {
+        id: 'h05', name: '๕. ปูรณะ กัสสปะ (ครูทั้ง ๖)', pali: 'Pūraṇa Kassapa',
+        kingdom: 'แคว้นมคธ / แคว้นโกศล', etadagga: 'ครูทั้ง ๖ (องค์ที่ ๑) • เจ้าลัทธิ "อกิริยทิฏฐิ" (ทำดีทำชั่วไม่มีผล)',
+        icon: '🌀', prop: 'staff', posture: 'standing', robe: 0x475569, aura: 0x94a3b8, hair: 'ascetic',
+        bio: 'หนึ่งในเจ้าลัทธิครูทั้ง ๖ ในสมัยพุทธกาล สั่งสอนลัทธิ "อกิริยทิฏฐิ" คือปฏิเสธผลของการกระทำ เห็นว่าการฆ่าสัตว์ ลักทรัพย์ หรือการให้ทาน รักษาศีล ไม่เป็นบุญและไม่เป็นบาป เป็นเพียงการกระทบกันของธาตุเท่านั้น',
+        highlights: ['ปรากฏคำสอนของท่านใน "สามัญญผลสูตร" ซึ่งพระพุทธองค์ทรงชี้ให้เห็นโทษของมิจฉาทิฏฐินี้']
+      },
+      {
+        id: 'h06', name: '๖. มักขลิ โคสาล (ครูทั้ง ๖)', pali: 'Makkhali Gosāla',
+        kingdom: 'แคว้นมคธ / แคว้นโกศล', etadagga: 'ครูทั้ง ๖ (องค์ที่ ๒) • เจ้าลัทธิ "อเหตุกทิฏฐิ / อาชีวก" (สัตว์เศร้าหมองและบริสุทธิ์เองโดยไม่มีเหตุ)',
+        icon: '🌀', prop: 'staff', posture: 'standing', robe: 0x475569, aura: 0x94a3b8, hair: 'ascetic',
+        bio: 'ศาสดาแห่งลัทธิอาชีวก สอนลัทธิ "อเหตุกทิฏฐิ" และชะตากรรมนิยม (นิยติวาท) เชื่อว่าสัตว์ทั้งหลายไม่ต้องทำความเพียร เมื่อเวียนว่ายตายเกิดครบกำหนด ๘,๔๐๐,๐๐๐ มหากัปแล้วก็จะบริสุทธิ์หลุดพ้นไปเองเหมือนกลุ่มด้ายที่ขว้างไปสุดสายแล้วหยุดเอง',
+        highlights: ['พระพุทธองค์ตรัสว่าคำสอนที่ปฏิเสธเหตุและปฏิเสธความเพียรมีโทษมากเพราะทำให้คนประมาท']
+      },
+      {
+        id: 'h07', name: '๗. อชิตะ เกสกัมพล (ครูทั้ง ๖)', pali: 'Ajita Kesakambalī',
+        kingdom: 'แคว้นมคธ / แคว้นโกศล', etadagga: 'ครูทั้ง ๖ (องค์ที่ ๓) • เจ้าลัทธิ "นัตถิกทิฏฐิ / อุจเฉททิฏฐิ" (ตายแล้วสูญ)',
+        icon: '🌀', prop: 'staff', posture: 'standing', robe: 0x334155, aura: 0x94a3b8, hair: 'ascetic',
+        bio: 'เจ้าลัทธิผู้สวมผ้ากัมพลที่ทอด้วยเส้นผมมนุษย์ สอนลัทธิวัตถุนิยมสุดโต่ง (นัตถิกทิฏฐิและอุจเฉททิฏฐิ) ว่าทานไม่มีผล มารดาบิดาไม่มีคุณ โลกนี้โลกหน้าไม่มี คนพาลและบัณฑิตเมื่อตายแล้วร่างกายแตกสลายกลับคืนสู่ธาตุ ๔ สูญสิ้นไปเหมือนกันหมด',
+        highlights: ['ลัทธิอุจเฉททิฏฐิ (ความเห็นว่าขาดสูญ) ซึ่งตรงข้ามกับสัมมาทิฏฐิในพระพุทธศาสนา']
+      },
+      {
+        id: 'h08', name: '๘. ปกุธะ กัจจายนะ (ครูทั้ง ๖)', pali: 'Pakudha Kaccāyana',
+        kingdom: 'แคว้นมคธ / แคว้นโกศล', etadagga: 'ครูทั้ง ๖ (องค์ที่ ๔) • เจ้าลัทธิ "สัสสตทิฏฐิ / อกตวาท" (สภาวธรรม ๗ อย่างเที่ยงแท้ไม่แปรผัน)',
+        icon: '🌀', prop: 'staff', posture: 'standing', robe: 0x475569, aura: 0x94a3b8, hair: 'ascetic',
+        bio: 'เจ้าลัทธิผู้สอนว่าสภาวธรรม ๗ ประการ (ดิน น้ำ ไฟ ลม สุข ทุกข์ และชีวะ/วิญญาณ) เป็นของเที่ยงแท้ตั้งมั่นดุจยอดเขา ไม่มีใครสร้างและไม่มีใครทำลายได้ แม้เอาดาบฟันศีรษะกันก็เป็นเพียงดาบแทรกผ่านช่องว่างระหว่างธาตุ ๗ เท่านั้น ไม่มีผู้ฆ่าและผู้ถูกฆ่า',
+        highlights: ['ลัทธิสัสสตทิฏฐิ (ความเห็นว่าเที่ยง) ที่ปฏิเสธความรับผิดชอบทางศีลธรรม']
+      },
+      {
+        id: 'h09', name: '๙. สัญชัย เวลัฏฐบุตร (ครูทั้ง ๖)', pali: 'Sañjaya Belaṭṭhaputta',
+        kingdom: 'แคว้นมคธ (กรุงราชคฤห์)', etadagga: 'ครูทั้ง ๖ (องค์ที่ ๕) • เจ้าลัทธิ "อมราวิกเขปิกทิฏฐิ" (ลัทธิซัดส่ายดุจปลาไหล • อาจารย์เดิมของพระสารีบุตร)',
+        icon: '🌀', prop: 'staff', posture: 'standing', robe: 0x475569, aura: 0x94a3b8, hair: 'ascetic',
+        bio: 'เจ้าลัทธิปริพาชกใหญ่ในเมืองราชคฤห์ อาจารย์เดิมของอุปติสสะ (พระสารีบุตร) และโกลิตะ (พระโมคคัลลานะ) สอนลัทธิไม่ยืนยันคำตอบตายตัว (อมราวิกเขปิกะ) เมื่อถูกถามว่าโลกหน้ามีหรือไม่ ก็จะตอบหลบเลี่ยงว่า "เราก็ไม่เห็นว่าอย่างนั้น ไม่เห็นว่าอย่างอื่น ไม่เห็นว่าไม่ใช่..."',
+        highlights: ['เมื่ออุปติสสะและโกลิตะชวนไปเฝ้าพระพุทธองค์ ท่านไม่ยอมไปและกล่าวว่าในโลกมีคนโง่มากกว่าคนฉลาด คนฉลาดไปหาพระสมณโคดม ส่วนคนโง่ให้มาหาเรา']
+      },
+      {
+        id: 'h10', name: '๑๐. นิครนถ์ นาฏบุตร (ครูทั้ง ๖ / มหาวีระ)', pali: 'Nigaṇṭha Nātaputta (Mahāvīra)',
+        kingdom: 'แคว้นวัชชี (เมืองเวสาลี) / แคว้นมคธ', etadagga: 'ครูทั้ง ๖ (องค์ที่ ๖) • ศาสดาแห่งศาสนาเชน ผู้สอนสังวร ๔ และการบำเพ็ญตบะเผากิเลส',
+        icon: '🖐️', prop: 'staff', posture: 'standing', robe: 0xe2e8f0, aura: 0xfbbf24, hair: 'ascetic',
+        bio: 'ศาสดาสำคัญแห่งสำนักนิครนถ์ (ศาสนาเชน) สอนเรื่องการระวังด้วยสังวร ๔ (จาตุยามสังวร) เน้นการไม่เบียดเบียนสิ่งมีชีวิตอย่างสุดโต่งและการทรมานกายเพื่อเผาผลาญกรรมเก่า โดยถือว่า "ทัณฑะ (กรรมทางกาย)" สำคัญกว่า "มโนกรรม (เจตนาทางใจ)" ต่างจากพระพุทธศาสนาที่ถือเจตนาเป็นตัวกรรม',
+        highlights: ['ปรากฏการอภิปรายเปรียบเทียบเรื่องกายทัณฑะกับมโนกรรมใน "อุบาลีสูตร" มัชฌิมนิกาย']
+      },
+      {
+        id: 'h11', name: '๑๑. สัจจกนิครนถ์', pali: 'Saccaka Nigaṇṭhaputta',
+        kingdom: 'แคว้นวัชชี (เมืองเวสาลี)', etadagga: 'นักโต้วาทีผู้ยิ่งใหญ่แห่งเมืองเวสาลี • ผู้พ่ายแพ้ต่อหลักอนัตตาในจูฬสัจจกสูตร',
+        icon: '🗣️', prop: 'scroll', posture: 'standing', robe: 0x64748b, aura: 0xf59e0b, hair: 'ascetic',
+        bio: 'อาจารย์ของเจ้าลิจฉวีเมืองเวสาลีผู้คุยโวว่าไม่มีใครโต้วาทีชนะตนได้ วันหนึ่งได้ถามพระอัสสชิเถระถึงคำสอนของพระพุทธเจ้าแล้วพาเจ้าลิจฉวี ๕๐๐ พระองค์ไปท้าโต้วาทีกับพระพุทธองค์ ณ ป่ามหาวัน โดยอ้างว่าขันธ์ ๕ เป็นอัตตา (ตัวตน) แต่เมื่อพระพุทธองค์ทรงซักถามว่าสั่งร่างกายไม่ให้แก่ไม่ให้ป่วยได้หรือไม่ สัจจกะก็จนมุมเหงื่อแตกท่วมตัวและยอมรับฟังธรรม',
+        highlights: ['การโต้วาทีครั้งประวัติศาสตร์เรื่อง "ขันธ์ ๕ เป็นอนัตตา" ในจูฬสัจจกสูตร']
+      }
+    ].map(item => ({
+      ...item,
+      groups: ['heretics'],
+      badge: 'เดียรถีย์ ครูทั้ง ๖ และฝ่ายปฏิปักษ์',
+      isAsiti: false
+    }));
+
+    // 9. บุคคลและอมนุษย์ที่โดดเด่นในเรื่องราว 6 ท่าน
+    const OTHERS_6 = [
+      {
+        id: 'o01', name: '๑. พราหมณ์พาวรี', pali: 'Bāvarī Brāhmaṇa',
+        kingdom: 'แคว้นโกศล / แคว้นอัสสกะ (ริมแม่น้ำโคทาวรี)', etadagga: 'มหาพราหมณ์ผู้ส่งศิษย์เอก ๑๖ ท่านไปทูลถาม "โสฬสปัญหา" (ปรายนวรรค)',
+        icon: '🏔️', prop: 'staff', posture: 'meditate', robe: 0xfef3c7, aura: 0xfde047, hair: 'ascetic',
+        bio: 'อดีตปุโรหิตเมืองสาวัตถีผู้สละสมบัติเดินทางลงใต้ไปตั้งอาศรมบำเพ็ญพรตที่ริมฝั่งแม่น้ำโคทาวรี แคว้นอัสสกะ เมื่อมีอายุ ๑๒๐ ปีได้ทราบข่าวการตรัสรู้ของพระพุทธองค์ จึงส่งศิษย์เอก ๑๖ คนเดินทางขึ้นเหนือไปทูลถามปัญหา ณ ปาสาณเจดีย์ แคว้นมคธ จนศิษย์ทั้ง ๑๖ และบริวารบรรลุอรหันต์ และตัวท่านเองได้ฟังธรรมผ่านพระปิงคิยะจนบรรลุอนาคามิผล',
+        highlights: ['ต้นกำเนิดคัมภีร์ "ปรายนวรรค" ในสุตตนิบาต และทำให้อสีติมหาสาวกมีศิษย์ของท่านถึง ๑๖ องค์']
+      },
+      {
+        id: 'o02', name: '๒. โทณพราหมณ์', pali: 'Doṇa Brāhmaṇa',
+        kingdom: 'แคว้นมัลละ (เมืองกุสินารา)', etadagga: 'มหาพราหมณ์ผู้ระงับสงครามแย่งชิงพระบรมสารีริกธาตุและแบ่งถวาย ๘ นคร',
+        icon: '⚱️', prop: 'pitcher', posture: 'standing', robe: 0xfef3c7, aura: 0xfacc15, hair: 'topknot',
+        bio: 'อาจารย์พราหมณ์ผู้เป็นที่เคารพของกษัตริย์ทั้งหลาย หลังงานถวายพระเพลิงพระพุทธสรีระ ณ เมืองกุสินารา กษัตริย์ ๘ แคว้นเกือบจะทำสงครามแย่งชิงพระบรมสารีริกธาตุ โทณพราหมณ์ได้ขึ้นยืนประกาศว่า "พระพุทธองค์ทรงเป็นขันติวาทีผู้สรรเสริญความอดทนและสามัคคี การรบราฆ่าฟันกันเพื่อแย่งพระธาตุย่อมไม่สมควร" แล้วทำหน้าที่ตวงแบ่งพระบรมสารีริกธาตุให้ทั้ง ๘ นครอย่างยุติธรรม',
+        highlights: ['ผู้ระงับศึกด้วยธรรมะและสร้าง "ตุมพสถูป" บรรจุทะนานทองคำที่ใช้ตวงพระบรมสารีริกธาตุ']
+      },
+      {
+        id: 'o03', name: '๓. พระฉันนเถระ (นายฉันนะ)', pali: 'Channa Thera',
+        kingdom: 'แคว้นสักกะ (กรุงกบิลพัสดุ์) / แคว้นวังสะ', etadagga: 'อดีตมหาดเล็กสหชาติวันออกมหาภิเนษกรมณ์ • ผู้บรรลุอรหันต์หลังรับ "พรหมทัณฑ์"',
+        icon: '🐎', prop: 'scroll', posture: 'meditate', robe: 0xd97706, aura: 0xfacc15, hair: 'monk',
+        bio: 'มหาดเล็กสหชาติผู้ตามเสด็จเจ้าชายสิทธัตถะพร้อมม้ากัณฐกะไปถึงฝั่งแม่น้ำอโนมาในคืนออกมหาภิเนษกรมณ์ เมื่อออกบวชแล้วเกิดความถือตัวว่า "พระพุทธเจ้าของเรา พระธรรมของเรา" ไม่ยอมฟังคำตักเตือนของพระสารีบุตรและพระโมคคัลลานะ ในคืนปรินิพพานพระพุทธองค์จึงตรัสสั่งให้สงฆ์ลง "พรหมทัณฑ์" (ไม่พูดคุยไม่ว่ากล่าวตักเตือน) แก่พระฉันนะ จนท่านสำนึกผิดคลายมานะและเร่งทำความเพียรจนบรรลุอรหัตผล',
+        highlights: ['พิสูจน์พระมหากรุณาธิคุณของพระพุทธองค์ที่ทรงวางอุบาย "พรหมทัณฑ์" เพื่อโปรดพระฉันนะในวาระสุดท้าย']
+      },
+      {
+        id: 'o04', name: '๔. อาฬวกยักษ์', pali: 'Āḷavaka Yakkha',
+        kingdom: 'แคว้นโกศล (เมืองอาฬวี)', etadagga: 'ยักษ์ดุร้ายแห่งเมืองอาฬวีผู้พ่ายแพ้ด้วยขันติธรรมและทูลถาม "อาฬวกสูตร" จนบรรลุโสดาบัน',
+        icon: '👹', prop: 'sword', posture: 'standing', robe: 0x065f46, aura: 0x34d399, hair: 'crown',
+        bio: 'ยักษ์ผู้มีฤทธิ์มากแห่งเมืองอาฬวี เคยบังคับให้ชาวเมืองส่งเด็กมาเป็นอาหารทุกวัน พระพุทธองค์เสด็จไปประทับบนอาสนะในวิมานของอาฬวกยักษ์ แม้จะใช้อาวุธวิเศษคือ "ผ้าทุสสาวุธ" ขว้างใส่ก็จะตกลงกลายเป็นผ้าเช็ดพระบาท อาฬวกยักษ์จึงทูลถามปัญหาธรรม ๘ ข้อ (เช่น อะไรเป็นทรัพย์ประเสริฐสุดของคนในโลก, คนข้ามโอฆะได้ด้วยอะไร) ครั้นฟังคำตอบจบจึงบรรลุโสดาปัตติผล',
+        highlights: ['ที่มาของพุทธพจน์ "สัทธา วิตตัง ปุริสัสสะ เสฏฐัง (ศรัทธาเป็นทรัพย์อันประเสริฐที่สุดของคนในโลก)" ในอาฬวกสูตร']
+      },
+      {
+        id: 'o05', name: '๕. ท้าวสักกเทวราช (พระอินทร์)', pali: 'Sakka Devānaminda (Mahānāma)',
+        kingdom: 'สวรรค์ชั้นดาวดึงส์ / แคว้นมคธ', etadagga: 'จอมเทพชั้นดาวดึงส์ • อัครอุปัฏฐากฝ่ายเทวดาผู้ทูลถาม "สักกปัญหสูตร" จนบรรลุโสดาบัน',
+        icon: '⚡', prop: 'orb', posture: 'levitate', robe: 0x047857, aura: 0x4ade80, hair: 'crown',
+        bio: 'จอมเทพผู้ปกครองสวรรค์ชั้นดาวดึงส์ (อดีตคือมฆมาณพผู้บำเพ็ญวัตตบท ๗) คอยถวายงานอุปัฏฐากพระพุทธองค์ในเหตุการณ์สำคัญเสมอ เช่น ดีดพิณ ๓ สายเตือนสติขณะบำเพ็ญทุกรกิริยา, เนรมิตบันไดแก้วทองเงินวันเทโวโรหณะ และเสด็จมาทูลถามปัญหาใน "สักกปัญหสูตร" ณ ถ้ำอินทสาลคูหา แคว้นมคธ จนบรรลุเป็นพระโสดาบัน',
+        highlights: ['บรรลุโสดาปัตติผลพร้อมเทวดา ๘๐,๐๐๐ องค์จากการฟังสักกปัญหสูตร ณ ถ้ำอินทสาลคูหา']
+      },
+      {
+        id: 'o06', name: '๖. ช้างนาฬาคิรี (ธนปาลกะ)', pali: 'Nāḷāgiri (Dhanapālaka)',
+        kingdom: 'แคว้นมคธ (กรุงราชคฤห์)', etadagga: 'พญาช้างศึกที่พระเทวทัตมอมสุรา ١٦ หม้อให้ไปทำร้าย แต่หมอบกราบพระยุคลบาทด้วยพุทธานุภาพแห่งเมตตา',
+        icon: '🐘', prop: 'lotus', posture: 'standing', robe: 0x475569, aura: 0xfacc15, hair: 'crown',
+        bio: 'ช้างศึกประจำโรงช้างหลวงเมืองราชคฤห์ที่พระเทวทัตสั่งให้ควาญช้างมอมสุราถึง ๑๖ หม้อแล้วปล่อยออกวิ่งไปตามถนนเพื่อทำร้ายพระพุทธองค์ พระอานนท์ได้ออกยืนขวางหน้าเพื่อถวายชีวิต แต่พระพุทธองค์ทรงให้หลีกออกแล้วทรงแผ่กระแสพระเมตตาและตรัสเรียกด้วยพระสุรเสียงอันไพเราะว่า "ดูก่อนธนปาลกะ..." จนพญาช้างสร่างเมา คุกเข่าหมอบกราบแทบพระยุคลบาท',
+        highlights: ['หนึ่งในชัยมงคลคาถา (พาหุงฯ บทที่ ๓: นาฬาคิริง คชวรัง อติมัตตภูตัง...) ชัยชนะด้วยน้ำพระทัยเมตตา']
+      }
+    ].map(item => ({
+      ...item,
+      groups: ['others'],
+      badge: 'บุคคลและอมนุษย์ที่โดดเด่นในพุทธประวัติ',
+      isAsiti: false
+    }));
+
+    // รวมฐานข้อมูลทั้งหมด 156 รายการ
+    const DEFAULT_CHARACTERS = [
+      ...BHIKKHU_ETADAGGA_41,
+      ...ASITI_REMAINING_39,
+      ...BHIKKHUNI_ETADAGGA_13,
+      ...UPASAKA_ETADAGGA_10,
+      ...UPASIKA_ETADAGGA_10,
+      ...KINGS_12,
+      ...SETTHI_8,
+      ...COURTESANS_6,
+      ...HERETICS_11,
+      ...OTHERS_6
+    ];
+
+    // ตัวแปรฐานข้อมูลหลักที่อนุญาตให้แก้ไข/อัปเดตได้ตลอดเวลาผ่าน Admin.html
+    /*__BAKED_CUSTOM_DATA_START__*/
+    let ALL_CHARACTERS = JSON.parse(JSON.stringify(DEFAULT_CHARACTERS));
+    /*__BAKED_CUSTOM_DATA_END__*/
+
+    const STORAGE_KEY_WHO_V2 = 'BUDDHIST_SUITE_WHO_V2';
+    const STORAGE_KEY_LEGACY = 'buddhist_3d_characters_custom_v1';
+
+    const CATEGORY_BADGE_MAP = {
+      bhikkhu_etadagga: 'ภิกษุเอตทัคคะ (๑ ใน ๔๑)',
+      asiti_80: 'อสีติมหาสาวก (๘๐ องค์)',
+      bhikkhuni_etadagga: 'ภิกษุณีเอตทัคคะ (๑ ใน ๑๓)',
+      upasaka_etadagga: 'อุบาสกเอตทัคคะ (๑ ใน ๑๐)',
+      upasika_etadagga: 'อุบาสิกาเอตทัคคะ (๑ ใน ๑๐)',
+      kings: 'พระมหากษัตริย์และเชื้อพระวงศ์',
+      setthi: 'มหาเศรษฐีและคหบดีสำคัญ',
+      courtesans: 'นางคณิกาและสตรีสำคัญในพุทธประวัติ',
+      heretics: 'เดียรถีย์ ครูทั้ง ๖ และฝ่ายปฏิปักษ์',
+      others: 'บุคคลและอมนุษย์ที่โดดเด่นในพุทธประวัติ'
+    };
+
+    const PROP_DESCRIPTIONS = {
+      wheel: 'ธรรมจักรทองคำเปล่งรัศมี ๘ ซี่ (การหมุนกงล้อแห่งพระธรรม)',
+      scroll: 'คัมภีร์ใบลานทองคำจารึกพระธรรมวินัยและปฏิสัมภิทาญาณ',
+      orb: 'ดวงแก้วมณีโชติและวงแหวนรัศมีอภิญญาฤทธิ์ / ฌานสมาบัติ',
+      staff: 'ไม้เท้าขักขระธุดงค์และบริขารผู้แสวงหาความวิเวก',
+      bowl: 'บาตรและภาชนะทองคำแห่งการบำเพ็ญทานบารมีและสัมมาอาชีวะ',
+      pitcher: 'คนโทน้ำพุทธอุปัฏฐาก / พระสุวรรณภิงคารหลั่งน้ำทักษิโณทก',
+      umbrella: 'กลดธุดงค์และฉัตรทองคำแห่งความอุดมสมบูรณ์ด้วยลาภสักการะ',
+      lotus: 'ดอกบัวสัตตบงกชทองคำบานสะพรั่ง (ความบริสุทธิ์หลุดพ้น)',
+      coins: 'เหรียญทองคำกหาปณะปูลาดสร้างมหาวิหารในพระพุทธศาสนา',
+      lute: 'พิณสามสาย / พิณทิพย์แห่งมัชฌิมาปฏิปทา',
+      fire: 'เปลวเพลิงแห่งวิบากกรรมและการเผาผลาญกิเลส',
+      sword: 'ศัสตราวุธที่กลับกลายเป็นดอกไม้บูชาธรรมด้วยอำนาจขันติเมตตา'
+    };
+
+    /***************************************************************************
+     * 2. APPLICATION STATE & FILTERING
+     ***************************************************************************/
+    let activeCategory = 'all';
+    let searchQuery = '';
+    let filteredList = [...ALL_CHARACTERS];
+    let selectedChar = ALL_CHARACTERS[1]; // Default: พระสารีบุตรเถระ
+    let viewMode = 'single'; // 'single' | 'assembly'
+    let autoRotate = true;
+
+    /***************************************************************************
+     * 3. THREE.JS 3D SCENE: SINGLE PEDESTAL & GRAND ASSEMBLY
+     ***************************************************************************/
+    let scene, camera, renderer, controls, raycaster, mouse;
+    let clock = new THREE.Clock();
+
+    let singleStageGroup, singleFigureGroup, singleHaloGroup, singlePropGroup;
+    let assemblyStageGroup;
+    let assemblyPickables = [];
+    let assemblyLabels = [];
+    let ambientParticles;
+
+    const SINGLE_CAM_POS = new THREE.Vector3(0, 2.35, 6.2);
+    const SINGLE_CAM_TARGET = new THREE.Vector3(0, 1.45, 0);
+    const ASSEMBLY_CAM_POS = new THREE.Vector3(0, 14.5, 22.0);
+    const ASSEMBLY_CAM_TARGET = new THREE.Vector3(0, 0.5, 0);
+
+    let desiredCamPos = SINGLE_CAM_POS.clone();
+    let desiredCamTarget = SINGLE_CAM_TARGET.clone();
+    let isCameraTransitioning = false;
+
+    function initThree() {
+      const container = document.getElementById('canvas-container');
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || window.innerHeight;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x050b14);
+      scene.fog = new THREE.FogExp2(0x050b14, 0.025);
+
+      camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 150);
+      camera.position.copy(SINGLE_CAM_POS);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.target.copy(SINGLE_CAM_TARGET);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.maxPolarAngle = Math.PI / 2 + 0.04;
+      controls.minDistance = 2.2;
+      controls.maxDistance = 42;
+
+      // Stop smooth camera override if user manually drags/zooms
+      controls.addEventListener('start', () => {
+        isCameraTransitioning = false;
+      });
+
+      // Lighting
+      const ambient = new THREE.AmbientLight(0xfff1d6, 0.62);
+      scene.add(ambient);
+
+      const dirLight = new THREE.DirectionalLight(0xfff3d1, 1.35);
+      dirLight.position.set(6, 12, 8);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 1024;
+      dirLight.shadow.mapSize.height = 1024;
+      scene.add(dirLight);
+
+      const rimLight = new THREE.PointLight(0x38bdf8, 0.85, 28);
+      rimLight.position.set(-7, 6, -6);
+      scene.add(rimLight);
+
+      const warmPoint = new THREE.PointLight(0xf59e0b, 1.1, 18);
+      warmPoint.position.set(0, 1.5, 3);
+      scene.add(warmPoint);
+
+      // Build Single Pedestal Stage
+      singleStageGroup = new THREE.Group();
+      scene.add(singleStageGroup);
+      buildSingleLotusPedestal();
+
+      singleFigureGroup = new THREE.Group();
+      singleStageGroup.add(singleFigureGroup);
+
+      singleHaloGroup = new THREE.Group();
+      singleStageGroup.add(singleHaloGroup);
+
+      singlePropGroup = new THREE.Group();
+      singleStageGroup.add(singlePropGroup);
+
+      // Build Grand Assembly Stage Group (hidden initially)
+      assemblyStageGroup = new THREE.Group();
+      assemblyStageGroup.visible = false;
+      scene.add(assemblyStageGroup);
+
+      // Floating Golden Dust Particles
+      buildParticles();
+
+      raycaster = new THREE.Raycaster();
+      mouse = new THREE.Vector2();
+      setupCanvasPickEvents(renderer.domElement);
+      window.addEventListener('resize', onResize);
+    }
+
+    function buildSingleLotusPedestal() {
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.35 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.25, metalness: 0.85 });
+      const lotusMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.32, metalness: 0.65 });
+
+      const step1 = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.55, 0.22, 36), stoneMat);
+      step1.position.y = -0.35;
+      step1.receiveShadow = true;
+      singleStageGroup.add(step1);
+
+      const ring1 = new THREE.Mesh(new THREE.TorusGeometry(2.36, 0.035, 16, 64), goldMat);
+      ring1.rotation.x = Math.PI / 2;
+      ring1.position.y = -0.24;
+      singleStageGroup.add(ring1);
+
+      const step2 = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.95, 0.26, 36), stoneMat);
+      step2.position.y = -0.11;
+      step2.receiveShadow = true;
+      singleStageGroup.add(step2);
+
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(1.32, 1.15, 0.34, 28), goldMat);
+      core.position.y = 0.18;
+      core.receiveShadow = true;
+      singleStageGroup.add(core);
+
+      // 16 Ornate Lotus Petals
+      const petalGeo = new THREE.ConeGeometry(0.26, 0.5, 5);
+      for (let i = 0; i < 16; i++) {
+        const angle = (i / 16) * Math.PI * 2;
+        const petal = new THREE.Mesh(petalGeo, lotusMat);
+        petal.position.set(Math.cos(angle) * 1.28, 0.22, Math.sin(angle) * 1.28);
+        petal.rotation.y = -angle;
+        petal.rotation.z = -0.35;
+        singleStageGroup.add(petal);
+      }
+
+      // Outer Dharma Floor Ring
+      const floorRing = new THREE.Mesh(
+        new THREE.RingGeometry(2.7, 2.82, 64),
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
+      );
+      floorRing.rotation.x = -Math.PI / 2;
+      floorRing.position.y = -0.45;
+      singleStageGroup.add(floorRing);
+    }
+
+    function createStylizedFigureMesh(char, isMini = false) {
+      const group = new THREE.Group();
+      const robeColor = char.robe || 0xd97706;
+      const auraColor = char.aura || 0xfacc15;
+      const posture = char.posture || 'meditate';
+      const hair = char.hair || 'monk';
+
+      const robeMat = new THREE.MeshStandardMaterial({ color: robeColor, roughness: 0.5, metalness: 0.18 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf4c8a3, roughness: 0.45, metalness: 0.08 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.22, metalness: 0.85 });
+      const darkHairMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+
+      const isStanding = posture === 'standing';
+      const isLevitate = posture === 'levitate';
+      const baseY = isLevitate ? 0.78 : 0.35;
+
+      const segs = isMini ? 12 : 22;
+
+      if (isStanding) {
+        const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.44, 1.15, segs), robeMat);
+        lower.position.y = baseY + 0.57;
+        group.add(lower);
+
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.3, 0.75, segs), robeMat);
+        torso.position.y = baseY + 1.42;
+        group.add(torso);
+
+        const sash = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.07, 10, segs), goldMat);
+        sash.position.set(0, baseY + 1.45, 0.02);
+        sash.rotation.set(0.3, 0, 0.65);
+        group.add(sash);
+
+        const hands = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), skinMat);
+        hands.scale.set(0.8, 1.3, 1.1);
+        hands.position.set(0, baseY + 1.38, 0.36);
+        group.add(hands);
+
+        addHeadToFigure(group, baseY + 2.04, skinMat, darkHairMat, goldMat, hair, segs);
+      } else {
+        const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.68, 0.32, segs), robeMat);
+        legs.position.y = baseY + 0.16;
+        group.add(legs);
+
+        const hands = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), skinMat);
+        hands.scale.set(1.3, 0.6, 1.0);
+        hands.position.set(0, baseY + 0.35, 0.34);
+        group.add(hands);
+
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.45, 0.78, segs), robeMat);
+        torso.position.y = baseY + 0.68;
+        group.add(torso);
+
+        const sash = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.068, 10, segs), goldMat);
+        sash.position.set(0, baseY + 0.72, 0.02);
+        sash.rotation.set(0.3, 0, 0.6);
+        group.add(sash);
+
+        addHeadToFigure(group, baseY + 1.32, skinMat, darkHairMat, goldMat, hair, segs);
+      }
+
+      // Add Halo Ring if Mini Assembly mode
+      if (isMini) {
+        const haloY = isStanding ? baseY + 2.0 : baseY + 1.3;
+        const halo = new THREE.Mesh(
+          new THREE.RingGeometry(0.38, 0.5, 24),
+          new THREE.MeshBasicMaterial({ color: auraColor, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+        );
+        halo.position.set(0, haloY, -0.22);
+        group.add(halo);
+      }
+
+      return { group, baseY, isStanding, auraColor };
+    }
+
+    function addHeadToFigure(parent, headY, skinMat, hairMat, goldMat, hairStyle, segs) {
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, segs, segs), skinMat);
+      head.scale.set(0.92, 1.06, 0.95);
+      head.position.y = headY;
+      parent.add(head);
+
+      if (hairStyle === 'crown') {
+        const crown = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.38, 12), goldMat);
+        crown.position.y = headY + 0.33;
+        parent.add(crown);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.03, 10, 20), goldMat);
+        rim.rotation.x = Math.PI / 2;
+        rim.position.y = headY + 0.15;
+        parent.add(rim);
+      } else if (hairStyle === 'topknot' || hairStyle === 'bun' || hairStyle === 'ascetic') {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.235, 14, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
+        cap.position.y = headY + 0.02;
+        parent.add(cap);
+        const bun = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), hairMat);
+        bun.position.set(0, headY + 0.26, -0.02);
+        parent.add(bun);
+      }
+    }
+
+    function renderSingleCharacter3D(char) {
+      while (singleFigureGroup.children.length) singleFigureGroup.remove(singleFigureGroup.children[0]);
+      while (singleHaloGroup.children.length) singleHaloGroup.remove(singleHaloGroup.children[0]);
+      while (singlePropGroup.children.length) singlePropGroup.remove(singlePropGroup.children[0]);
+
+      const { group, baseY, isStanding, auraColor } = createStylizedFigureMesh(char, false);
+      singleFigureGroup.add(group);
+
+      // Radiant Halo behind Head
+      const haloY = isStanding ? baseY + 2.02 : baseY + 1.32;
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.2, metalness: 0.85 });
+
+      const innerHalo = new THREE.Mesh(
+        new THREE.RingGeometry(0.46, 0.64, 48),
+        new THREE.MeshBasicMaterial({ color: auraColor, side: THREE.DoubleSide, transparent: true, opacity: 0.68 })
+      );
+      innerHalo.position.set(0, haloY, -0.26);
+      singleHaloGroup.add(innerHalo);
+
+      const outerHalo = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.02, 12, 48), goldMat);
+      outerHalo.position.set(0, haloY, -0.26);
+      singleHaloGroup.add(outerHalo);
+
+      // Symbolic Prop on Pedestal
+      const propHolder = new THREE.Group();
+      propHolder.position.set(0.84, baseY + 0.48, 0.45);
+
+      const glowMat = new THREE.MeshStandardMaterial({
+        color: auraColor,
+        emissive: auraColor,
+        emissiveIntensity: 0.5,
+        roughness: 0.2,
+        metalness: 0.75
+      });
+
+      const p = char.prop || 'lotus';
+      if (p === 'wheel') {
+        const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.035, 14, 32), goldMat);
+        propHolder.add(wheel);
+        for (let i = 0; i < 8; i++) {
+          const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.5, 8), goldMat);
+          spoke.rotation.z = (i / 8) * Math.PI;
+          propHolder.add(spoke);
+        }
+      } else if (p === 'scroll') {
+        const scroll = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.08, 0.2), goldMat);
+        scroll.rotation.set(0.3, 0.4, 0.1);
+        propHolder.add(scroll);
+      } else if (p === 'staff' || p === 'umbrella') {
+        const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.65, 10), goldMat);
+        staff.position.y = 0.35;
+        propHolder.add(staff);
+        if (p === 'umbrella') {
+          const umb = new THREE.Mesh(new THREE.ConeGeometry(0.44, 0.24, 16), glowMat);
+          umb.position.y = 1.15;
+          propHolder.add(umb);
+        }
+      } else if (p === 'bowl' || p === 'pitcher') {
+        const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.21, 20, 20), goldMat);
+        bowl.scale.set(1, 0.85, 1);
+        propHolder.add(bowl);
+        if (p === 'pitcher') {
+          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.16, 14), glowMat);
+          neck.position.y = 0.19;
+          propHolder.add(neck);
+        }
+      } else {
+        const jewel = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 1), glowMat);
+        propHolder.add(jewel);
+      }
+
+      singlePropGroup.add(propHolder);
+    }
+
+    // Build Grand Assembly 3D Amphitheater for all filtered characters
+    function buildAssemblyScene() {
+      while (assemblyStageGroup.children.length) assemblyStageGroup.remove(assemblyStageGroup.children[0]);
+      assemblyPickables = [];
+      const labelsContainer = document.getElementById('labels-3d-container');
+      labelsContainer.innerHTML = '';
+      assemblyLabels = [];
+
+      // Central Floor Mandala
+      const floorGeo = new THREE.CylinderGeometry(24, 25, 0.3, 64);
+      const floorMat = new THREE.MeshStandardMaterial({ color: 0x091322, roughness: 0.6, metalness: 0.3 });
+      const floor = new THREE.Mesh(floorGeo, floorMat);
+      floor.position.y = -0.25;
+      assemblyStageGroup.add(floor);
+
+      const list = filteredList;
+      const total = list.length;
+
+      list.forEach((char, idx) => {
+        // Arrange in concentric rings around center
+        let ringIdx = 0;
+        let posInRing = idx;
+        let ringCap = 14;
+        let radius = 4.2;
+
+        while (posInRing >= ringCap) {
+          posInRing -= ringCap;
+          ringIdx++;
+          ringCap += 10;
+          radius += 2.7;
+        }
+
+        const countInThisRing = Math.min(ringCap, total - (idx - posInRing));
+        const angle = (posInRing / Math.max(1, countInThisRing)) * Math.PI * 2;
+        const x = Math.cos(angle) * radius;
+        const z = Math.sin(angle) * radius;
+        const y = ringIdx * 0.28;
+
+        const charHolder = new THREE.Group();
+        charHolder.position.set(x, y, z);
+        charHolder.lookAt(0, y, 0);
+
+        const miniPedestal = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.55, 0.65, 0.2, 16),
+          new THREE.MeshStandardMaterial({
+            color: char.id === selectedChar.id ? 0xfacc15 : 0x1e293b,
+            roughness: 0.4,
+            metalness: 0.6
+          })
+        );
+        miniPedestal.position.y = 0.1;
+        charHolder.add(miniPedestal);
+
+        const { group } = createStylizedFigureMesh(char, true);
+        group.scale.setScalar(0.58);
+        charHolder.add(group);
+
+        // Invisible hit cylinder for clicking
+        const hitMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.65, 0.65, 1.8, 8),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        hitMesh.position.y = 0.9;
+        hitMesh.userData = { charId: char.id };
+        charHolder.add(hitMesh);
+        assemblyPickables.push(hitMesh);
+
+        assemblyStageGroup.add(charHolder);
+
+        // Create floating label for first 45 items or selected item so screen stays clean
+        if (total <= 45 || idx < 30 || char.id === selectedChar.id) {
+          const lbl = document.createElement('div');
+          lbl.className = `assembly-label ${char.id === selectedChar.id ? 'active-label' : ''}`;
+          lbl.textContent = char.name.replace(/^[๐-๙]+\.\s*/, '');
+          lbl.onclick = () => selectCharacterById(char.id);
+          labelsContainer.appendChild(lbl);
+          assemblyLabels.push({ el: lbl, pos: new THREE.Vector3(x, y + 1.65, z), id: char.id });
+        }
+      });
+    }
+
+    function buildParticles() {
+      const count = 160;
+      const geo = new THREE.BufferGeometry();
+      const pos = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        pos[i * 3] = (Math.random() - 0.5) * 26;
+        pos[i * 3 + 1] = Math.random() * 10;
+        pos[i * 3 + 2] = (Math.random() - 0.5) * 26;
+      }
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const mat = new THREE.PointsMaterial({ color: 0xfde047, size: 0.08, transparent: true, opacity: 0.55 });
+      ambientParticles = new THREE.Points(geo, mat);
+      scene.add(ambientParticles);
+    }
+
+    function setupCanvasPickEvents(domElement) {
+      let downPos = { x: 0, y: 0 };
+      domElement.addEventListener('pointerdown', (e) => {
+        downPos.x = e.clientX;
+        downPos.y = e.clientY;
+      });
+      domElement.addEventListener('pointerup', (e) => {
+        if (viewMode !== 'assembly') return;
+        if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+
+        const rect = domElement.getBoundingClientRect();
+        mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+        raycaster.setFromCamera(mouse, camera);
+        const hits = raycaster.intersectObjects(assemblyPickables, false);
+        if (hits.length > 0 && hits[0].object.userData.charId) {
+          selectCharacterById(hits[0].object.userData.charId);
+        }
+      });
+    }
+
+    function updateAssemblyLabels() {
+      if (viewMode !== 'assembly') return;
+      const halfW = window.innerWidth / 2;
+      const halfH = window.innerHeight / 2;
+      const v = new THREE.Vector3();
+
+      assemblyLabels.forEach(item => {
+        v.copy(item.pos);
+        v.applyMatrix4(assemblyStageGroup.matrixWorld);
+        v.project(camera);
+        if (v.z > 1) {
+          item.el.style.display = 'none';
+          return;
+        }
+        item.el.style.display = 'block';
+        item.el.style.left = `${v.x * halfW + halfW}px`;
+        item.el.style.top = `${-v.y * halfH + halfH}px`;
+        item.el.classList.toggle('active-label', item.id === selectedChar.id);
+      });
+    }
+
+    function onResize() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsed = clock.getElapsedTime();
+
+      if (autoRotate) {
+        if (viewMode === 'single' && singleStageGroup) {
+          singleStageGroup.rotation.y += 0.0045;
+        } else if (viewMode === 'assembly' && assemblyStageGroup) {
+          assemblyStageGroup.rotation.y += 0.0018;
+        }
+      }
+
+      if (singlePropGroup && singlePropGroup.children[0]) {
+        singlePropGroup.children[0].position.y = 0.82 + Math.sin(elapsed * 2.2) * 0.07;
+        singlePropGroup.children[0].rotation.y += 0.015;
+      }
+
+      if (ambientParticles) {
+        ambientParticles.rotation.y = elapsed * 0.02;
+      }
+
+      if (isCameraTransitioning) {
+        camera.position.lerp(desiredCamPos, 0.07);
+        controls.target.lerp(desiredCamTarget, 0.08);
+        if (camera.position.distanceTo(desiredCamPos) < 0.05) {
+          isCameraTransitioning = false;
+        }
+      }
+
+      controls.update();
+      updateAssemblyLabels();
+      renderer.render(scene, camera);
+    }
+
+    /***************************************************************************
+     * 4. UI RENDERING, CATEGORY COUNTS & INTERACTION
+     ***************************************************************************/
+    function updateCategoryBadgeCounts() {
+      const categories = [
+        'all', 'asiti_80', 'bhikkhu_etadagga', 'bhikkhuni_etadagga',
+        'upasaka_etadagga', 'upasika_etadagga', 'kings', 'setthi',
+        'courtesans', 'heretics', 'others'
+      ];
+      categories.forEach(cat => {
+        const el = document.getElementById(`cnt-${cat}`);
+        if (!el) return;
+        if (cat === 'all') {
+          el.textContent = ALL_CHARACTERS.length;
+        } else {
+          el.textContent = ALL_CHARACTERS.filter(c => c.groups.includes(cat)).length;
+        }
+      });
+    }
+
+    function applyFilterAndRenderList() {
+      const q = searchQuery.trim().toLowerCase();
+      filteredList = ALL_CHARACTERS.filter(c => {
+        const matchCat = activeCategory === 'all' || c.groups.includes(activeCategory);
+        if (!matchCat) return false;
+        if (!q) return true;
+        return (
+          c.name.toLowerCase().includes(q) ||
+          c.pali.toLowerCase().includes(q) ||
+          c.kingdom.toLowerCase().includes(q) ||
+          c.etadagga.toLowerCase().includes(q) ||
+          c.bio.toLowerCase().includes(q)
+        );
+      });
+
+      document.getElementById('roster-count-badge').textContent = `แสดง ${filteredList.length} ท่าน`;
+      const rosterEl = document.getElementById('roster-list');
+
+      if (filteredList.length === 0) {
+        rosterEl.innerHTML = `
+          <div class="p-6 text-center text-xs text-amber-200/60">
+            ไม่พบบุคคลที่ตรงกับคำค้นหา "${searchQuery}"
+          </div>
+        `;
+        return;
+      }
+
+      if (!filteredList.some(c => c.id === selectedChar.id)) {
+        selectedChar = filteredList[0];
+        updateSelectedCharacterView();
+      }
+
+      rosterEl.innerHTML = filteredList.map(c => {
+        const isSelected = c.id === selectedChar.id;
+        return `
+          <div
+            data-char-id="${c.id}"
+            class="char-card cursor-pointer p-2.5 rounded-xl border border-amber-500/20 bg-navy-900/65 hover:bg-navy-800/80 transition-all flex items-center gap-2.5 ${
+              isSelected ? 'active' : ''
+            }"
+          >
+            <div class="w-9 h-9 rounded-lg bg-navy-950/90 border border-amber-400/35 flex items-center justify-center text-base shrink-0">
+              ${c.icon || '🪷'}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-1">
+                <div class="font-display font-semibold text-xs sm:text-sm text-amber-50 truncate">${c.name}</div>
+                ${c.isAsiti ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-display bg-yellow-500/20 text-yellow-200 border border-yellow-400/30 shrink-0">อสีติฯ</span>` : ''}
+              </div>
+              <div class="text-[11px] text-amber-300/85 truncate">${c.etadagga}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      rosterEl.querySelectorAll('.char-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const id = card.getAttribute('data-char-id');
+          selectCharacterById(id);
+        });
+      });
+
+      if (viewMode === 'assembly') {
+        buildAssemblyScene();
+      }
+    }
+
+    function selectCharacterById(id) {
+      const found = ALL_CHARACTERS.find(c => c.id === id);
+      if (!found) return;
+      selectedChar = found;
+      updateSelectedCharacterView();
+
+      document.querySelectorAll('.char-card').forEach(card => {
+        card.classList.toggle('active', card.getAttribute('data-char-id') === id);
+      });
+
+      if (viewMode === 'assembly') {
+        buildAssemblyScene();
+      }
+
+      if (window.innerWidth < 768) {
+        document.getElementById('right-panel').classList.remove('translate-x-[115%]');
+      }
+    }
+
+    function updateSelectedCharacterView() {
+      const c = selectedChar;
+      renderSingleCharacter3D(c);
+
+      document.getElementById('detail-badge').textContent = c.badge;
+      const asitiTag = document.getElementById('detail-asiti-tag');
+      asitiTag.classList.toggle('hidden', !c.isAsiti);
+      document.getElementById('detail-kingdom').textContent = `📍 ${c.kingdom}`;
+      document.getElementById('detail-name').textContent = c.name;
+      document.getElementById('detail-pali').textContent = c.pali;
+      document.getElementById('detail-etadagga').textContent = c.etadagga;
+      document.getElementById('detail-icon').textContent = c.icon || '🪷';
+      document.getElementById('detail-prop-desc').textContent = PROP_DESCRIPTIONS[c.prop] || PROP_DESCRIPTIONS.lotus;
+      document.getElementById('detail-bio').textContent = c.bio;
+
+      const highlights = c.highlights && c.highlights.length ? c.highlights : [c.etadagga];
+      document.getElementById('detail-highlights').innerHTML = highlights.map(h => `
+        <li class="flex items-start gap-2 p-2 rounded-lg bg-navy-950/60 border border-amber-500/15">
+          <span class="text-amber-400 mt-0.5">✦</span>
+          <span>${h}</span>
+        </li>
+      `).join('');
+
+      // Deep-link buttons to Admin.html, Map.html, and Timeline.html
+      const cleanName = (c.name || '').replace(/^[๐-๙0-9]+\.\s*/, '').split(' ')[0];
+      const editBtn = document.getElementById('btn-quick-edit-char');
+      if (editBtn) editBtn.href = `Admin.html?tab=who&search=${encodeURIComponent(c.id)}`;
+
+      const mapKey = resolveKingdomIdFromText(c.kingdom || '');
+      const mapBtn = document.getElementById('btn-char-to-map');
+      if (mapBtn) mapBtn.href = `Map.html?kingdom=${encodeURIComponent(mapKey)}`;
+
+      const timeBtn = document.getElementById('btn-char-to-timeline');
+      if (timeBtn) timeBtn.href = `Timeline.html?search=${encodeURIComponent(cleanName)}`;
+    }
+
+    function resolveKingdomIdFromText(txt) {
+      if (txt.includes('มคธ') || txt.includes('ราชคฤห์') || txt.includes('นาลันทา')) return 'magadha';
+      if (txt.includes('โกศล') || txt.includes('สาวัตถี') || txt.includes('อาฬวี')) return 'kosala';
+      if (txt.includes('สักกะ') || txt.includes('กบิลพัสดุ์') || txt.includes('โกลิยะ')) return 'sakya';
+      if (txt.includes('กาสี') || txt.includes('พาราณสี')) return 'kasi';
+      if (txt.includes('วัชชี') || txt.includes('เวสาลี')) return 'vajji';
+      if (txt.includes('มัลละ') || txt.includes('กุสินารา') || txt.includes('ปาวา')) return 'malla';
+      if (txt.includes('วังสะ') || txt.includes('โกสัมพี')) return 'vamsa';
+      if (txt.includes('อวันตี') || txt.includes('อุชเชนี')) return 'avanti';
+      if (txt.includes('อัสสกะ') || txt.includes('โคทาวรี')) return 'assaka';
+      if (txt.includes('กุรุ')) return 'kuru';
+      if (txt.includes('สุรเสนะ') || txt.includes('มถุรา')) return 'surasena';
+      if (txt.includes('คันธาระ') || txt.includes('ตักกสิลา')) return 'gandhara';
+      if (txt.includes('อังคะ') || txt.includes('จัมปา')) return 'anga';
+      if (txt.includes('เจตี')) return 'ceti';
+      return 'magadha';
+    }
+
+    function switch3DMode(mode) {
+      viewMode = mode;
+      const btnSingle = document.getElementById('btn-mode-single');
+      const btnAssembly = document.getElementById('btn-mode-assembly');
+      const labelsContainer = document.getElementById('labels-3d-container');
+
+      if (mode === 'single') {
+        singleStageGroup.visible = true;
+        assemblyStageGroup.visible = false;
+        labelsContainer.innerHTML = '';
+        desiredCamPos.copy(SINGLE_CAM_POS);
+        desiredCamTarget.copy(SINGLE_CAM_TARGET);
+        isCameraTransitioning = true;
+
+        btnSingle.className = 'px-2.5 py-1.5 rounded-lg text-xs font-display font-medium bg-amber-500/30 border border-amber-400 text-amber-100 transition-all';
+        btnAssembly.className = 'px-2.5 py-1.5 rounded-lg text-xs font-display font-medium text-amber-200/70 hover:text-amber-100 transition-all';
+      } else {
+        singleStageGroup.visible = false;
+        assemblyStageGroup.visible = true;
+        buildAssemblyScene();
+        desiredCamPos.copy(ASSEMBLY_CAM_POS);
+        desiredCamTarget.copy(ASSEMBLY_CAM_TARGET);
+        isCameraTransitioning = true;
+
+        btnAssembly.className = 'px-2.5 py-1.5 rounded-lg text-xs font-display font-medium bg-amber-500/30 border border-amber-400 text-amber-100 transition-all';
+        btnSingle.className = 'px-2.5 py-1.5 rounded-lg text-xs font-display font-medium text-amber-200/70 hover:text-amber-100 transition-all';
+      }
+    }
+
+    function bindEvents() {
+      // Toggle Left Sidebar
+      document.getElementById('btn-toggle-left').addEventListener('click', () => {
+        document.getElementById('left-sidebar').classList.toggle('-translate-x-[115%]');
+      });
+
+      // Close Right Panel on Mobile
+      document.getElementById('btn-close-right').addEventListener('click', () => {
+        document.getElementById('right-panel').classList.add('translate-x-[115%]');
+      });
+
+      // Category Filter Buttons
+      document.querySelectorAll('.cat-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeCategory = btn.getAttribute('data-cat');
+          document.querySelectorAll('.cat-pill').forEach(b => {
+            b.classList.toggle('active', b.getAttribute('data-cat') === activeCategory);
+          });
+          applyFilterAndRenderList();
+        });
+      });
+
+      // Search Input
+      const searchInput = document.getElementById('search-input');
+      const btnClear = document.getElementById('btn-clear-search');
+      searchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        btnClear.classList.toggle('hidden', !searchQuery);
+        applyFilterAndRenderList();
+      });
+      btnClear.addEventListener('click', () => {
+        searchQuery = '';
+        searchInput.value = '';
+        btnClear.classList.add('hidden');
+        applyFilterAndRenderList();
+      });
+
+      // Prev / Next Character
+      document.getElementById('btn-prev-char').addEventListener('click', () => {
+        if (!filteredList.length) return;
+        const idx = filteredList.findIndex(c => c.id === selectedChar.id);
+        const prevIdx = (idx - 1 + filteredList.length) % filteredList.length;
+        selectCharacterById(filteredList[prevIdx].id);
+      });
+      document.getElementById('btn-next-char').addEventListener('click', () => {
+        if (!filteredList.length) return;
+        const idx = filteredList.findIndex(c => c.id === selectedChar.id);
+        const nextIdx = (idx + 1) % filteredList.length;
+        selectCharacterById(filteredList[nextIdx].id);
+      });
+
+      // 3D Mode Switcher
+      document.getElementById('btn-mode-single').addEventListener('click', () => switch3DMode('single'));
+      document.getElementById('btn-mode-assembly').addEventListener('click', () => switch3DMode('assembly'));
+
+      // Bottom Camera & Rotation Controls
+      document.getElementById('btn-cam-full').addEventListener('click', () => {
+        if (viewMode === 'assembly') {
+          desiredCamPos.copy(ASSEMBLY_CAM_POS);
+          desiredCamTarget.copy(ASSEMBLY_CAM_TARGET);
+        } else {
+          desiredCamPos.copy(SINGLE_CAM_POS);
+          desiredCamTarget.copy(SINGLE_CAM_TARGET);
+        }
+        isCameraTransitioning = true;
+      });
+
+      document.getElementById('btn-cam-face').addEventListener('click', () => {
+        if (viewMode !== 'single') switch3DMode('single');
+        desiredCamPos.set(0.4, 2.25, 3.1);
+        desiredCamTarget.set(0.25, 1.65, 0.1);
+        isCameraTransitioning = true;
+      });
+
+      const btnRotate = document.getElementById('btn-toggle-rotate');
+      btnRotate.addEventListener('click', () => {
+        autoRotate = !autoRotate;
+        btnRotate.classList.toggle('bg-amber-500/25', autoRotate);
+        btnRotate.classList.toggle('opacity-50', !autoRotate);
+      });
+
+      // Custom .GLB Model Upload
+      document.getElementById('glb-file-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        const loader = new THREE.GLTFLoader();
+        loader.load(url, (gltf) => {
+          if (viewMode !== 'single') switch3DMode('single');
+          while (singleFigureGroup.children.length) {
+            singleFigureGroup.remove(singleFigureGroup.children[0]);
+          }
+          const model = gltf.scene;
+          const box = new THREE.Box3().setFromObject(model);
+          const size = box.getSize(new THREE.Vector3());
+          const maxDim = Math.max(size.x, size.y, size.z) || 1;
+          model.scale.setScalar(2.1 / maxDim);
+
+          const centeredBox = new THREE.Box3().setFromObject(model);
+          const center = centeredBox.getCenter(new THREE.Vector3());
+          model.position.x -= center.x;
+          model.position.z -= center.z;
+          model.position.y -= centeredBox.min.y - 0.35;
+
+          singleFigureGroup.add(model);
+          URL.revokeObjectURL(url);
+          showCharToast('🪷', 'นำเข้าโมเดล 3D (.GLB) สำเร็จแล้ว');
+        });
+      });
+    }
+
+    /***************************************************************************
+     * 5. UNIFIED DATA SYNC WITH ADMIN.HTML
+     ***************************************************************************/
+    function showCharToast(icon, msg) {
+      const box = document.getElementById('char-toast');
+      if (!box) return;
+      document.getElementById('char-toast-icon').textContent = icon;
+      document.getElementById('char-toast-msg').textContent = msg;
+      box.classList.remove('hidden');
+      box.classList.add('flex');
+      clearTimeout(window._charToastTimer);
+      window._charToastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+        box.classList.remove('flex');
+      }, 3400);
+    }
+
+    function loadSavedCustomData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_WHO_V2) || localStorage.getItem(STORAGE_KEY_LEGACY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            ALL_CHARACTERS = parsed;
+            selectedChar = ALL_CHARACTERS[1] || ALL_CHARACTERS[0];
+          }
+        }
+      } catch (err) {
+        console.warn('LocalStorage unavailable:', err);
+      }
+    }
+
+    window.onload = function () {
+      loadSavedCustomData();
+      initThree();
+      updateCategoryBadgeCounts();
+      bindEvents();
+
+      // Support URL query parameter deep linking (?search=... or ?character=...)
+      const params = new URLSearchParams(window.location.search);
+      const qParam = params.get('search') || params.get('character');
+      if (qParam) {
+        searchQuery = qParam;
+        const searchInput = document.getElementById('search-input');
+        if (searchInput) searchInput.value = qParam;
+        document.getElementById('btn-clear-search').classList.remove('hidden');
+      }
+
+      applyFilterAndRenderList();
+      updateSelectedCharacterView();
+      animate();
+    };
+  </script>
+</body>
+</html>

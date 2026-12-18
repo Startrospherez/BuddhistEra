@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>สารบัญกลางสื่อพุทธประวัติ 3D — ศูนย์รวมความรู้ชมพูทวีป บุคคลสำคัญ และเส้นเวลา ๔๕ พรรษา</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Charm:wght@400;700&family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Sarabun', 'Prompt', 'sans-serif'],
+            display: ['Prompt', 'sans-serif'],
+            serifThai: ['Charm', 'serif'],
+          },
+          colors: {
+            navy: {
+              950: '#050b14',
+              900: '#0a1424',
+              800: '#102038',
+              700: '#182f50',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow-x: hidden;
+      background-color: #050b14;
+      color: #f5ebd6;
+      font-family: 'Sarabun', sans-serif;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(10, 20, 36, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(217, 158, 56, 0.45);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(235, 185, 92, 0.85);
+    }
+
+    .ancient-panel {
+      background: linear-gradient(160deg, rgba(12, 22, 38, 0.9) 0%, rgba(7, 13, 24, 0.95) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(228, 175, 82, 0.28);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 223, 148, 0.18);
+    }
+
+    .module-card {
+      background: linear-gradient(165deg, rgba(16, 30, 52, 0.88) 0%, rgba(8, 15, 28, 0.94) 100%);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.28s ease, box-shadow 0.28s ease;
+    }
+    .module-card:hover, .module-card.active-focus {
+      transform: translateY(-5px);
+      border-color: #fbbf24;
+      box-shadow: 0 16px 40px rgba(245, 158, 11, 0.22), 0 0 24px rgba(251, 191, 36, 0.18);
+    }
+
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #fff3d1 0%, #f3c668 48%, #d4902a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    #portal-labels-container {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    .portal-3d-badge {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      cursor: pointer;
+      white-space: nowrap;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-family: 'Prompt', sans-serif;
+      background: rgba(10, 20, 36, 0.9);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: #fef3c7;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.75);
+      transition: all 0.2s ease;
+    }
+    .portal-3d-badge:hover {
+      transform: translate(-50%, -112%) scale(1.08);
+      border-color: #fde047;
+      background: rgba(120, 53, 15, 0.95);
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.5);
+    }
+  </style>
+</head>
+<body class="relative min-h-screen select-none">
+
+  <!-- Fixed 3D WebGL Background Canvas -->
+  <div id="canvas-container" class="fixed inset-0 w-full h-full z-0"></div>
+
+  <!-- 2D Floating Labels synced to the 3D Portals -->
+  <div id="portal-labels-container" class="hidden lg:block"></div>
+
+  <!-- MAIN SCROLLABLE UI OVERLAY -->
+  <div class="relative z-20 min-h-screen flex flex-col justify-between pointer-events-none">
+
+    <!-- TOP HEADER BAR -->
+    <header class="w-full px-3 pt-3 pb-2.5 md:px-5 flex flex-wrap items-start justify-between gap-2 pointer-events-auto">
+      <div class="ancient-panel px-4 py-2 rounded-2xl flex items-center gap-3">
+        <!-- Spinning Golden Dharmachakra Emblem -->
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400/30 via-amber-600/25 to-amber-900/50 border border-amber-400/60 flex items-center justify-center shrink-0 shadow-lg">
+          <svg class="w-6 h-6 text-amber-300 animate-spin" style="animation-duration: 30s;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+            <circle cx="12" cy="12" r="9"/>
+            <circle cx="12" cy="12" r="2.5"/>
+            <line x1="12" y1="1" x2="12" y2="23"/>
+            <line x1="1" y1="12" x2="23" y2="12"/>
+            <line x1="4.2" y1="4.2" x2="19.8" y2="19.8"/>
+            <line x1="19.8" y1="4.2" x2="4.2" y2="19.8"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-display font-semibold bg-amber-500/20 border border-amber-400/40 text-amber-300">
+              MASTER HUB • สารบัญหลัก
+            </span>
+            <span class="text-[11px] text-amber-200/70 hidden sm:inline">Where → Who → When</span>
+          </div>
+          <h1 class="font-display font-bold text-sm sm:text-base md:text-lg gold-gradient-text leading-tight mt-0.5">
+            ชุดสื่อการสอนพุทธประวัติ 3 มิติ (Interactive 3D Suite)
+          </h1>
+        </div>
+      </div>
+
+      <!-- Right Action Buttons + Unified Suite Navigation -->
+      <div class="flex items-center gap-2 ml-auto">
+        <button id="btn-focus-center" class="ancient-panel px-2.5 py-2 rounded-xl text-xs font-display text-amber-200 hover:text-white hover:border-amber-400 transition-all flex items-center gap-1.5" title="มุมมองมณฑลกลาง 3D">
+          <span>☸️</span><span class="hidden 2xl:inline">มณฑลกลาง</span>
+        </button>
+        <button id="btn-open-presets" class="ancient-panel px-2.5 py-2 rounded-xl text-xs font-display bg-amber-500/20 border border-amber-400/50 text-amber-100 hover:bg-amber-500/30 transition-all flex items-center gap-1.5" title="ชุดบทเรียนสำเร็จรูป">
+          <span>🎓</span><span class="hidden xl:inline">ชุดบทเรียน</span>
+        </button>
+        <button id="btn-open-guide" class="ancient-panel px-2.5 py-2 rounded-xl text-xs font-display text-amber-300 hover:text-white hover:border-amber-400 transition-all flex items-center gap-1.5" title="คู่มือใช้งานสื่อและวิธีจัดเก็บไฟล์">
+          <span>📂</span><span class="hidden 2xl:inline">คู่มือ</span>
+        </button>
+
+        <!-- Unified Main Suite Navigation (Pixel-locked top-right across all 5 pages) -->
+        <nav id="suite-main-nav" class="ancient-panel px-1.5 py-1.5 rounded-xl flex items-center gap-1 text-xs font-display shrink-0">
+          <span title="หน้าสารบัญกลาง (Hub)" class="px-2.5 py-1.5 rounded-lg bg-amber-500/25 border border-amber-400/50 text-amber-100 font-semibold flex items-center gap-1.5 whitespace-nowrap">
+            <span>🏠</span><span class="hidden lg:inline">สารบัญ</span>
+          </span>
+          <a href="Map.html" title="Where: แผนที่ 16 แคว้น" class="px-2.5 py-1.5 rounded-lg border border-transparent text-amber-200/80 hover:text-white hover:bg-amber-500/20 transition-all flex items-center gap-1.5 whitespace-nowrap">
+            <span>🗺️</span><span class="hidden lg:inline">Where</span>
+          </a>
+          <a href="Characters.html" title="Who: บุคคลสำคัญ" class="px-2.5 py-1.5 rounded-lg border border-transparent text-amber-200/80 hover:text-white hover:bg-amber-500/20 transition-all flex items-center gap-1.5 whitespace-nowrap">
+            <span>🧘</span><span class="hidden lg:inline">Who</span>
+          </a>
+          <a href="Timeline.html" title="When: พุทธประวัติ" class="px-2.5 py-1.5 rounded-lg border border-transparent text-amber-200/80 hover:text-white hover:bg-amber-500/20 transition-all flex items-center gap-1.5 whitespace-nowrap">
+            <span>⏳</span><span class="hidden lg:inline">When</span>
+          </a>
+          <div class="w-px h-4 bg-amber-500/25 mx-0.5 shrink-0"></div>
+          <a href="Admin.html" title="ระบบจัดการข้อมูล (Admin)" class="px-2.5 py-1.5 rounded-lg border border-transparent text-emerald-200/90 hover:text-white hover:bg-emerald-500/20 transition-all flex items-center gap-1.5 whitespace-nowrap">
+            <span>🛠️</span><span class="hidden lg:inline">Admin</span>
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- CENTER HERO & GLOBAL SEARCH + 3 MODULE CARDS -->
+    <main class="w-full max-w-7xl mx-auto px-4 py-2 md:px-8 flex-1 flex flex-col justify-between gap-5">
+
+      <!-- Top Hero Banner & Global Search across Where / Who / When -->
+      <div class="max-w-2xl mx-auto w-full text-center space-y-3 pointer-events-auto mt-1 lg:mt-2">
+        <p class="font-serifThai text-lg sm:text-2xl text-amber-200/95 tracking-wide drop-shadow">
+          “เปิดโลกทัศน์ชมพูทวีป รู้จักพระอริยสาวก และตามรอยพระพุทธดำเนิน ๔๕ พรรษา”
+        </p>
+
+        <!-- Global Search Input -->
+        <div class="relative ancient-panel rounded-2xl p-1.5">
+          <div class="flex items-center">
+            <svg class="w-5 h-5 text-amber-400 ml-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+            <input
+              id="global-search-input"
+              type="text"
+              placeholder="ค้นหาข้ามทุกบทเรียน เช่น มคธ, สาวัตถี, พระสารีบุตร, นางวิสาขา, มาฆบูชา, ปฐมสังคายนา..."
+              class="w-full bg-transparent px-3 py-2 text-xs sm:text-sm text-amber-50 placeholder-amber-200/45 focus:outline-none"
+            />
+            <button id="btn-clear-global-search" class="hidden px-2.5 text-amber-300/70 hover:text-white text-sm">
+              ✕
+            </button>
+          </div>
+
+          <!-- Instant Search Results Dropdown -->
+          <div id="global-search-results" class="hidden absolute left-0 right-0 top-full mt-2 ancient-panel rounded-2xl p-3 max-h-72 overflow-y-auto z-50 text-left space-y-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Middle Spacer so the 3D Dharmachakra & 3 Portals shine clearly -->
+      <div class="h-28 sm:h-40 lg:h-52 pointer-events-none flex items-center justify-center">
+        <div class="px-4 py-1.5 rounded-full bg-navy-950/60 border border-amber-500/20 text-[11px] font-display text-amber-200/70 backdrop-blur-sm">
+          💡 ลากเมาส์บนพื้นหลังเพื่อหมุนมณฑลธรรมจักร 3 มิติ หรือคลิกเลือกบทเรียนด้านล่าง
+        </div>
+      </div>
+
+      <!-- 3 CORE MODULES GRID (WHERE • WHO • WHEN) -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-5 pointer-events-auto pb-2">
+
+        <!-- MODULE 1: WHERE (แผนที่ชมพูทวีป 16 แคว้น) -->
+        <article
+          data-portal="where"
+          class="module-card rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden group"
+        >
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full text-xs font-display font-semibold bg-amber-500/20 border border-amber-400/50 text-amber-300">
+                บทที่ ๑ • WHERE (สถานที่)
+              </span>
+              <span class="text-xs font-display text-amber-200/70">๑๖ แคว้น + กบิลพัสดุ์</span>
+            </div>
+
+            <div class="flex items-start gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500/30 to-amber-900/50 border border-amber-400/50 flex items-center justify-center text-2xl shrink-0 shadow-inner">
+                🗺️
+              </div>
+              <div>
+                <h2 class="font-display font-bold text-lg sm:text-xl gold-gradient-text leading-snug">
+                  แผนที่ชมพูทวีปสมัยพุทธกาล 3D
+                </h2>
+                <p class="text-xs text-amber-200/75 mt-0.5">
+                  ไฟล์: <code class="text-amber-300">Map.html</code>
+                </p>
+              </div>
+            </div>
+
+            <p class="text-xs sm:text-sm text-amber-50/85 leading-relaxed">
+              สำรวจภูมิประเทศอินเดียโบราณ 3 มิติ เทือกเขาหิมาลัย แม่น้ำคงคา-ยมุนา-สินธุ เส้นทางอุตตรปถะ-ทักษิณาปถะ และหมุดสถูปของมหาชนบททั้ง ๑๖ แคว้น พร้อมเมืองหลวงและบุคคลสำคัญประจำแคว้น
+            </p>
+
+            <!-- Quick Deep-Link Chips -->
+            <div class="pt-1">
+              <div class="text-[11px] font-display text-amber-300/80 mb-1.5">ทางลัดเข้าสู่แคว้นสำคัญ:</div>
+              <div class="flex flex-wrap gap-1.5">
+                <a href="Map.html?kingdom=magadha" class="px-2.5 py-1 rounded-lg bg-navy-900/90 hover:bg-amber-500/25 border border-amber-500/30 text-[11px] text-amber-200 transition">
+                  📍 แคว้นมคธ (ราชคฤห์)
+                </a>
+                <a href="Map.html?kingdom=kosala" class="px-2.5 py-1 rounded-lg bg-navy-900/90 hover:bg-amber-500/25 border border-amber-500/30 text-[11px] text-amber-200 transition">
+                  📍 แคว้นโกศล (สาวัตถี)
+                </a>
+                <a href="Map.html?kingdom=sakya" class="px-2.5 py-1 rounded-lg bg-navy-900/90 hover:bg-amber-500/25 border border-amber-500/30 text-[11px] text-amber-200 transition">
+                  ☸️ กบิลพัสดุ์ (สักกะ)
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-amber-500/20 flex items-center gap-2">
+            <button
+              type="button"
+              onclick="focusPortal3D('where')"
+              class="px-3 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 border border-amber-500/30 text-xs font-display text-amber-200 transition"
+            >
+              🔍 ซูมแท่น 3D
+            </button>
+            <a
+              href="Map.html"
+              class="flex-1 py-2 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-navy-950 font-display font-semibold text-xs sm:text-sm text-center shadow-lg transition flex items-center justify-center gap-1.5"
+            >
+              <span>เปิดแผนที่ชมพูทวีป 3D</span><span>→</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- MODULE 2: WHO (ทำเนียบบุคคลสำคัญ 156 ท่าน) -->
+        <article
+          data-portal="who"
+          class="module-card rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden group"
+        >
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full text-xs font-display font-semibold bg-amber-500/20 border border-amber-400/50 text-amber-300">
+                บทที่ ๒ • WHO (บุคคลสำคัญ)
+              </span>
+              <span class="text-xs font-display text-amber-200/70">ครบ ๑๕๖ ท่าน • ๑๐ หมวด</span>
+            </div>
+
+            <div class="flex items-start gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500/30 to-amber-900/50 border border-amber-400/50 flex items-center justify-center text-2xl shrink-0 shadow-inner">
+                🧘
+              </div>
+              <div>
+                <h2 class="font-display font-bold text-lg sm:text-xl gold-gradient-text leading-snug">
+                  ทำเนียบบุคคลสำคัญสมัยพุทธกาล 3D
+                </h2>
+                <p class="text-xs text-amber-200/75 mt-0.5">
+                  ไฟล์: <code class="text-amber-300">Characters.html</code>
+                </p>
+              </div>
+            </div>
+
+            <p class="text-xs sm:text-sm text-amber-50/85 leading-relaxed">
+              แท่นปัทมอาสน์ 3 มิติ และลานมหาสันนิบาต รวบรวมประวัติและตำแหน่งเอตทัคคะของอสีติมหาสาวก ๘๐ องค์, ภิกษุณี ๑๓, อุบาสก ๑๐, อุบาสิกา ๑๐, พระราชา, มหาเศรษฐี และครูทั้ง ๖
+            </p>
+
+            <!-- Quick Deep-Link Chips -->
+            <div class="pt-1">
+              <div class="text-[11px] font-display text-amber-300/80 mb-1.5">ทางลัดเข้าสู่หมวดบุคคล:</div>
+              <div class="flex flex-wrap gap-1.5">
+                <a href="Characters.html?search=พระสารีบุตร" class="px-2.5 py-1 rounded-lg bg-navy-900/90 hover:bg-amber-500/25 border border-amber-500/30 text-[11px] text-amber-200 transition">
+                  📜 พระอัครสาวก
+                </a>
+                <a href="Characters.html?search=พระมหาปชาบดี" class="px-2.5 py-1 rounded-lg bg-navy-900/90 hover:bg-amber-500/25 border border-amber-500/30 text-[11px] text-amber-200 transition">
+                  🌸 ภิกษุณีเอตทัคคะ
+                </a>
+                <a href="Characters.html?search=อนาถบิณฑิก" class="px-2.5 py-1 rounded-lg bg-navy-900/90 hover:bg-amber-500/25 border border-amber-500/30 text-[11px] text-amber-200 transition">
+                  🪙 เศรษฐี/อุบาสก
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-amber-500/20 flex items-center gap-2">
+            <button
+              type="button"
+              onclick="focusPortal3D('who')"
+              class="px-3 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 border border-amber-500/30 text-xs font-display text-amber-200 transition"
+            >
+              🔍 ซูมแท่น 3D
+            </button>
+            <a
+              href="Characters.html"
+              class="flex-1 py-2 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-navy-950 font-display font-semibold text-xs sm:text-sm text-center shadow-lg transition flex items-center justify-center gap-1.5"
+            >
+              <span>เปิดทำเนียบบุคคล 3D</span><span>→</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- MODULE 3: WHEN (ลำดับเหตุการณ์พุทธประวัติ 45 พรรษา) -->
+        <article
+          data-portal="when"
+          class="module-card rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden group"
+        >
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full text-xs font-display font-semibold bg-amber-500/20 border border-amber-400/50 text-amber-300">
+                บทที่ ๓ • WHEN (กาลเวลา)
+              </span>
+              <span class="text-xs font-display text-amber-200/70">๗ ยุค • ๓๖ เหตุการณ์</span>
+            </div>
+
+            <div class="flex items-start gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500/30 to-amber-900/50 border border-amber-400/50 flex items-center justify-center text-2xl shrink-0 shadow-inner">
+                ⏳
+              </div>
+              <div>
+                <h2 class="font-display font-bold text-lg sm:text-xl gold-gradient-text leading-snug">
+                  ลำดับเหตุการณ์พุทธประวัติ 3D
+                </h2>
+                <p class="text-xs text-amber-200/75 mt-0.5">
+                  ไฟล์: <code class="text-amber-300">Timeline.html</code>
+                </p>
+              </div>
+            </div>
+
+            <p class="text-xs sm:text-sm text-amber-50/85 leading-relaxed">
+              เส้นเวลาพุทธประวัติ 3 มิติ ตั้งแต่ตรวจปัญจมหาวิโลกนะ ประสูติ ตรัสรู้ ปฐมเทศนา พุทธกิจตลอด ๔๕ พรรษา มหาปรินิพพาน จนถึงปฐมสังคายนา พร้อมฉากจำลองสัญลักษณ์ 3D
+            </p>
+
+            <!-- Quick Deep-Link Chips -->
+            <div class="pt-1">
+              <div class="text-[11px] font-display text-amber-300/80 mb-1.5">ทางลัดเข้าสู่เหตุการณ์สำคัญ:</div>
+              <div class="flex flex-wrap gap-1.5">
+                <a href="Timeline.html?event=ev02" class="px-2.5 py-1 rounded-lg bg-navy-900/90 hover:bg-amber-500/25 border border-amber-500/30 text-[11px] text-amber-200 transition">
+                  🪷 ประสูติ (ลุมพินี)
+                </a>
+                <a href="Timeline.html?event=ev13" class="px-2.5 py-1 rounded-lg bg-navy-900/90 hover:bg-amber-500/25 border border-amber-500/30 text-[11px] text-amber-200 transition">
+                  ☸️ ตรัสรู้ (พุทธคยา)
+                </a>
+                <a href="Timeline.html?event=ev16" class="px-2.5 py-1 rounded-lg bg-navy-900/90 hover:bg-amber-500/25 border border-amber-500/30 text-[11px] text-amber-200 transition">
+                  🦌 ปฐมเทศนา (พาราณสี)
+                </a>
+                <a href="Timeline.html?event=ev34" class="px-2.5 py-1 rounded-lg bg-navy-900/90 hover:bg-amber-500/25 border border-amber-500/30 text-[11px] text-amber-200 transition">
+                  🕯️ ปรินิพพาน (กุสินารา)
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-amber-500/20 flex items-center gap-2">
+            <button
+              type="button"
+              onclick="focusPortal3D('when')"
+              class="px-3 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 border border-amber-500/30 text-xs font-display text-amber-200 transition"
+            >
+              🔍 ซูมแท่น 3D
+            </button>
+            <a
+              href="Timeline.html"
+              class="flex-1 py-2 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-navy-950 font-display font-semibold text-xs sm:text-sm text-center shadow-lg transition flex items-center justify-center gap-1.5"
+            >
+              <span>เปิดเส้นเวลาพุทธประวัติ 3D</span><span>→</span>
+            </a>
+          </div>
+        </article>
+
+      </section>
+    </main>
+
+    <!-- FOOTER BAR -->
+    <footer class="w-full px-4 py-2.5 md:px-8 flex flex-wrap items-center justify-between gap-2 text-[11px] text-amber-200/70 pointer-events-auto border-t border-amber-500/15 bg-navy-950/75 backdrop-blur-md">
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span>ระบบสื่อพุทธประวัติ 3D แบบแยกโมดูล (Hub • Map • Characters • Timeline • Admin) พร้อมใช้งาน</span>
+      </div>
+      <div class="flex items-center gap-3 font-display">
+        <a href="Map.html" class="hover:text-amber-300 transition">๑. แผนที่ชมพูทวีป</a>
+        <span>•</span>
+        <a href="Characters.html" class="hover:text-amber-300 transition">๒. ทำเนียบบุคคล</a>
+        <span>•</span>
+        <a href="Timeline.html" class="hover:text-amber-300 transition">๓. เส้นเวลาพุทธประวัติ</a>
+        <span>•</span>
+        <a href="Admin.html" class="text-emerald-300 hover:text-emerald-200 transition">🛠️ Admin</a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- MODAL 1: ชุดบทเรียนสำเร็จรูปสำหรับใช้สอน (TEACHING PRESETS) -->
+  <div id="presets-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="ancient-panel max-w-3xl w-full rounded-2xl p-6 space-y-4 border border-amber-400/40 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-amber-500/20 pb-3">
+        <div>
+          <h3 class="font-display font-bold text-lg sm:text-xl gold-gradient-text flex items-center gap-2">
+            <span>🎓</span> ชุดเส้นทางการสอนแนะนำ (เชื่อม Where → Who → When)
+          </h3>
+          <p class="text-xs text-amber-200/75 mt-0.5">เลือกหัวข้อที่ใช้บรรยาย เพื่อเปิดดูสถานที่ บุคคล และเหตุการณ์ที่สอดคล้องกันได้ทันที</p>
+        </div>
+        <button id="btn-close-presets" class="p-1.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-300 hover:text-white">
+          ✕
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 overflow-y-auto pr-1">
+        <!-- Preset 1 -->
+        <div class="p-4 rounded-xl bg-navy-900/80 border border-amber-500/25 space-y-2.5">
+          <div class="font-display font-semibold text-sm text-amber-300">
+            ๑. หลักสูตร “สังเวชนียสถาน ๔ ตำบล”
+          </div>
+          <p class="text-xs text-amber-100/80 leading-relaxed">
+            ใช้ประกอบการบรรยายสถานที่ประสูติ ตรัสรู้ ปฐมเทศนา และปรินิพพาน พร้อมแคว้นที่ตั้งและบุคคลในเหตุการณ์
+          </p>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <a href="Map.html?kingdom=sakya" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-[11px] text-amber-200 hover:bg-amber-500/30">🗺️ แผนที่: กบิลพัสดุ์/มคธ/กาสี/มัลละ</a>
+            <a href="Timeline.html?event=ev02" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-[11px] text-amber-200 hover:bg-amber-500/30">⏳ เหตุการณ์ประสูติ-ปรินิพพาน</a>
+          </div>
+        </div>
+
+        <!-- Preset 2 -->
+        <div class="p-4 rounded-xl bg-navy-900/80 border border-amber-500/25 space-y-2.5">
+          <div class="font-display font-semibold text-sm text-amber-300">
+            ๒. หลักสูตร “วันสำคัญทางพระพุทธศาสนา”
+          </div>
+          <p class="text-xs text-amber-100/80 leading-relaxed">
+            เจาะลึกวันวิสาขบูชา (ประสูติ-ตรัสรู้-ปรินิพพาน), วันอาสาฬหบูชา (ปฐมเทศนา) และวันมาฆบูชา (โอวาทปาติโมกข์)
+          </p>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <a href="Timeline.html?event=ev16" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-[11px] text-amber-200 hover:bg-amber-500/30">⏳ วันอาสาฬหบูชา</a>
+            <a href="Timeline.html?event=ev19" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-[11px] text-amber-200 hover:bg-amber-500/30">⏳ วันมาฆบูชา</a>
+            <a href="Characters.html?search=พระอัญญาโกณฑัญญ" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-[11px] text-amber-200 hover:bg-amber-500/30">🧘 ปัญจวัคคีย์ & อัครสาวก</a>
+          </div>
+        </div>
+
+        <!-- Preset 3 -->
+        <div class="p-4 rounded-xl bg-navy-900/80 border border-amber-500/25 space-y-2.5">
+          <div class="font-display font-semibold text-sm text-amber-300">
+            ๓. หลักสูตร “พระอัครสาวก และเอตทัคคะพุทธบริษัท ๔”
+          </div>
+          <p class="text-xs text-amber-100/80 leading-relaxed">
+            ศึกษาประวัติความเป็นเลิศของพระสารีบุตร พระโมคคัลลานะ พระมหากัสสปะ พระอานนท์ อนาถบิณฑิกเศรษฐี และนางวิสาขา
+          </p>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <a href="Characters.html" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-[11px] text-amber-200 hover:bg-amber-500/30">🧘 เปิดทำเนียบ 156 ท่าน</a>
+            <a href="Map.html?kingdom=magadha" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-[11px] text-amber-200 hover:bg-amber-500/30">🗺️ แคว้นมคธ & โกศล</a>
+          </div>
+        </div>
+
+        <!-- Preset 4 -->
+        <div class="p-4 rounded-xl bg-navy-900/80 border border-amber-500/25 space-y-2.5">
+          <div class="font-display font-semibold text-sm text-amber-300">
+            ๔. หลักสูตร “ปฐมสังคายนา และการสืบทอดพระไตรปิฎก”
+          </div>
+          <p class="text-xs text-amber-100/80 leading-relaxed">
+            เหตุการณ์หลังพุทธปรินิพพาน ๓ เดือน ณ ถ้ำสัตตบรรณคูหา เมืองราชคฤห์ โดยพระมหากัสสปะ พระอุบาลี และพระอานนท์
+          </p>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <a href="Timeline.html?event=ev36" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-[11px] text-amber-200 hover:bg-amber-500/30">⏳ เหตุการณ์ปฐมสังคายนา</a>
+            <a href="Characters.html?search=พระมหากัสสป" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-[11px] text-amber-200 hover:bg-amber-500/30">🧘 พระมหากัสสปะ/อุบาลี/อานนท์</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: คู่มือการจัดเก็บไฟล์และนำไปใช้สอน (FILE SETUP GUIDE) -->
+  <div id="guide-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="ancient-panel max-w-2xl w-full rounded-2xl p-6 space-y-4 border border-amber-400/40 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-amber-500/20 pb-3">
+        <h3 class="font-display font-bold text-lg gold-gradient-text flex items-center gap-2">
+          <span>📂</span> โครงสร้างไฟล์ทั้ง ๔ และการนำไปใช้ประกอบการสอน
+        </h3>
+        <button id="btn-close-guide" class="p-1.5 rounded-xl bg-navy-900 border border-amber-500/30 text-amber-300 hover:text-white">
+          ✕
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm text-amber-100/90 leading-relaxed">
+        <p>
+          เพื่อให้ปุ่มเชื่อมโยงข้ามหน้าทำงานได้ครบสมบูรณ์เหมือนหนังสือเล่มเดียวกัน ให้บันทึกไฟล์ทั้ง ๔ ไว้ใน<strong>โฟลเดอร์เดียวกัน</strong>โดยใช้ชื่อไฟล์ดังนี้ครับ:
+        </p>
+
+        <div class="p-3.5 rounded-xl bg-navy-950/90 border border-amber-500/30 font-mono text-xs text-amber-200 space-y-1">
+          <div>📁 <strong>สื่อพุทธประวัติ_3D/</strong></div>
+          <div class="pl-4">├── 📄 <strong class="text-amber-400">Hub.html</strong> <span class="text-amber-200/60">(หน้าสารบัญกลาง — เปิดไฟล์นี้เป็นหน้าแรก)</span></div>
+          <div class="pl-4">├── 📄 <strong class="text-amber-400">Map.html</strong> <span class="text-amber-200/60">(บทที่ ๑ Where: แผนที่ชมพูทวีป ๑๖ แคว้น)</span></div>
+          <div class="pl-4">├── 📄 <strong class="text-amber-400">Characters.html</strong> <span class="text-amber-200/60">(บทที่ ๒ Who: ทำเนียบบุคคลสำคัญ ๑๕๖ ท่าน)</span></div>
+          <div class="pl-4">├── 📄 <strong class="text-amber-400">Timeline.html</strong> <span class="text-amber-200/60">(บทที่ ๓ When: เส้นเวลาพุทธประวัติ ๔๕ พรรษา)</span></div>
+          <div class="pl-4">└── 📄 <strong class="text-emerald-400">Admin.html</strong> <span class="text-amber-200/60">(ระบบตารางหลังบ้านสำหรับแก้ไขข้อมูลทั้ง ๓ บท)</span></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <div class="p-3 rounded-xl bg-navy-900/70 border border-amber-500/20">
+            <strong class="font-display text-amber-300 block mb-1">🖥️ การเปิดเต็มจอเวลาสอน</strong>
+            กดปุ่ม <kbd class="px-1.5 py-0.5 rounded bg-navy-950 border border-amber-400/40 text-amber-200">F11</kbd> บนคีย์บอร์ดเพื่อให้แสดงผลเต็มจอเหมือนสไลด์พรีเซนเทชัน
+          </div>
+          <div class="p-3 rounded-xl bg-navy-900/70 border border-amber-500/20">
+            <strong class="font-display text-amber-300 block mb-1">🎥 การใช้ใน OBS Studio</strong>
+            เพิ่ม Source แบบ <strong>Browser</strong> → ติ๊ก <em>Local file</em> → เลือกไฟล์ <code>Hub.html</code> แล้วกดปุ่ม <strong>Interact</strong> เพื่อคลิกเปลี่ยนหน้าสดๆ ได้เลย
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /***************************************************************************
+     * 1. MASTER SEARCH INDEX ACROSS ALL 3 MODULES (WHERE • WHO • WHEN)
+     ***************************************************************************/
+    const GLOBAL_SEARCH_INDEX = [
+      // WHERE: 16 Mahajanapadas + Sakya
+      { type: 'WHERE • แคว้น', icon: '🗺️', title: 'แคว้นมคธ (เมืองหลวง: ราชคฤห์)', sub: 'วัดเวฬุวัน • เขาคิชฌกูฏ • พุทธคยา • ถ้ำสัตตบรรณคูหา', url: 'Map.html?kingdom=magadha' },
+      { type: 'WHERE • แคว้น', icon: '🗺️', title: 'แคว้นโกศล (เมืองหลวง: สาวัตถี)', sub: 'วัดเชตวันมหาวิหาร • วัดบุพพาราม • ประทับจำพรรษา ๒๕ พรรษา', url: 'Map.html?kingdom=kosala' },
+      { type: 'WHERE • แคว้น', icon: '☸️', title: 'กรุงกบิลพัสดุ์ (แคว้นสักกะ)', sub: 'สวนลุมพินีวัน • วัดนิโครธาราม • ศากยวงศ์', url: 'Map.html?kingdom=sakya' },
+      { type: 'WHERE • แคว้น', icon: '🗺️', title: 'แคว้นกาสี (เมืองหลวง: พาราณสี)', sub: 'ป่าอิสิปตนมฤคทายวัน • สถานที่แสดงปฐมเทศนา', url: 'Map.html?kingdom=kasi' },
+      { type: 'WHERE • แคว้น', icon: '🗺️', title: 'แคว้นวัชชี (เมืองหลวง: เวสาลี)', sub: 'กูฏาคารศาลา ป่ามหาวัน • ปาวาลเจดีย์ • กษัตริย์ลิจฉวี', url: 'Map.html?kingdom=vajji' },
+      { type: 'WHERE • แคว้น', icon: '🗺️', title: 'แคว้นมัลละ (เมืองหลวง: กุสินารา และ ปาวา)', sub: 'สาลวโนทยาน สถานที่ปรินิพพาน • มกุฏพันธนเจดีย์', url: 'Map.html?kingdom=malla' },
+      { type: 'WHERE • แคว้น', icon: '🗺️', title: 'แคว้นวังสะ (เมืองหลวง: โกสัมพี)', sub: 'วัดโฆสิตาราม • ป่าปาลิไลยกะ • พระเจ้าอุเทน', url: 'Map.html?kingdom=vamsa' },
+      { type: 'WHERE • แคว้น', icon: '🗺️', title: 'แคว้นกุรุ (เมืองหลวง: อินทปัตถ์)', sub: 'สถานที่แสดงมหาสติปัฏฐานสูตร • พระรัฐปาลเถระ', url: 'Map.html?kingdom=kuru' },
+      { type: 'WHERE • แคว้น', icon: '🗺️', title: 'แคว้นคันธาระ (เมืองหลวง: ตักกสิลา)', sub: 'ศูนย์กลางศิลปวิทยา ๑๘ ประการ • พระเจ้าปุกกุสาติ', url: 'Map.html?kingdom=gandhara' },
+      { type: 'WHERE • แคว้น', icon: '🗺️', title: 'แคว้นอวันตี (เมืองหลวง: อุชเชนี)', sub: 'พระมหากัจจายนเถระ • พระโสณกุฏิกัณณะ • พระเจ้าจัณฑปัชโชต', url: 'Map.html?kingdom=avanti' },
+      { type: 'WHERE • แคว้น', icon: '🗺️', title: 'แคว้นอัสสกะ (เมืองหลวง: โปตละ)', sub: 'ริมฝั่งแม่น้ำโคทาวรี • พราหมณ์พาวรีและศิษย์ ๑๖ ท่าน', url: 'Map.html?kingdom=assaka' },
+
+      // WHO: Key Characters
+      { type: 'WHO • บุคคล', icon: '🧘', title: 'พระสารีบุตรเถระ (อุปติสสะ)', sub: 'อัครสาวกเบื้องขวา • เอตทัคคะผู้มีปัญญามาก', url: 'Characters.html?search=พระสารีบุตร' },
+      { type: 'WHO • บุคคล', icon: '🧘', title: 'พระมหาโมคคัลลานเถระ (โกลิตะ)', sub: 'อัครสาวกเบื้องซ้าย • เอตทัคคะผู้มีฤทธิ์มาก', url: 'Characters.html?search=พระมหาโมคคัลลาน' },
+      { type: 'WHO • บุคคล', icon: '🧘', title: 'พระมหากัสสปเถระ', sub: 'เอตทัคคะผู้ทรงธุดงควัตร • ประธานปฐมสังคายนา', url: 'Characters.html?search=พระมหากัสสป' },
+      { type: 'WHO • บุคคล', icon: '🧘', title: 'พระอานนท์เถระ', sub: 'พุทธอุปัฏฐาก • เอตทัคคะ ๕ ประการ • ผู้วิสัชนาพระธรรม', url: 'Characters.html?search=พระอานนท์' },
+      { type: 'WHO • บุคคล', icon: '🧘', title: 'พระอัญญาโกณฑัญญเถระ', sub: 'ปฐมสาวก • เอตทัคคะผู้รัตตัญญู', url: 'Characters.html?search=พระอัญญาโกณฑัญญ' },
+      { type: 'WHO • บุคคล', icon: '🧘', title: 'พระอุบาลีเถระ', sub: 'เอตทัคคะผู้ทรงพระวินัย • ผู้วิสัชนาพระวินัยปิฎก', url: 'Characters.html?search=พระอุบาลี' },
+      { type: 'WHO • บุคคล', icon: '🧘', title: 'พระสีวลีเถระ', sub: 'เอตทัคคะผู้เลิศทางมีลาภมาก', url: 'Characters.html?search=พระสีวลี' },
+      { type: 'WHO • บุคคล', icon: '🧘', title: 'พระองคุลิมาลเถระ', sub: 'ผู้กลับใจทิ้งดาบสู่พระอรหันต์ • องคุลิมาลปริตร', url: 'Characters.html?search=พระองคุลิมาล' },
+      { type: 'WHO • บุคคล', icon: '🌸', title: 'พระมหาปชาบดีโคตมีเถรี', sub: 'ปฐมภิกษุณี • เอตทัคคะภิกษุณีผู้รัตตัญญู', url: 'Characters.html?search=พระมหาปชาบดี' },
+      { type: 'WHO • บุคคล', icon: '🌸', title: 'พระเขมาเถรี และ พระอุบลวรรณาเถรี', sub: 'พระอัครสาวิกาเบื้องขวาและเบื้องซ้าย', url: 'Characters.html?search=อัครสาวิกา' },
+      { type: 'WHO • บุคคล', icon: '🪙', title: 'อนาถบิณฑิกเศรษฐี (สุทัตตะ)', sub: 'เอตทัคคะอุบาสกผู้เลิศในการถวายทาน • ผู้สร้างวัดเชตวัน', url: 'Characters.html?search=อนาถบิณฑิก' },
+      { type: 'WHO • บุคคล', icon: '💎', title: 'นางวิสาขามหาอุบาสิกา (มิคารมาตา)', sub: 'เอตทัคคะอุบาสิกาผู้เลิศในการถวายทาน • ผู้สร้างวัดบุพพาราม', url: 'Characters.html?search=นางวิสาขา' },
+      { type: 'WHO • บุคคล', icon: '👑', title: 'พระเจ้าพิมพิสาร และ พระเจ้าปเสนทิโกศล', sub: 'พระมหากษัตริย์ผู้ทำนุบำรุงพระพุทธศาสนา', url: 'Characters.html?search=พระเจ้า' },
+
+      // WHEN: Milestone Events
+      { type: 'WHEN • เหตุการณ์', icon: '🪷', title: 'ประสูติ ณ สวนลุมพินีวัน (สังเวชนียสถานแห่งที่ ๑)', sub: 'วันเพ็ญเดือน ๖ ก่อน พ.ศ. ๘๐ ปี • อาสภิวาจา', url: 'Timeline.html?event=ev02' },
+      { type: 'WHEN • เหตุการณ์', icon: '🐎', title: 'เสด็จออกมหาภิเนษกรมณ์ ริมฝั่งแม่น้ำอโนมา', sub: 'พระชนมายุ ๒๙ พรรษา • วันเพ็ญเดือน ๘', url: 'Timeline.html?event=ev07' },
+      { type: 'WHEN • เหตุการณ์', icon: '☸️', title: 'ตรัสรู้อนุตตรสัมมาสัมโพธิญาณ ณ พุทธคยา (สังเวชนียสถานแห่งที่ ๒)', sub: 'วิชชา ๓ • อริยสัจ ๔ • ปฏิจจสมุปบาท', url: 'Timeline.html?event=ev13' },
+      { type: 'WHEN • เหตุการณ์', icon: '🦌', title: 'ปฐมเทศนา ธัมมจักกัปปวัตตนสูตร (สังเวชนียสถานแห่งที่ ๓)', sub: 'วันอาสาฬหบูชา • ป่าอิสิปตนมฤคทายวัน เมืองพาราณสี', url: 'Timeline.html?event=ev16' },
+      { type: 'WHEN • เหตุการณ์', icon: '🌕', title: 'จาตุรงคสันนิบาต และโอวาทปาติโมกข์ (วันมาฆบูชา)', sub: 'พระอรหันต์ ๑,๒๕๐ องค์ ณ วัดเวฬุวันมหาวิหาร', url: 'Timeline.html?event=ev19' },
+      { type: 'WHEN • เหตุการณ์', icon: '🪜', title: 'โปรดพุทธมารดาบนสวรรค์ชั้นดาวดึงส์ และวันเทโวโรหณะ', sub: 'พรรษาที่ ๗ • เมืองสังกัสสะ • เปิดโลกทั้ง ๓', url: 'Timeline.html?event=ev23' },
+      { type: 'WHEN • เหตุการณ์', icon: '🕯️', title: 'เสด็จดับขันธปรินิพพาน ณ เมืองกุสินารา (สังเวชนียสถานแห่งที่ ๔)', sub: 'ปัจฉิมโอวาท อัปปมาเทนะ สัมปาเทถะ', url: 'Timeline.html?event=ev34' },
+      { type: 'WHEN • เหตุการณ์', icon: '🏛️', title: 'การทำปฐมสังคายนา ณ ถ้ำสัตตบรรณคูหา เมืองราชคฤห์', sub: 'หลังปรินิพพาน ๓ เดือน • พระอรหันต์ ๕๐๐ รูป', url: 'Timeline.html?event=ev36' }
+    ];
+
+    /***************************************************************************
+     * 2. THREE.JS 3D COSMIC MANDALA & 3 MODULE PORTALS
+     ***************************************************************************/
+    let scene, camera, renderer, controls, raycaster, mouse;
+    let clock = new THREE.Clock();
+    let centerDharmaWheel, portalGroups = {}, portalPickables = [], starField;
+
+    const DEFAULT_CAM_POS = new THREE.Vector3(0, 6.2, 14.5);
+    const DEFAULT_CAM_TARGET = new THREE.Vector3(0, 0.8, 0);
+    let desiredCamPos = DEFAULT_CAM_POS.clone();
+    let desiredCamTarget = DEFAULT_CAM_TARGET.clone();
+    let isCamMoving = false;
+
+    const PORTAL_CONFIGS = [
+      {
+        key: 'where',
+        label: '🗺️ บทที่ ๑ : WHERE (แผนที่ ๑๖ แคว้น)',
+        url: 'Map.html',
+        pos: new THREE.Vector3(-5.2, 0.6, 1.8),
+        color: 0xf59e0b
+      },
+      {
+        key: 'who',
+        label: '🧘 บทที่ ๒ : WHO (บุคคลสำคัญ ๑๕๖ ท่าน)',
+        url: 'Characters.html',
+        pos: new THREE.Vector3(0, 0.6, 4.2),
+        color: 0xfacc15
+      },
+      {
+        key: 'when',
+        label: '⏳ บทที่ ๓ : WHEN (พุทธประวัติ ๔๕ พรรษา)',
+        url: 'Timeline.html',
+        pos: new THREE.Vector3(5.2, 0.6, 1.8),
+        color: 0xfbbf24
+      }
+    ];
+
+    function initThreeHub() {
+      const container = document.getElementById('canvas-container');
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x050b14);
+      scene.fog = new THREE.FogExp2(0x050b14, 0.022);
+
+      camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 150);
+      camera.position.copy(DEFAULT_CAM_POS);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.target.copy(DEFAULT_CAM_TARGET);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+      controls.maxPolarAngle = Math.PI / 2 + 0.06;
+      controls.minDistance = 4;
+      controls.maxDistance = 28;
+      controls.addEventListener('start', () => { isCamMoving = false; });
+
+      // Lighting
+      scene.add(new THREE.AmbientLight(0xfff1d6, 0.7));
+
+      const sunLight = new THREE.DirectionalLight(0xfff3d1, 1.4);
+      sunLight.position.set(8, 16, 10);
+      scene.add(sunLight);
+
+      const blueRim = new THREE.PointLight(0x38bdf8, 1.0, 30);
+      blueRim.position.set(-9, 6, -8);
+      scene.add(blueRim);
+
+      const goldCoreLight = new THREE.PointLight(0xf59e0b, 1.5, 22);
+      goldCoreLight.position.set(0, 3, 2);
+      scene.add(goldCoreLight);
+
+      buildCosmicMandalaFloor();
+      buildCenterDharmachakraMonument();
+      buildThreeModulePortals();
+      buildStarParticles();
+
+      raycaster = new THREE.Raycaster();
+      mouse = new THREE.Vector2();
+      setupPortalClicking(renderer.domElement);
+      window.addEventListener('resize', onResize);
+    }
+
+    function buildCosmicMandalaFloor() {
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0x091324, roughness: 0.55, metalness: 0.35 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.25, metalness: 0.85 });
+
+      const mainDisc = new THREE.Mesh(new THREE.CylinderGeometry(8.2, 8.8, 0.28, 64), stoneMat);
+      mainDisc.position.y = -0.45;
+      scene.add(mainDisc);
+
+      [3.2, 5.8, 8.25].forEach(radius => {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.04, 14, 72), goldMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = -0.3;
+        scene.add(ring);
+      });
+    }
+
+    function buildCenterDharmachakraMonument() {
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.2, metalness: 0.88 });
+      const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.32, metalness: 0.7 });
+
+      const altar = new THREE.Group();
+      altar.position.set(0, -0.2, -1.5);
+
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.0, 0.55, 32), bronzeMat);
+      base.position.y = 0.25;
+      altar.add(base);
+
+      // Giant Radiant Dharmachakra
+      centerDharmaWheel = new THREE.Group();
+      centerDharmaWheel.position.y = 2.45;
+
+      const outerRim = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.11, 20, 64), goldMat);
+      centerDharmaWheel.add(outerRim);
+
+      const innerHub = new THREE.Mesh(new THREE.SphereGeometry(0.32, 24, 24), goldMat);
+      centerDharmaWheel.add(innerHub);
+
+      for (let i = 0; i < 12; i++) {
+        const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.8, 10), goldMat);
+        spoke.rotation.z = (i / 12) * Math.PI;
+        centerDharmaWheel.add(spoke);
+      }
+
+      altar.add(centerDharmaWheel);
+      scene.add(altar);
+    }
+
+    function buildThreeModulePortals() {
+      const labelsContainer = document.getElementById('portal-labels-container');
+      labelsContainer.innerHTML = '';
+
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.85 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x111e34, roughness: 0.4, metalness: 0.4 });
+
+      PORTAL_CONFIGS.forEach(cfg => {
+        const g = new THREE.Group();
+        g.position.copy(cfg.pos);
+
+        // Lotus Pedestal
+        const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.35, 0.36, 28), darkMat);
+        g.add(ped);
+
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.04, 12, 40), goldMat);
+        rim.rotation.x = Math.PI / 2;
+        rim.position.y = 0.18;
+        g.add(rim);
+
+        // Unique 3D Emblem per Module
+        const emblem = new THREE.Group();
+        emblem.position.y = 0.85;
+
+        if (cfg.key === 'where') {
+          // Miniature Stupa & Compass Ring for Map Module
+          const dome = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.65), goldMat);
+          emblem.add(dome);
+          const spire = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.55, 16), goldMat);
+          spire.position.y = 0.58;
+          emblem.add(spire);
+        } else if (cfg.key === 'who') {
+          // Meditating Savaka Silhouette + Halo for Character Module
+          const body = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.72, 18), goldMat);
+          body.position.y = 0.2;
+          emblem.add(body);
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 18, 18), goldMat);
+          head.position.y = 0.68;
+          emblem.add(head);
+          const halo = new THREE.Mesh(
+            new THREE.RingGeometry(0.32, 0.44, 32),
+            new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide })
+          );
+          halo.position.set(0, 0.68, -0.15);
+          emblem.add(halo);
+        } else {
+          // Spiral Time Rings & Bodhi Leaf Crystal for Timeline Module
+          const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.38, 1), goldMat);
+          crystal.position.y = 0.35;
+          emblem.add(crystal);
+          const orbitRing = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.03, 12, 36), goldMat);
+          orbitRing.rotation.x = 0.8;
+          orbitRing.position.y = 0.35;
+          emblem.add(orbitRing);
+        }
+
+        g.add(emblem);
+        g.userData.emblem = emblem;
+
+        // Invisible Hit Cylinder for Direct 3D Click
+        const hit = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.25, 1.25, 2.2, 12),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        hit.position.y = 0.8;
+        hit.userData = { portalKey: cfg.key, url: cfg.url };
+        g.add(hit);
+        portalPickables.push(hit);
+
+        portalGroups[cfg.key] = g;
+        scene.add(g);
+
+        // Floating 2D Badge
+        const badge = document.createElement('div');
+        badge.className = 'portal-3d-badge';
+        badge.textContent = cfg.label;
+        badge.onclick = () => { window.location.href = cfg.url; };
+        labelsContainer.appendChild(badge);
+        cfg.badgeEl = badge;
+      });
+    }
+
+    function buildStarParticles() {
+      const count = 220;
+      const geo = new THREE.BufferGeometry();
+      const pos = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        pos[i * 3] = (Math.random() - 0.5) * 34;
+        pos[i * 3 + 1] = Math.random() * 14 - 1;
+        pos[i * 3 + 2] = (Math.random() - 0.5) * 34;
+      }
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const mat = new THREE.PointsMaterial({ color: 0xfde047, size: 0.08, transparent: true, opacity: 0.55 });
+      starField = new THREE.Points(geo, mat);
+      scene.add(starField);
+    }
+
+    function focusPortal3D(key) {
+      const cfg = PORTAL_CONFIGS.find(p => p.key === key);
+      if (!cfg) return;
+      desiredCamTarget.copy(cfg.pos).add(new THREE.Vector3(0, 0.6, 0));
+      desiredCamPos.set(cfg.pos.x * 1.15, cfg.pos.y + 2.8, cfg.pos.z + 5.6);
+      isCamMoving = true;
+
+      document.querySelectorAll('.module-card').forEach(card => {
+        card.classList.toggle('active-focus', card.getAttribute('data-portal') === key);
+      });
+    }
+
+    function setupPortalClicking(domElement) {
+      let down = { x: 0, y: 0 };
+      domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
+      domElement.addEventListener('pointerup', e => {
+        if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
+        const rect = domElement.getBoundingClientRect();
+        mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+        const hits = raycaster.intersectObjects(portalPickables, false);
+        if (hits.length > 0 && hits[0].object.userData.portalKey) {
+          focusPortal3D(hits[0].object.userData.portalKey);
+        }
+      });
+    }
+
+    function updatePortalLabels() {
+      const halfW = window.innerWidth / 2;
+      const halfH = window.innerHeight / 2;
+      const v = new THREE.Vector3();
+
+      PORTAL_CONFIGS.forEach(cfg => {
+        if (!cfg.badgeEl) return;
+        v.copy(cfg.pos).add(new THREE.Vector3(0, 2.05, 0));
+        v.project(camera);
+        if (v.z > 1) {
+          cfg.badgeEl.style.display = 'none';
+          return;
+        }
+        cfg.badgeEl.style.display = 'block';
+        cfg.badgeEl.style.left = `${v.x * halfW + halfW}px`;
+        cfg.badgeEl.style.top = `${-v.y * halfH + halfH}px`;
+      });
+    }
+
+    function onResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsed = clock.getElapsedTime();
+
+      if (centerDharmaWheel) {
+        centerDharmaWheel.rotation.z = elapsed * 0.35;
+      }
+
+      Object.values(portalGroups).forEach((grp, idx) => {
+        if (grp.userData.emblem) {
+          grp.userData.emblem.rotation.y = elapsed * 0.6 + idx;
+          grp.userData.emblem.position.y = 0.85 + Math.sin(elapsed * 2 + idx) * 0.08;
+        }
+      });
+
+      if (starField) {
+        starField.rotation.y = elapsed * 0.015;
+      }
+
+      if (isCamMoving) {
+        camera.position.lerp(desiredCamPos, 0.07);
+        controls.target.lerp(desiredCamTarget, 0.08);
+        if (camera.position.distanceTo(desiredCamPos) < 0.05) {
+          isCamMoving = false;
+        }
+      }
+
+      controls.update();
+      updatePortalLabels();
+      renderer.render(scene, camera);
+    }
+
+    /***************************************************************************
+     * 3. UI & GLOBAL SEARCH BINDINGS
+     ***************************************************************************/
+    function bindUI() {
+      const searchInput = document.getElementById('global-search-input');
+      const resultsBox = document.getElementById('global-search-results');
+      const clearBtn = document.getElementById('btn-clear-global-search');
+
+      searchInput.addEventListener('input', e => {
+        const q = e.target.value.trim().toLowerCase();
+        clearBtn.classList.toggle('hidden', !q);
+        if (!q) {
+          resultsBox.classList.add('hidden');
+          return;
+        }
+
+        const matches = GLOBAL_SEARCH_INDEX.filter(item =>
+          item.title.toLowerCase().includes(q) ||
+          item.sub.toLowerCase().includes(q) ||
+          item.type.toLowerCase().includes(q)
+        );
+
+        resultsBox.classList.remove('hidden');
+        if (matches.length === 0) {
+          resultsBox.innerHTML = `<div class="p-3 text-center text-xs text-amber-200/60">ไม่พบหัวข้อที่ตรงกับ "${e.target.value}" — ลองค้นหาในหน้าบทเรียนโดยตรง</div>`;
+          return;
+        }
+
+        resultsBox.innerHTML = matches.map(m => `
+          <a href="${m.url}" class="p-2.5 rounded-xl bg-navy-900/80 hover:bg-amber-500/25 border border-amber-500/20 flex items-center justify-between gap-3 transition">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="text-lg shrink-0">${m.icon}</span>
+              <div class="min-w-0">
+                <div class="font-display font-semibold text-xs sm:text-sm text-amber-50 truncate">${m.title}</div>
+                <div class="text-[11px] text-amber-200/70 truncate">${m.sub}</div>
+              </div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-display bg-amber-500/20 border border-amber-400/40 text-amber-200 shrink-0">
+              ${m.type} →
+            </span>
+          </a>
+        `).join('');
+      });
+
+      clearBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        clearBtn.classList.add('hidden');
+        resultsBox.classList.add('hidden');
+      });
+
+      // Reset Camera to Center Mandala
+      document.getElementById('btn-focus-center').addEventListener('click', () => {
+        desiredCamPos.copy(DEFAULT_CAM_POS);
+        desiredCamTarget.copy(DEFAULT_CAM_TARGET);
+        isCamMoving = true;
+        document.querySelectorAll('.module-card').forEach(c => c.classList.remove('active-focus'));
+      });
+
+      // Modals
+      const presetsModal = document.getElementById('presets-modal');
+      document.getElementById('btn-open-presets').addEventListener('click', () => {
+        presetsModal.classList.remove('hidden');
+        presetsModal.classList.add('flex');
+      });
+      document.getElementById('btn-close-presets').addEventListener('click', () => {
+        presetsModal.classList.add('hidden');
+        presetsModal.classList.remove('flex');
+      });
+
+      const guideModal = document.getElementById('guide-modal');
+      document.getElementById('btn-open-guide').addEventListener('click', () => {
+        guideModal.classList.remove('hidden');
+        guideModal.classList.add('flex');
+      });
+      document.getElementById('btn-close-guide').addEventListener('click', () => {
+        guideModal.classList.add('hidden');
+        guideModal.classList.remove('flex');
+      });
+    }
+
+    window.onload = function () {
+      initThreeHub();
+      bindUI();
+      animate();
+    };
+  </script>
+</body>
+</html>
