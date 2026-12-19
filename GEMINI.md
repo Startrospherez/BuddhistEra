@@ -1,6 +1,6 @@
 # โปรเจกต์: App พุทธกาล (Interactive 3D Suite)
 
-> พื้นที่ทำงานพัฒนาต่อยอดของ **Chetphanu** (Duplicate มาจากต้นฉบับ — **ห้ามแตะต้อง** `C:\Users\lived\Desktop\โฟลเดอร์กลาง\Karn\App พุทธกาล`)
+> พื้นที่ทำงานพัฒนาต่อยอดของ **Chetphanu** (Duplicate มาจากต้นฉบับ — **ห้ามแตะต้อง** `%USERPROFILE%\Desktop\โฟลเดอร์กลาง\Karn\App พุทธกาล`)
 
 ---
 
