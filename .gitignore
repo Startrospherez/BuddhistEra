@@ -1,0 +1,22 @@
+# OS & Editor Junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.lnk
+.vscode/
+.idea/
+
+# Backups & Temporary Files
+*.bak
+*.backup
+*.tmp
+*.temp
+*.log
+*~
+
+# Local-only Secrets & Scratch
+.env
+.env.*
+local-*.md
+*.local.json
+scratch/
